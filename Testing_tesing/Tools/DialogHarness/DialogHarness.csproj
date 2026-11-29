@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Console harness for the dialog core, outside Unity.
+    Compiles the same engine-free files the game uses (Assets/Scripts/Dialog/Core)
+    and talks to Ollama over HttpClient.
+    Usage: dotnet run, then a double dash, then one of
+      analyze       run analyzer-cases.xml and print accuracy
+      chat maya     play a conversation in the terminal
+      converse 3    replay conversation-scripts.xml 3 times and print reply-quality metrics
+      prompt maya   print the actor and analyzer system prompts
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Same language level as Unity, so core code that builds here builds there -->
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <!-- Run through the signed dotnet host: Windows Application Control blocks the unsigned .exe -->
+    <UseAppHost>false</UseAppHost>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../Assets/Scripts/Dialog/Core/**/*.cs" LinkBase="Core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+</Project>

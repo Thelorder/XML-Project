@@ -105,6 +105,8 @@ namespace Dialog
 
             CharacterDefinition c = session.Character;
             titleText.text = c.Name;
+            if (session.Scenario != null)
+                AddNote($"{session.Scenario.Title}. {session.Scenario.PlayerBrief}");
             foreach (ChatMessage message in session.Transcript)
                 AddLine(message.role, message.content);
 
@@ -191,10 +193,16 @@ namespace Dialog
 
             confirmLeave = false;
             pendingText = text;
-            if (!session.SendPlayerMessage(text))
-                return;
-            inputField.text = "";
+            // Add the player's line first: SendPlayerMessage raises NpcReplyStarted before it
+            // returns, and that adds the character's "..." line below whatever is last.
             lastPlayerLine = AddLine("user", text);
+            if (!session.SendPlayerMessage(text))
+            {
+                Destroy(lastPlayerLine.gameObject);
+                lastPlayerLine = null;
+                return;
+            }
+            inputField.text = "";
             RefreshState();
         }
 
@@ -264,7 +272,7 @@ namespace Dialog
         {
             queuedSubmit = false;
             string name = session.Character.Name;
-            SetStatus(reason == ConversationSession.EndBoundaryStrikes
+            SetStatus(reason == ConversationSession.EndBoundaryStrikes || reason == ConversationSession.EndRapportLost
                 ? $"{name} has ended the conversation. Press Esc to close."
                 : "The conversation has ended. Press Esc to close.");
             RefreshState();
@@ -318,6 +326,14 @@ namespace Dialog
             line.supportRichText = true;
             scrollToBottom = true;
             return line;
+        }
+
+        // Scene-setting text for the player, not part of the conversation.
+        void AddNote(string text)
+        {
+            Text note = CreateText("Note", logContent, 20, MutedColor);
+            note.fontStyle = FontStyle.Italic;
+            note.text = text;
         }
 
         string FormatLine(string role, string content)

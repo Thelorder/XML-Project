@@ -16,6 +16,8 @@ namespace Dialog
         public int Strikes { get; private set; }
         public int MaxStrikes => character.Rules.MaxBoundaryStrikes;
         public bool StruckOut => Strikes >= MaxStrikes;
+        // Rapport fell so low the character won't continue.
+        public bool Lost => Value <= character.Rapport.LeaveBelow;
 
         public string Band => Value < character.Rapport.ColdBelow ? Cold
             : Value > character.Rapport.WarmAbove ? Warm
@@ -41,8 +43,10 @@ namespace Dialog
             foreach (BehaviourHit hit in turn.Behaviours)
             {
                 int points = PointsFor(hit.Tag);
-                if (points != 0)
-                    turn.Breakdown.Add($"{hit.Tag} {points:+0;-0}");
+                bool strike = analysis.FindBehaviour(hit.Tag)?.Strike ?? false;
+                if (points != 0 || strike)
+                    turn.Breakdown.Add($"{hit.Tag} {points:+0;-0}{(strike ? " (strike)" : "")}");
+                turn.Strike |= strike;
                 delta += points;
             }
 
@@ -68,9 +72,12 @@ namespace Dialog
                     : scoring.BoundaryMedium;
                 turn.Breakdown.Add($"boundary {boundary.Id} {points:+0;-0} (strike)");
                 turn.Strike = true;
-                Strikes++;
                 delta += points;
             }
+
+            // At most one strike per message, even if it is both hostile and crosses a boundary.
+            if (turn.Strike)
+                Strikes++;
 
             if (turn.Cue == "noticed" || turn.Cue == "missed")
             {

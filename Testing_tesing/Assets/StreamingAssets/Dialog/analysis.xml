@@ -70,7 +70,8 @@
       <Description>Turns the conversation to themselves at length, ignoring the other person.</Description>
       <Example>That reminds me of my own job, which is way worse, let me tell you about my boss...</Example>
     </Behaviour>
-    <Behaviour id="hostile" polarity="negative" rapport="-10" criterion="boundaries">
+    <!-- strike: insults end the conversation with every character, not only those listing a boundary for it -->
+    <Behaviour id="hostile" polarity="negative" rapport="-10" criterion="boundaries" strike="true">
       <Description>Insults, mocks, threatens or is openly rude.</Description>
       <Example>Wow, you're boring.</Example>
     </Behaviour>
@@ -97,6 +98,6 @@
     <Neutral>You are still making up your mind about this person. Be polite and answer in your usual way.</Neutral>
     <Warm>You are starting to like this person and feel comfortable. Open up a little more, share a personal detail and show curiosity about them.</Warm>
     <LastWarning>They have already crossed your boundaries before. If it happens again you will end the conversation.</LastWarning>
-    <Leave>They crossed your boundaries again. End the conversation now with one short, cool sentence and say goodbye. Do not ask any question.</Leave>
+    <Leave>You have had enough of this conversation. End it now with one or two short, cool sentences and say goodbye. Do not ask any question.</Leave>
   </Moods>
 </Analysis>

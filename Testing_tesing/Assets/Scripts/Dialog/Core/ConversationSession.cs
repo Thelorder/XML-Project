@@ -14,8 +14,11 @@ namespace Dialog
     {
         public const string EndTurnLimit = "turn_limit";
         public const string EndBoundaryStrikes = "boundary_strikes";
+        public const string EndRapportLost = "rapport_lost";
 
         public CharacterDefinition Character { get; }
+        // Where the conversation takes place; null = no scenario, character greeting only.
+        public ScenarioDefinition Scenario { get; }
         public RapportModel Rapport { get; }
         public DateTime StartedAt { get; } = DateTime.Now;
         public int PlayerTurns { get; private set; }
@@ -43,24 +46,23 @@ namespace Dialog
         readonly ModelRole actor;
         readonly AnalysisDefinition analysis;
         readonly TurnAnalyzer analyzer;
-        readonly ChatMessage systemPrompt;
         // Hidden notes are never stored here; they are added to each actor request only.
         readonly List<ChatMessage> transcript = new List<ChatMessage>();
         readonly List<TurnAnalysis> turns = new List<TurnAnalysis>();
         ILlmCall actorCall;
         ILlmCall analyzerCall;
 
-        public ConversationSession(CharacterDefinition character, GameData data, ILlmClient client)
+        public ConversationSession(CharacterDefinition character, ScenarioDefinition scenario, GameData data, ILlmClient client)
         {
             Character = character;
+            Scenario = scenario;
             this.client = client;
             actor = data.Settings.Actor;
             analysis = data.Analysis;
             Rapport = new RapportModel(character, analysis);
             analyzer = new TurnAnalyzer(client, data.Settings.Analyzer, character, analysis);
 
-            systemPrompt = new ChatMessage("system", PromptBuilder.BuildActorPrompt(character));
-            transcript.Add(new ChatMessage("assistant", character.Greeting));
+            transcript.Add(new ChatMessage("assistant", scenario?.Greeting ?? character.Greeting));
         }
 
         // Returns false if the message can't be sent right now (busy, analysing or over).
@@ -75,6 +77,10 @@ namespace Dialog
             int playerIndex = transcript.Count - 1;
 
             string note = Rapport.MoodNote();
+            // Small models turn into interviewers that end every reply with a question.
+            // Pacing is decided here instead: never two question-endings in a row.
+            if (LastNpcReplyAskedQuestion())
+                note += " Do not ask a question in this reply: answer, and if you like add a thought or memory of your own.";
             if (lastTurn)
                 note += " This is the last exchange: reply, then bring the conversation to a natural close.";
 
@@ -121,18 +127,20 @@ namespace Dialog
                 TurnAnalyzed?.Invoke(result);
 
                 if (!IsOver && Rapport.StruckOut)
-                    SayGoodbye();
+                    SayGoodbye(EndBoundaryStrikes);
+                else if (!IsOver && Rapport.Lost)
+                    SayGoodbye(EndRapportLost);
             });
         }
 
-        // Too many boundary strikes: the character ends the conversation in their own words.
-        void SayGoodbye()
+        // Too many strikes or no rapport left: the character ends the conversation in their own words.
+        void SayGoodbye(string reason)
         {
             // There is no new player line, so a placeholder user turn carries the instruction.
             var cue = new ChatMessage("user", "(The other person is waiting for your reply.)");
             RequestActorReply(BuildActorMessages(analysis.Moods.Leave, cue),
-                onDone: () => End(EndBoundaryStrikes),
-                onFailed: () => End(EndBoundaryStrikes));
+                onDone: () => End(reason),
+                onFailed: () => End(reason));
         }
 
         void RequestActorReply(List<ChatMessage> messages, Action onDone, Action onFailed)
@@ -163,7 +171,9 @@ namespace Dialog
         // (Gemma has no mid-conversation system role). extraUser is a line that isn't in the transcript.
         List<ChatMessage> BuildActorMessages(string note, ChatMessage extraUser)
         {
-            var messages = new List<ChatMessage> { systemPrompt };
+            // Rebuilt every request: the details the character may share depend on current rapport.
+            string system = PromptBuilder.BuildActorPrompt(Character, Scenario, Rapport.Band);
+            var messages = new List<ChatMessage> { new ChatMessage("system", system) };
             messages.AddRange(transcript);
             if (extraUser != null)
                 messages.Add(extraUser);
@@ -172,6 +182,17 @@ namespace Dialog
             messages[last] = new ChatMessage(messages[last].role,
                 messages[last].content + "\n\n(Private note, never mention it: " + note + ")");
             return messages;
+        }
+
+        // transcript ends with the new player line, so the NPC's previous reply is just before it.
+        bool LastNpcReplyAskedQuestion()
+        {
+            for (int i = transcript.Count - 1; i >= 0; i--)
+            {
+                if (transcript[i].role == "assistant")
+                    return i > 0 && transcript[i].content.Contains("?"); // the greeting doesn't count
+            }
+            return false;
         }
 
         void End(string reason)

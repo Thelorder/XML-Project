@@ -15,10 +15,18 @@ namespace Dialog
         public GameSettings Settings;
         public AnalysisDefinition Analysis;
         public List<CharacterDefinition> Characters = new List<CharacterDefinition>();
+        public List<ScenarioDefinition> Scenarios = new List<ScenarioDefinition>();
 
         public CharacterDefinition FindCharacter(string id)
         {
             return Characters.FirstOrDefault(c => c.Id == id);
+        }
+
+        // The scenario with this id, or else the first scenario for the character, or null.
+        public ScenarioDefinition FindScenario(string scenarioId, string characterId)
+        {
+            return Scenarios.FirstOrDefault(s => s.Id == scenarioId && s.CharacterId == characterId)
+                ?? Scenarios.FirstOrDefault(s => s.CharacterId == characterId);
         }
     }
 
@@ -34,10 +42,57 @@ namespace Dialog
                 Settings = LoadSettings(dataRoot, errors),
                 Analysis = LoadAnalysis(dataRoot, errors),
                 Characters = LoadCharacters(dataRoot, errors),
+                Scenarios = LoadScenarios(dataRoot, errors),
             };
             if (data.Analysis != null)
                 CheckCrossReferences(data, errors);
+
+            // A scenario must point at a character that actually loaded.
+            foreach (ScenarioDefinition s in data.Scenarios.ToList())
+            {
+                if (data.FindCharacter(s.CharacterId) != null)
+                    continue;
+                errors.Add($"{s.SourceFile}: unknown character '{s.CharacterId}', scenario skipped.");
+                data.Scenarios.Remove(s);
+            }
             return data;
+        }
+
+        // Scenarios are optional: no folder simply means characters use their own greeting.
+        public static List<ScenarioDefinition> LoadScenarios(string dataRoot, List<string> errors)
+        {
+            var scenarios = new List<ScenarioDefinition>();
+            string dir = Path.Combine(dataRoot, "Scenarios");
+            if (!Directory.Exists(dir))
+                return scenarios;
+
+            string xsd = Schema(dataRoot, "scenario.xsd");
+            foreach (string file in Directory.GetFiles(dir, "*.xml").OrderBy(f => f))
+            {
+                XDocument doc = LoadValidated(file, xsd, errors);
+                if (doc == null)
+                    continue;
+
+                XElement root = doc.Root;
+                var scenario = new ScenarioDefinition
+                {
+                    Id = (string)root.Attribute("id"),
+                    CharacterId = (string)root.Attribute("character"),
+                    SourceFile = Path.GetFileName(file),
+                    Title = Text(root, "Title"),
+                    Setting = Text(root, "Setting"),
+                    Situation = Text(root, "Situation"),
+                    PlayerBrief = Text(root, "PlayerBrief"),
+                    Greeting = Text(root, "Greeting"),
+                };
+                if (scenarios.Any(s => s.Id == scenario.Id))
+                {
+                    errors.Add($"{scenario.SourceFile}: duplicate scenario id '{scenario.Id}', skipped.");
+                    continue;
+                }
+                scenarios.Add(scenario);
+            }
+            return scenarios;
         }
 
         public static GameSettings LoadSettings(string dataRoot, List<string> errors)
@@ -78,6 +133,7 @@ namespace Dialog
                     Rapport = (int)e.Attribute("rapport"),
                     Criterion = (string)e.Attribute("criterion"),
                     AutoMaxWords = (int?)e.Attribute("autoMaxWords") ?? 0,
+                    Strike = (bool?)e.Attribute("strike") ?? false,
                     Description = Text(e, "Description"),
                     Examples = e.Elements("Example").Select(x => x.Value.Trim()).ToList(),
                 }).ToList(),
@@ -209,6 +265,11 @@ namespace Dialog
                 ok = false;
             }
 
+            if (c.Rapport.LeaveBelow >= c.Rapport.Start || c.Rapport.LeaveBelow >= c.Rapport.ColdBelow)
+            {
+                errors.Add($"{c.SourceFile}: RapportRules leaveBelow ({c.Rapport.LeaveBelow}) must be lower than start and coldBelow.");
+                ok = false;
+            }
             if (c.Rapport.ColdBelow >= c.Rapport.WarmAbove)
             {
                 errors.Add($"{c.SourceFile}: RapportRules coldBelow ({c.Rapport.ColdBelow}) must be lower than warmAbove ({c.Rapport.WarmAbove}).");
@@ -297,6 +358,28 @@ namespace Dialog
                 }).ToList();
             }
 
+            XElement disclosures = root.Element("Disclosures");
+            if (disclosures != null)
+            {
+                c.Disclosures = disclosures.Elements("Detail").Select(e => new Disclosure
+                {
+                    Id = (string)e.Attribute("id"),
+                    Level = (string)e.Attribute("level"),
+                    Topic = (string)e.Attribute("topic") ?? "",
+                    Text = e.Value.Trim(),
+                }).ToList();
+            }
+
+            XElement curiosity = root.Element("Curiosity");
+            if (curiosity != null)
+            {
+                c.Curiosity = curiosity.Elements("Ask").Select(e => new CuriosityAsk
+                {
+                    Level = (string)e.Attribute("level"),
+                    Text = e.Value.Trim(),
+                }).ToList();
+            }
+
             XElement rules = root.Element("ConversationRules");
             c.Rules = new ConversationRules
             {
@@ -309,6 +392,7 @@ namespace Dialog
             c.Rapport = new RapportRules
             {
                 Start = (int?)rapport?.Attribute("start") ?? 40,
+                LeaveBelow = (int?)rapport?.Attribute("leaveBelow") ?? 5,
                 ColdBelow = (int?)rapport?.Attribute("coldBelow") ?? 25,
                 WarmAbove = (int?)rapport?.Attribute("warmAbove") ?? 65,
             };
@@ -345,6 +429,7 @@ namespace Dialog
                 Temperature = Float(e, "temperature"),
                 ContextLength = (int?)e.Attribute("contextLength") ?? 8192,
                 MaxTokens = (int?)e.Attribute("maxTokens") ?? 256,
+                RepeatPenalty = e.Attribute("repeatPenalty") != null ? Float(e, "repeatPenalty") : 0f,
             };
         }
 

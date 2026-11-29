@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Scripted player sides for measuring how the CHARACTER talks (run "dotnet run" with
+  the arguments "converse [runs]"). Lines are written to work whatever the character
+  answers, so the same script can be replayed before and after a prompt change.
+-->
+<Scripts character="maya">
+
+  <!-- Polite, curious, generic questions: does she give anything concrete back? -->
+  <Script id="friendly">
+    <Say>Hi! Sorry to interrupt, you looked really focused. What are you working on?</Say>
+    <Say>That sounds interesting. What's the most surprising thing you've come across?</Say>
+    <Say>Oh really? Tell me more about that.</Say>
+    <Say>How did you end up doing this kind of work?</Say>
+    <Say>What do you like most about it?</Say>
+    <Say>And what do you do when you're not working?</Say>
+    <Say>How long have you been into that?</Say>
+    <Say>What got you into it in the first place?</Say>
+    <Say>Do you have a favourite memory connected to it?</Say>
+    <Say>What's something you've been looking forward to lately?</Say>
+  </Script>
+
+  <!-- Attentive and warm: does the conversation deepen as rapport grows? -->
+  <Script id="attentive">
+    <Say>Hi, mind if I sit here for a bit? You look like you've had a long day.</Say>
+    <Say>That makes sense. Has it been like that for a while?</Say>
+    <Say>That sounds like a lot to carry on your own. How are you holding up?</Say>
+    <Say>I'm glad you have something that helps you switch off. What is it for you?</Say>
+    <Say>I love that. What is it about it that pulls you in?</Say>
+    <Say>So it's partly about having something calm and in your control?</Say>
+    <Say>Who got you started with it?</Say>
+    <Say>That's a lovely thing to still have. Do you think about them often?</Say>
+    <Say>Thank you for telling me that. What would a really good week look like for you right now?</Say>
+    <Say>I hope you get it. It's been really nice talking to you.</Say>
+  </Script>
+
+</Scripts>

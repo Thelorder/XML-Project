@@ -16,5 +16,7 @@ namespace Dialog
         public float Temperature;
         public int ContextLength;
         public int MaxTokens;
+        // 0 = not sent, the model's default applies.
+        public float RepeatPenalty;
     }
 }

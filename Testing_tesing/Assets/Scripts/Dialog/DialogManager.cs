@@ -93,7 +93,8 @@ namespace Dialog
 
             npc.FaceTowards(Camera.main != null ? Camera.main.transform.position : npc.transform.position);
 
-            current = new ConversationSession(character, Data, client);
+            ScenarioDefinition scenario = Data.FindScenario(npc.scenarioId, character.Id);
+            current = new ConversationSession(character, scenario, Data, client);
             SetPlayerControls(false);
             UI.Open(current);
         }

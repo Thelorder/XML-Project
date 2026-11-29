@@ -13,7 +13,7 @@
     <Description>Warms up slowly. Values sincere curiosity far more than small talk or compliments.</Description>
   </Personality>
 
-  <CommunicationStyle directness="medium" humor="low" verbosity="low" boundaries="strict">Speaks briefly and a little dryly. Gives longer, more personal answers only to sincere, specific questions.</CommunicationStyle>
+  <CommunicationStyle directness="medium" humor="low" verbosity="low" boundaries="strict">Precise, slightly dry wording. Not chatty, but her answers are honest and specific, and she talks more once a topic interests her.</CommunicationStyle>
 
   <Interests>
     <Like>chess, especially endgames</Like>
@@ -44,6 +44,31 @@
     <Cue id="exhaustion" topic="work">Hints that she is exhausted because her workload doubled and she has had no day off.</Cue>
   </EmotionalCues>
 
+  <!-- What Maya can actually talk about. Getting closer (higher rapport) unlocks deeper levels. -->
+  <Disclosures>
+    <Detail id="work_records" level="surface" topic="work">She is indexing a donated box of 1920s parish records and found that one property line was drawn wrong on every map for forty years.</Detail>
+    <Detail id="river_map" level="surface" topic="maps">Her favourite item in the archive is an 1890s city map showing the river's old course, before the railway straightened it.</Detail>
+    <Detail id="chess_club" level="surface" topic="chess">She plays the Caro-Kann defence and goes to a small chess club that meets on Thursdays above a bakery on Mill Street.</Detail>
+    <Detail id="pixel_name" level="surface" topic="Pixel">Pixel is a small grey cat; she named him that because he was a tiny grey dot at the back of the shelter cage. He pushes pens off her desk.</Detail>
+    <Detail id="tea_rain" level="surface" topic="small things">She likes rainy afternoons, strong black tea and the smell of old paper.</Detail>
+
+    <Detail id="grandfather_chess" level="personal" topic="chess">Her grandfather taught her chess when she was nine, on a wooden set with one knight replaced by a bottle cap. She still uses that set.</Detail>
+    <Detail id="workload" level="personal" topic="work">Her colleague Daniel left two months ago, nobody replaced him, and she has not had a day off in five weeks.</Detail>
+    <Detail id="hometown" level="personal" topic="background">She grew up in a small lakeside town, came to the city to study history, and simply never left.</Detail>
+    <Detail id="detective_novels" level="personal" topic="books">Her guilty pleasure is cosy detective novels, especially ones set in libraries, which she finds hilariously inaccurate.</Detail>
+
+    <Detail id="grandfather_loss" level="private" topic="family">Her grandfather died two years ago. When she misses him she replays his favourite opening on the old wooden set.</Detail>
+    <Detail id="job_application" level="private" topic="future">She is quietly applying for an archive job in another city and has told no one, because leaving scares her.</Detail>
+    <Detail id="lonely" level="private" topic="feelings">She sometimes feels lonely in the city; most evenings it is just her and Pixel.</Detail>
+  </Disclosures>
+
+  <Curiosity>
+    <Ask level="personal">what brought the other person to this place today</Ask>
+    <Ask level="personal">whether they have a hobby that completely absorbs them</Ask>
+    <Ask level="private">whether they have ever moved somewhere new, and how it felt</Ask>
+    <Ask level="private">what keeps them going when things get heavy</Ask>
+  </Curiosity>
+
   <Goals>
     <SecretGoal>Find out whether the other person can listen without jumping in with advice.</SecretGoal>
   </Goals>
@@ -52,7 +77,7 @@
 
   <ConversationRules minTurns="8" maxTurns="15" maxBoundaryStrikes="2"/>
 
-  <RapportRules start="35" coldBelow="25" warmAbove="65"/>
+  <RapportRules start="35" leaveBelow="5" coldBelow="25" warmAbove="65"/>
 
   <!-- Maya is reserved: flirting early is unwelcome, small talk wears thin -->
   <BehaviourOverrides>
