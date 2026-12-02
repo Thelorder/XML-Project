@@ -67,6 +67,8 @@ namespace Dialog
                     ["num_predict"] = request.Role.MaxTokens,
                 },
             };
+            if (request.Role.RepeatPenalty > 0f)
+                body["options"]["repeat_penalty"] = request.Role.RepeatPenalty;
             if (request.Schema != null)
                 body["format"] = request.Schema;
             return body.ToString(Newtonsoft.Json.Formatting.None);

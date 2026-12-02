@@ -32,14 +32,17 @@ namespace Dialog.Harness
                     return RunCases(data, client, args.Length > 1 ? args[1] : "analyzer-cases.xml");
                 case "chat":
                     return Chat(data, client, args.Length > 1 ? args[1] : "maya");
+                case "converse":
+                    int runs = args.Length > 1 && int.TryParse(args[1], out int n) ? n : 2;
+                    return ConverseRunner.Run(data, client, "conversation-scripts.xml", runs, args.Contains("--show"));
                 case "prompt":
                     CharacterDefinition c = data.FindCharacter(args.Length > 1 ? args[1] : "maya");
-                    Console.WriteLine(PromptBuilder.BuildActorPrompt(c));
+                    Console.WriteLine(PromptBuilder.BuildActorPrompt(c, data.FindScenario(null, c.Id), args.Length > 2 ? args[2] : RapportModel.Neutral));
                     Console.WriteLine("==========");
                     Console.WriteLine(new TurnAnalyzer(client, data.Settings.Analyzer, c, data.Analysis).SystemPrompt);
                     return 0;
                 default:
-                    Console.WriteLine("usage: dotnet run -- [analyze [cases.xml] | chat <characterId> | prompt <characterId>]");
+                    Console.WriteLine("usage: dotnet run -- [analyze [cases.xml] | chat <characterId> [--json] | converse [runs] [--show] | prompt <characterId>]");
                     return 1;
             }
         }
@@ -157,7 +160,7 @@ namespace Dialog.Harness
                 return 1;
             }
 
-            var session = new ConversationSession(character, data, client);
+            var session = new ConversationSession(character, data.FindScenario(null, character.Id), data, client);
             session.NpcReplyStarted += () => Console.Write($"{character.Name}: ");
             session.NpcToken += token => Console.Write(token);
             session.NpcReplyCompleted += _ => Console.WriteLine();
@@ -170,7 +173,7 @@ namespace Dialog.Harness
                 : $"   [{string.Join(", ", turn.Breakdown.DefaultIfEmpty("nothing"))}] -> rapport {turn.RapportAfter:0} ({turn.RapportDelta:+0;-0;0}), {session.Rapport.Band}, strikes {session.Rapport.Strikes}/{session.Rapport.MaxStrikes}");
             session.Ended += reason => Console.WriteLine($"   [conversation ended: {reason}]");
 
-            Console.WriteLine($"{character.Name}: {character.Greeting}");
+            Console.WriteLine($"{character.Name}: {session.Transcript[0].content}");
             Console.WriteLine($"   [rapport {session.Rapport.Value:0}, {session.Rapport.Band}]  (empty line = quit)");
             while (!session.IsOver)
             {

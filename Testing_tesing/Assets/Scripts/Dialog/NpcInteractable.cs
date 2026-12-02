@@ -9,6 +9,9 @@ namespace Dialog
         [Tooltip("Must match the id attribute of a character XML file.")]
         public string characterId = "maya";
 
+        [Tooltip("Optional id of a scenario XML for this character. Empty = the character's first scenario.")]
+        public string scenarioId = "";
+
         public void FaceTowards(Vector3 position)
         {
             Vector3 direction = position - transform.position;

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Scenario id="maya_library_break" character="maya"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:noNamespaceSchemaLocation="../Schemas/scenario.xsd">
+  <Title>Break in the reading room</Title>
+  <Setting>The reading room of the city library, late on a rainy Thursday afternoon.</Setting>
+  <Situation>You are on your short break at a window table, with a chess puzzle book and a cup of tea that has gone cold. Every other seat is taken, so a stranger has just sat down at your table.</Situation>
+  <PlayerBrief>The reading room is packed, so you sit down at the only free seat, across from a woman working through a chess puzzle book. You have a few minutes before your bus.</PlayerBrief>
+  <Greeting>Oh. Sure, go ahead, the seat's free. Sorry, I was lost in this puzzle.</Greeting>
+</Scenario>

@@ -48,6 +48,8 @@
     <!-- Rule applied by the game, not the LLM: any message of at most this many words
          that is not a question gets this behaviour automatically -->
     <xs:attribute name="autoMaxWords" type="xs:positiveInteger"/>
+    <!-- true: this behaviour always counts as a strike, whatever the character's own boundaries -->
+    <xs:attribute name="strike" type="xs:boolean" default="false"/>
   </xs:complexType>
 
   <xs:complexType name="ScoringType">
@@ -89,7 +91,7 @@
       <xs:element name="Warm" type="NonEmptyText"/>
       <!-- Added when one more boundary strike will end the conversation -->
       <xs:element name="LastWarning" type="NonEmptyText"/>
-      <!-- Used to make the character end the conversation after too many strikes -->
+      <!-- Used to make the character end the conversation (too many strikes, or rapport lost) -->
       <xs:element name="Leave" type="NonEmptyText"/>
     </xs:sequence>
   </xs:complexType>

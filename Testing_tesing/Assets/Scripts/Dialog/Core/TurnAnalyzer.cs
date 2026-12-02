@@ -144,7 +144,10 @@ namespace Dialog
         {
             string message = result.PlayerMessage.Trim();
             int words = message.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Length;
-            if (message.EndsWith("?"))
+            // Not for questions, the opening greeting ("Hi."), or messages the model already
+            // judged negatively ("You're an idiot." is hostile, not low effort).
+            bool alreadyNegative = result.Behaviours.Any(h => analysis.FindBehaviour(h.Tag)?.Polarity == "negative");
+            if (message.EndsWith("?") || result.Turn == 1 || alreadyNegative)
                 return;
 
             bool tagged = false;

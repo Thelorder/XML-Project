@@ -26,6 +26,8 @@ namespace Dialog
         public List<Boundary> Boundaries = new List<Boundary>();
         public List<Trigger> Triggers = new List<Trigger>();
         public List<EmotionalCue> EmotionalCues = new List<EmotionalCue>();
+        public List<Disclosure> Disclosures = new List<Disclosure>();
+        public List<CuriosityAsk> Curiosity = new List<CuriosityAsk>();
 
         public string SecretGoal;
         public string Greeting;
@@ -39,6 +41,7 @@ namespace Dialog
     public class RapportRules
     {
         public int Start;
+        public int LeaveBelow;
         public int ColdBelow;
         public int WarmAbove;
     }
@@ -84,6 +87,22 @@ namespace Dialog
         public string Id;
         public string Topic;
         public string Description;
+    }
+
+    // Something the character can share; Level (surface | personal | private) says how
+    // close the player must be first.
+    public class Disclosure
+    {
+        public string Id;
+        public string Level;
+        public string Topic;
+        public string Text;
+    }
+
+    public class CuriosityAsk
+    {
+        public string Level;
+        public string Text;
     }
 
     public class ConversationRules

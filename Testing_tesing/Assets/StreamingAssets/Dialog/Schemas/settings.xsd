@@ -16,6 +16,15 @@
     <xs:attribute name="contextLength" type="xs:positiveInteger" default="8192"/>
     <!-- Upper bound for one reply (Ollama num_predict) -->
     <xs:attribute name="maxTokens" type="xs:positiveInteger" default="256"/>
+    <!-- Ollama repeat_penalty: above 1 discourages reusing the same words; leave out for the model default -->
+    <xs:attribute name="repeatPenalty">
+      <xs:simpleType>
+        <xs:restriction base="xs:decimal">
+          <xs:minInclusive value="0.5"/>
+          <xs:maxInclusive value="2"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
   </xs:complexType>
 
   <xs:element name="GameSettings">

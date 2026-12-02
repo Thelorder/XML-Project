@@ -170,6 +170,49 @@
     </xs:simpleContent>
   </xs:complexType>
 
+  <!-- How close the player must be before the character shares something:
+       surface = with anyone, personal = once not cold, private = only when warm -->
+  <xs:simpleType name="DisclosureLevel">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="surface"/>
+      <xs:enumeration value="personal"/>
+      <xs:enumeration value="private"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Concrete facts, memories and opinions the character can bring into the conversation.
+       Only the levels unlocked by the current rapport are given to the Actor LLM. -->
+  <xs:complexType name="DetailType">
+    <xs:simpleContent>
+      <xs:extension base="NonEmptyText">
+        <xs:attribute name="id" type="IdType" use="required"/>
+        <xs:attribute name="level" type="DisclosureLevel" use="required"/>
+        <xs:attribute name="topic" type="xs:string"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <xs:complexType name="DisclosuresType">
+    <xs:sequence>
+      <xs:element name="Detail" type="DetailType" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- Things the character wants to know about the player, asked once that level is unlocked -->
+  <xs:complexType name="AskType">
+    <xs:simpleContent>
+      <xs:extension base="NonEmptyText">
+        <xs:attribute name="level" type="DisclosureLevel" use="required"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <xs:complexType name="CuriosityType">
+    <xs:sequence>
+      <xs:element name="Ask" type="AskType" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+
   <xs:complexType name="EmotionalCuesType">
     <xs:sequence>
       <xs:element name="Cue" type="CueType" maxOccurs="unbounded"/>
@@ -195,8 +238,10 @@
     </xs:restriction>
   </xs:simpleType>
 
-  <!-- Rapport runs 0..100. Below coldBelow the character turns guarded, above warmAbove they open up. -->
+  <!-- Rapport runs 0..100. Below coldBelow the character turns guarded, above warmAbove they open up,
+       at or below leaveBelow they end the conversation. -->
   <xs:complexType name="RapportRulesType">
+    <xs:attribute name="leaveBelow" type="Percent" default="5"/>
     <xs:attribute name="start" type="Percent" default="40"/>
     <xs:attribute name="coldBelow" type="Percent" default="25"/>
     <xs:attribute name="warmAbove" type="Percent" default="65"/>
@@ -253,6 +298,8 @@
         <xs:element name="Boundaries" type="BoundariesType"/>
         <xs:element name="Triggers" type="TriggersType" minOccurs="0"/>
         <xs:element name="EmotionalCues" type="EmotionalCuesType" minOccurs="0"/>
+        <xs:element name="Disclosures" type="DisclosuresType" minOccurs="0"/>
+        <xs:element name="Curiosity" type="CuriosityType" minOccurs="0"/>
         <xs:element name="Goals" type="GoalsType"/>
         <!-- First line the character says when the player walks up -->
         <xs:element name="Greeting" type="NonEmptyText"/>
@@ -273,6 +320,10 @@
     </xs:unique>
     <xs:unique name="UniqueTriggerId">
       <xs:selector xpath="Triggers/Trigger"/>
+      <xs:field xpath="@id"/>
+    </xs:unique>
+    <xs:unique name="UniqueDetailId">
+      <xs:selector xpath="Disclosures/Detail"/>
       <xs:field xpath="@id"/>
     </xs:unique>
     <xs:unique name="UniqueCueId">

@@ -25,6 +25,8 @@ namespace Dialog
         public string Criterion;
         // > 0: messages of at most this many words (and not questions) get this behaviour from the game itself.
         public int AutoMaxWords;
+        // Always counts as a strike, whatever the character's boundaries.
+        public bool Strike;
         public string Description;
         public List<string> Examples = new List<string>();
     }

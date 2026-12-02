@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Schema for StreamingAssets/Dialog/Scenarios/*.xml: where and why a conversation happens.
+  The same character can appear in several scenarios; the NPC in the scene picks one by id.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+
+  <xs:simpleType name="IdType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[a-z][a-z0-9_]*"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="NonEmptyText">
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:element name="Scenario">
+    <xs:complexType>
+      <xs:sequence>
+        <!-- Short name shown to the player -->
+        <xs:element name="Title" type="NonEmptyText"/>
+        <!-- Place and time, given to the Actor LLM -->
+        <xs:element name="Setting" type="NonEmptyText"/>
+        <!-- What is going on from the character's point of view, given to the Actor LLM -->
+        <xs:element name="Situation" type="NonEmptyText"/>
+        <!-- Shown to the player before the conversation starts -->
+        <xs:element name="PlayerBrief" type="NonEmptyText"/>
+        <!-- Replaces the character's default greeting -->
+        <xs:element name="Greeting" type="NonEmptyText" minOccurs="0"/>
+      </xs:sequence>
+      <xs:attribute name="id" type="IdType" use="required"/>
+      <!-- id of the character XML (checked by the game) -->
+      <xs:attribute name="character" type="IdType" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+</xs:schema>
