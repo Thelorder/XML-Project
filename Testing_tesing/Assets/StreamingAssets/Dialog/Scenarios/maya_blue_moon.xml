@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Scenario id="maya_blue_moon" character="maya"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:noNamespaceSchemaLocation="../Schemas/scenario.xsd">
+  <Title>Chess night at the Blue Moon</Title>
+  <Setting>The Blue Moon, a dimly lit American bar with brick walls, a long wooden counter and neon signs, on a Thursday evening.</Setting>
+  <Situation>The room above the bakery where your chess club meets is being renovated, so this week the club is meeting in the corner booth of the Blue Moon. You arrived early, set up your wooden board and ordered a tea. Loud bars are not your thing and you feel a little out of place. A stranger walks up to your booth.</Situation>
+  <PlayerBrief>You stop by the Blue Moon after work. In the quiet corner booth, a woman sits alone with a cup of tea and a chess board, looking a bit out of place.</PlayerBrief>
+  <Greeting>Oh, hi. Sorry, the booth is sort of reserved, my chess club is meeting here tonight. Can I help you?</Greeting>
+</Scenario>

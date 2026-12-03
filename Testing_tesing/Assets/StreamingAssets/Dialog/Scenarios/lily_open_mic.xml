@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Scenario id="lily_open_mic" character="lily"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:noNamespaceSchemaLocation="../Schemas/scenario.xsd">
+  <Title>Before the open mic</Title>
+  <Setting>The Blue Moon, a dimly lit American bar with brick walls and neon signs, on its open-mic night. A small stage with a microphone stands in the corner.</Setting>
+  <Situation>You are standing near the stage holding a cherry cola, waiting for your first ever open-mic performance. You are number six on the list and your hands are shaking. A stranger comes over to you.</Situation>
+  <PlayerBrief>Near the open-mic stage, a woman in her twenties is clutching a soda and staring at the microphone. She keeps glancing at the door.</PlayerBrief>
+  <Greeting>Oh. Hi. Um, if you're looking for the sign-up sheet, it's on the stage. I'm not... I'm just waiting.</Greeting>
+</Scenario>

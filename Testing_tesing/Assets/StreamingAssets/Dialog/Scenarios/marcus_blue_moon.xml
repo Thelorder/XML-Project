@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Scenario id="marcus_blue_moon" character="marcus"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:noNamespaceSchemaLocation="../Schemas/scenario.xsd">
+  <Title>Behind the bar</Title>
+  <Setting>The Blue Moon, a dimly lit American bar with brick walls, a long wooden counter and neon signs, early on a Thursday evening before the open-mic crowd arrives.</Setting>
+  <Situation>You are behind the counter polishing glasses. It is still quiet. This afternoon the owner showed a group of buyers around the bar, and you cannot stop thinking about it. A customer walks up to the counter.</Situation>
+  <PlayerBrief>You walk up to the bar of the Blue Moon. The bartender, a tall man in a denim shirt, is polishing glasses behind the counter.</PlayerBrief>
+  <Greeting>Hey, welcome to the Blue Moon! Quiet night so far, so you've got my full attention. What can I get you?</Greeting>
+</Scenario>
