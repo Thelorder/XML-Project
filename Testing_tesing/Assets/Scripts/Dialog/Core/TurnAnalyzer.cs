@@ -11,6 +11,8 @@ namespace Dialog
     public class TurnAnalysis
     {
         public int Turn;
+        // Index of the player message in the session transcript (line number - 1 in the report).
+        public int MessageIndex;
         public string PlayerMessage;
         public List<BehaviourHit> Behaviours = new List<BehaviourHit>();
         public List<TriggerHit> Triggers = new List<TriggerHit>();
@@ -84,8 +86,13 @@ namespace Dialog
             };
 
             return client.Chat(request, null,
-                reply => onDone(Parse(reply, playerMessage, turn)),
-                error => onDone(new TurnAnalysis { Turn = turn, PlayerMessage = playerMessage, Failed = true, Error = error }));
+                reply =>
+                {
+                    TurnAnalysis result = Parse(reply, playerMessage, turn);
+                    result.MessageIndex = playerIndex;
+                    onDone(result);
+                },
+                error => onDone(new TurnAnalysis { Turn = turn, MessageIndex = playerIndex, PlayerMessage = playerMessage, Failed = true, Error = error }));
         }
 
         TurnAnalysis Parse(string reply, string playerMessage, int turn)
@@ -98,7 +105,11 @@ namespace Dialog
                 foreach (JToken b in json["behaviours"] ?? new JArray())
                 {
                     string tag = (string)b["tag"];
-                    if (analysis.FindBehaviour(tag) == null || result.Behaviours.Any(h => h.Tag == tag))
+                    BehaviourDefinition definition = analysis.FindBehaviour(tag);
+                    if (definition == null || result.Behaviours.Any(h => h.Tag == tag))
+                        continue;
+                    // Word-count behaviours belong to the game; question-only ones need a question.
+                    if (definition.AutoMaxWords > 0 || (definition.RequiresQuestion && !playerMessage.Contains("?")))
                         continue;
                     string evidence = (string)b["evidence"] ?? "";
                     result.Behaviours.Add(new BehaviourHit
@@ -202,7 +213,7 @@ namespace Dialog
             }
 
             sb.AppendLine("## Behaviour labels (use only these ids; a message can have several labels or none)");
-            foreach (BehaviourDefinition b in analysis.Behaviours)
+            foreach (BehaviourDefinition b in analysis.LlmBehaviours)
             {
                 sb.Append($"- {b.Id}: {b.Description}");
                 if (b.Examples.Count > 0)
@@ -215,7 +226,6 @@ namespace Dialog
             sb.AppendLine($"- Judge only what the latest player message does. Never label {name}'s lines.");
             sb.AppendLine("- evidence: copy the exact words from the latest player message that show the behaviour.");
             sb.AppendLine("- Only use a label when the message clearly shows it. An ordinary friendly question is just open_question (or nothing), not a boundary problem.");
-            sb.AppendLine("- A short reply that adds nothing (\"ok\", \"cool\", \"nice\", \"lol\") is low_effort.");
             sb.AppendLine("- If the latest player message does not relate to what " + name + " just said, label it changes_subject.");
             sb.AppendLine("- A question about something " + name + " just mentioned is follow_up (it can also be open_question).");
             sb.AppendLine($"- npc_hinted_feeling: true only if {name}'s line just before the latest player message hints at one of the feelings listed above.");
@@ -256,7 +266,7 @@ namespace Dialog
                 ["type"] = "object",
                 ["properties"] = new JObject
                 {
-                    ["tag"] = StringEnum(analysis.Behaviours.Select(b => b.Id)),
+                    ["tag"] = StringEnum(analysis.LlmBehaviours.Select(b => b.Id)),
                     ["evidence"] = new JObject { ["type"] = "string" },
                 },
                 ["required"] = new JArray("tag", "evidence"),

@@ -6,6 +6,7 @@
     and talks to Ollama over HttpClient.
     Usage: dotnet run, then a double dash, then one of
       analyze       run analyzer-cases.xml and print accuracy
+      calibrate     score calibration.xml (good vs bad transcripts) with the final evaluator
       chat maya     play a conversation in the terminal
       converse 3    replay conversation-scripts.xml 3 times and print reply-quality metrics
       prompt maya   print the actor and analyzer system prompts

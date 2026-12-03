@@ -43,6 +43,15 @@
         <xs:element name="Analyzer" type="ModelRoleType"/>
         <!-- Scores the whole conversation at the end -->
         <xs:element name="Evaluator" type="ModelRoleType"/>
+        <!-- Local session history (persistentDataPath/history). Files are keyed by an
+             anonymous player id, never a name. -->
+        <xs:element name="History" minOccurs="0">
+          <xs:complexType>
+            <xs:attribute name="enabled" type="xs:boolean" default="true"/>
+            <!-- false = keep only scores and labels, not what was said -->
+            <xs:attribute name="storeTranscripts" type="xs:boolean" default="true"/>
+          </xs:complexType>
+        </xs:element>
       </xs:sequence>
     </xs:complexType>
   </xs:element>

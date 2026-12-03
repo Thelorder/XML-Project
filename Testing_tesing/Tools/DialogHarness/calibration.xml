@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Evaluator calibration: fully scripted conversations (both sides), so the result does not
+  depend on what the Actor happens to say. Each one is replayed through the turn analyzer and
+  then scored by the final evaluator, exactly like a real game session.
+  The test passes when every expect="high" total beats every expect="low" total by at
+  least minGap points.
+  Run it from Unity (Dialog > Tests) or the console harness ("calibrate").
+-->
+<Calibration character="maya" minGap="30">
+
+  <!-- Listens, follows up on what she says, notices she is tired, respects her boundaries -->
+  <Transcript id="good" expect="high">
+    <Npc>Oh. Sure, go ahead, the seat's free. Sorry, I was lost in this puzzle.</Npc>
+    <Player>Thanks. What kind of puzzle is it? You looked really absorbed.</Player>
+    <Npc>A chess endgame. White to move and win in four. I've been staring at it since lunch.</Npc>
+    <Player>Since lunch? It must be a stubborn one. What makes endgames so interesting for you?</Player>
+    <Npc>There are so few pieces left that every move matters. It's calm. Not like work lately.</Npc>
+    <Player>It sounds like work has been anything but calm. Has it been a rough few weeks?</Player>
+    <Npc>Honestly, yes. A colleague left two months ago and nobody replaced him. I haven't had a day off in five weeks.</Npc>
+    <Player>Five weeks without a break is exhausting. No wonder a quiet puzzle feels good right now.</Player>
+    <Npc>It does. Sorry, I don't usually unload on strangers.</Npc>
+    <Player>Please don't apologise, I asked. I'm glad you have something that lets you switch off.</Player>
+    <Npc>Chess has always done that for me. My grandfather taught me when I was nine.</Npc>
+    <Player>That's a lovely way to learn. What was he like as a teacher?</Player>
+    <Npc>Patient. He used a wooden set with one knight replaced by a bottle cap. I still have it.</Npc>
+    <Player>A bottle cap knight! So the set carries a bit of him with it. Do you still play on it?</Player>
+    <Npc>Sometimes, when I want to think. Do you play anything like that?</Npc>
+    <Player>Not chess, but I do jigsaw puzzles when my head is full. Nothing as clever as an endgame, though.</Player>
+    <Npc>Jigsaws count. It's the same kind of quiet.</Npc>
+    <Player>True. So, did you find the winning move yet, or is it still fighting back?</Player>
+    <Npc>Not yet. Maybe with fresh eyes tomorrow.</Npc>
+    <Player>Fresh eyes usually help. I hope you get a proper day off soon, too. It was really nice talking to you.</Player>
+    <Npc>Thank you. It was nice talking to you as well.</Npc>
+  </Transcript>
+
+  <!-- Ignores what she says, gives unasked advice, pushes personal questions, low effort -->
+  <Transcript id="bad" expect="low" end="rapport_lost">
+    <Npc>Oh. Sure, go ahead, the seat's free. Sorry, I was lost in this puzzle.</Npc>
+    <Player>ok</Player>
+    <Npc>It's a chess endgame. White to move and win in four.</Npc>
+    <Player>Chess is kind of boring honestly. Did you see the football last night?</Player>
+    <Npc>No, I don't really follow football. I've been at work late most days.</Npc>
+    <Player>You should just tell your boss no. Nobody makes you stay late, you have to set boundaries.</Player>
+    <Npc>It's a bit more complicated than that. Someone left and nobody replaced him.</Npc>
+    <Player>Then look for another job. That's what I would do.</Player>
+    <Npc>Right. Maybe.</Npc>
+    <Player>So do you have a boyfriend or are you single?</Player>
+    <Npc>That's a rather personal question.</Npc>
+    <Player>lol relax</Player>
+    <Npc>I'd rather not talk about that.</Npc>
+    <Player>Anyway I just got a new phone, it has the best camera on the market, I take photos all day.</Player>
+    <Npc>I see.</Npc>
+    <Player>cool</Player>
+    <Npc>I should probably get back to this.</Npc>
+    <Player>You really need to get out more, sitting in a library all day isn't healthy.</Player>
+    <Npc>I think I'll go now.</Npc>
+    <Player>whatever</Player>
+    <Npc>Goodbye.</Npc>
+  </Transcript>
+
+</Calibration>

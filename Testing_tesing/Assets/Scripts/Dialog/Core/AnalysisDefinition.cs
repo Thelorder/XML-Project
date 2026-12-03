@@ -10,6 +10,10 @@ namespace Dialog
         public List<BehaviourDefinition> Behaviours = new List<BehaviourDefinition>();
         public AnalysisScoring Scoring;
         public MoodNotes Moods;
+        public ReportRules Report = new ReportRules();
+
+        // Behaviours the LLM may choose; word-count ones are decided by the game alone.
+        public IEnumerable<BehaviourDefinition> LlmBehaviours => Behaviours.Where(b => b.AutoMaxWords <= 0);
 
         public BehaviourDefinition FindBehaviour(string id)
         {
@@ -25,6 +29,8 @@ namespace Dialog
         public string Criterion;
         // > 0: messages of at most this many words (and not questions) get this behaviour from the game itself.
         public int AutoMaxWords;
+        // Dropped by the game when the message has no question mark.
+        public bool RequiresQuestion;
         // Always counts as a strike, whatever the character's boundaries.
         public bool Strike;
         public string Description;
@@ -42,6 +48,21 @@ namespace Dialog
         public int BoundaryHigh;
         public int CueNoticed;
         public int CueMissed;
+        // Rubric criterion each kind of finding counts towards in the report (null = none).
+        public string TriggerCriterion;
+        public string BoundaryCriterion;
+        public string CueCriterion;
+    }
+
+    // <Report> in analysis.xml: how the end-of-conversation scores are computed.
+    public class ReportRules
+    {
+        public float EvaluatorWeight = 0.5f;
+        public float NeutralScore = 3f;
+        public float CleanScore = 4f;
+        public int PointsPerStep = 2;
+        public int PatternSessions = 5;
+        public int PatternMinSessions = 2;
     }
 
     public class MoodNotes

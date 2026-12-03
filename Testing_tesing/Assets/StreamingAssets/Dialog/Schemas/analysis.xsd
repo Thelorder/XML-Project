@@ -46,8 +46,11 @@
     <!-- Rubric criterion this behaviour counts towards (matched against the character's rubric) -->
     <xs:attribute name="criterion" type="IdType"/>
     <!-- Rule applied by the game, not the LLM: any message of at most this many words
-         that is not a question gets this behaviour automatically -->
+         that is not a question gets this behaviour automatically. The LLM is never offered
+         such a behaviour, so it cannot add it to longer messages. -->
     <xs:attribute name="autoMaxWords" type="xs:positiveInteger"/>
+    <!-- true: only valid for messages that contain a question mark; the game drops the label otherwise -->
+    <xs:attribute name="requiresQuestion" type="xs:boolean" default="false"/>
     <!-- true: this behaviour always counts as a strike, whatever the character's own boundaries -->
     <xs:attribute name="strike" type="xs:boolean" default="false"/>
   </xs:complexType>
@@ -61,6 +64,8 @@
           <xs:attribute name="well" type="Points" use="required"/>
           <xs:attribute name="repeatWell" type="Points" default="0"/>
           <xs:attribute name="badly" type="Points" use="required"/>
+          <!-- Rubric criterion these points count towards in the report -->
+          <xs:attribute name="criterion" type="IdType"/>
         </xs:complexType>
       </xs:element>
       <!-- Points for crossing a boundary, by its severity; each crossing is also a strike -->
@@ -69,6 +74,8 @@
           <xs:attribute name="low" type="Points" use="required"/>
           <xs:attribute name="medium" type="Points" use="required"/>
           <xs:attribute name="high" type="Points" use="required"/>
+          <!-- Rubric criterion these points count towards in the report -->
+          <xs:attribute name="criterion" type="IdType"/>
         </xs:complexType>
       </xs:element>
       <!-- Points when the character hinted at an emotional cue -->
@@ -76,6 +83,8 @@
         <xs:complexType>
           <xs:attribute name="noticed" type="Points" use="required"/>
           <xs:attribute name="missed" type="Points" use="required"/>
+          <!-- Rubric criterion these points count towards in the report -->
+          <xs:attribute name="criterion" type="IdType"/>
         </xs:complexType>
       </xs:element>
     </xs:sequence>
@@ -96,6 +105,40 @@
     </xs:sequence>
   </xs:complexType>
 
+  <xs:simpleType name="Fraction">
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="0"/>
+      <xs:maxInclusive value="1"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="RubricScore">
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="1"/>
+      <xs:maxInclusive value="5"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!--
+    How the end-of-conversation report is scored. Each rubric criterion gets two 1-5 scores:
+    one from the Evaluator LLM, one computed from the per-turn behaviour labels, and the
+    report shows their weighted blend.
+  -->
+  <xs:complexType name="ReportType">
+    <!-- Share of the Evaluator LLM in the blended score (0 = labels only, 1 = LLM only) -->
+    <xs:attribute name="evaluatorWeight" type="Fraction" default="0.5"/>
+    <!-- Label score of a criterion with no labels at all -->
+    <xs:attribute name="neutralScore" type="RubricScore" default="3"/>
+    <!-- Label score of a criterion that only has negative behaviours (e.g. boundaries) when none happened -->
+    <xs:attribute name="cleanScore" type="RubricScore" default="4"/>
+    <!-- Average rapport points per turn that move a label score one step on the 1-5 scale -->
+    <xs:attribute name="pointsPerStep" type="xs:positiveInteger" default="2"/>
+    <!-- Recurring patterns: look at this many previous sessions... -->
+    <xs:attribute name="patternSessions" type="xs:positiveInteger" default="5"/>
+    <!-- ...and report a negative behaviour that appeared in at least this many of them -->
+    <xs:attribute name="patternMinSessions" type="xs:positiveInteger" default="2"/>
+  </xs:complexType>
+
   <xs:element name="Analysis">
     <xs:complexType>
       <xs:sequence>
@@ -108,6 +151,7 @@
         </xs:element>
         <xs:element name="Scoring" type="ScoringType"/>
         <xs:element name="Moods" type="MoodsType"/>
+        <xs:element name="Report" type="ReportType" minOccurs="0"/>
       </xs:sequence>
     </xs:complexType>
     <xs:unique name="UniqueBehaviourId">

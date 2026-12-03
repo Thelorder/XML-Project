@@ -104,6 +104,7 @@ namespace Dialog
 
             XElement root = doc.Root;
             XElement ollama = root.Element("Ollama");
+            XElement history = root.Element("History");
             return new GameSettings
             {
                 OllamaUrl = ((string)ollama.Attribute("url")).TrimEnd('/'),
@@ -111,6 +112,8 @@ namespace Dialog
                 Actor = ReadModelRole(root.Element("Actor")),
                 Analyzer = ReadModelRole(root.Element("Analyzer")),
                 Evaluator = ReadModelRole(root.Element("Evaluator")),
+                HistoryEnabled = (bool?)history?.Attribute("enabled") ?? true,
+                StoreTranscripts = (bool?)history?.Attribute("storeTranscripts") ?? true,
             };
         }
 
@@ -133,6 +136,7 @@ namespace Dialog
                     Rapport = (int)e.Attribute("rapport"),
                     Criterion = (string)e.Attribute("criterion"),
                     AutoMaxWords = (int?)e.Attribute("autoMaxWords") ?? 0,
+                    RequiresQuestion = (bool?)e.Attribute("requiresQuestion") ?? false,
                     Strike = (bool?)e.Attribute("strike") ?? false,
                     Description = Text(e, "Description"),
                     Examples = e.Elements("Example").Select(x => x.Value.Trim()).ToList(),
@@ -148,7 +152,11 @@ namespace Dialog
                     BoundaryHigh = (int)scoring.Element("Boundary").Attribute("high"),
                     CueNoticed = (int)scoring.Element("Cue").Attribute("noticed"),
                     CueMissed = (int)scoring.Element("Cue").Attribute("missed"),
+                    TriggerCriterion = (string)scoring.Element("Trigger").Attribute("criterion"),
+                    BoundaryCriterion = (string)scoring.Element("Boundary").Attribute("criterion"),
+                    CueCriterion = (string)scoring.Element("Cue").Attribute("criterion"),
                 },
+                Report = ReadReportRules(root.Element("Report")),
                 Moods = new MoodNotes
                 {
                     Cold = Text(moods, "Cold"),
@@ -419,6 +427,21 @@ namespace Dialog
             };
 
             return c;
+        }
+
+        // <Report> is optional; missing attributes keep the defaults from the XSD.
+        static ReportRules ReadReportRules(XElement e)
+        {
+            var rules = new ReportRules();
+            if (e == null)
+                return rules;
+            if (e.Attribute("evaluatorWeight") != null) rules.EvaluatorWeight = Float(e, "evaluatorWeight");
+            if (e.Attribute("neutralScore") != null) rules.NeutralScore = Float(e, "neutralScore");
+            if (e.Attribute("cleanScore") != null) rules.CleanScore = Float(e, "cleanScore");
+            rules.PointsPerStep = (int?)e.Attribute("pointsPerStep") ?? rules.PointsPerStep;
+            rules.PatternSessions = (int?)e.Attribute("patternSessions") ?? rules.PatternSessions;
+            rules.PatternMinSessions = (int?)e.Attribute("patternMinSessions") ?? rules.PatternMinSessions;
+            return rules;
         }
 
         static ModelRole ReadModelRole(XElement e)

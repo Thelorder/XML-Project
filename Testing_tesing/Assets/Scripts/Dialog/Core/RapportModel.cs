@@ -26,6 +26,9 @@ namespace Dialog
         readonly CharacterDefinition character;
         readonly AnalysisDefinition analysis;
         readonly HashSet<string> rewardedTriggers = new HashSet<string>();
+        // Once the player has acknowledged how the character feels, later "missed" verdicts are
+        // ignored: the analyzer tends to keep reporting the same old hint as missed.
+        bool cueNoticed;
 
         public RapportModel(CharacterDefinition character, AnalysisDefinition analysis)
         {
@@ -67,9 +70,7 @@ namespace Dialog
             if (turn.BoundaryCrossed != null)
             {
                 Boundary boundary = character.Boundaries.Find(b => b.Id == turn.BoundaryCrossed);
-                int points = boundary.Severity == "high" ? scoring.BoundaryHigh
-                    : boundary.Severity == "low" ? scoring.BoundaryLow
-                    : scoring.BoundaryMedium;
+                int points = BoundaryPoints(scoring, boundary.Severity);
                 turn.Breakdown.Add($"boundary {boundary.Id} {points:+0;-0} (strike)");
                 turn.Strike = true;
                 delta += points;
@@ -79,6 +80,10 @@ namespace Dialog
             if (turn.Strike)
                 Strikes++;
 
+            if (turn.Cue == "missed" && cueNoticed)
+                turn.Cue = "none";
+            if (turn.Cue == "noticed")
+                cueNoticed = true;
             if (turn.Cue == "noticed" || turn.Cue == "missed")
             {
                 int points = turn.Cue == "noticed" ? scoring.CueNoticed : scoring.CueMissed;
@@ -97,10 +102,24 @@ namespace Dialog
 
         public int PointsFor(string behaviourId)
         {
+            return PointsFor(character, analysis, behaviourId);
+        }
+
+        // The character's override if it has one, otherwise the default from analysis.xml.
+        public static int PointsFor(CharacterDefinition character, AnalysisDefinition analysis, string behaviourId)
+        {
             if (character.BehaviourOverrides.TryGetValue(behaviourId, out int points))
                 return points;
             BehaviourDefinition behaviour = analysis.FindBehaviour(behaviourId);
             return behaviour != null ? behaviour.Rapport : 0;
+        }
+
+        // Rapport points for crossing a boundary of this severity.
+        public static int BoundaryPoints(AnalysisScoring scoring, string severity)
+        {
+            return severity == "high" ? scoring.BoundaryHigh
+                : severity == "low" ? scoring.BoundaryLow
+                : scoring.BoundaryMedium;
         }
 
         // Hidden note for the Actor LLM describing how the character feels right now.

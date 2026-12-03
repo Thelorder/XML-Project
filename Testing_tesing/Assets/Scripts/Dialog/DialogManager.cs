@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using UnityEngine;
@@ -16,18 +17,25 @@ namespace Dialog
         public ChatUI UI { get; private set; }
         public GameData Data { get; private set; }
         public GameSettings Settings => Data.Settings;
-        public bool IsInConversation => current != null;
+        public bool IsInConversation => current != null || reporting;
 
         // Disabled while a conversation is open.
         [SerializeField] private Behaviour[] playerControls;
 
         OllamaClient client;
         ConversationSession current;
+        ReportUI report;
+        HistoryStore history;
+        // Between the end of a conversation and closing its report.
+        bool reporting;
+        ILlmCall reportCall;
 
         void Awake()
         {
             Instance = this;
             UI = GetComponent<ChatUI>();
+            // The game is in English: show "3.9", not the Bulgarian "3,9", whatever the Windows locale.
+            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 
             DialogLog.Info = message => Debug.Log("[Dialog] " + message);
             DialogLog.Warning = message => Debug.LogWarning("[Dialog] " + message);
@@ -46,6 +54,15 @@ namespace Dialog
             }
 
             client = new OllamaClient(Settings.OllamaUrl, Settings.KeepAlive);
+            // Not ?? : Unity objects compare to null in their own way.
+            report = GetComponent<ReportUI>();
+            if (report == null)
+                report = gameObject.AddComponent<ReportUI>();
+            if (Settings.HistoryEnabled)
+            {
+                history = new HistoryStore(Path.Combine(Application.persistentDataPath, "history"),
+                    Path.Combine(Application.streamingAssetsPath, "Dialog", "Schemas", "session.xsd"));
+            }
 
             if (playerControls == null || playerControls.Length == 0)
             {
@@ -70,6 +87,7 @@ namespace Dialog
         void OnDestroy()
         {
             current?.Close("quit");
+            reportCall?.Abort();
             if (Instance == this)
                 Instance = null;
         }
@@ -104,15 +122,79 @@ namespace Dialog
         {
             if (current == null)
                 return;
-
-            current.Close(reason);
-            Debug.Log($"[Dialog] Conversation with {current.Character.Name} ended ({current.EndReason}) after " +
-                      $"{current.PlayerTurns} turn(s), rapport {current.Rapport.Value:0}, strikes {current.Rapport.Strikes}.");
-            // TODO (M3): run the FinalEvaluator on current.Transcript + current.Turns and show the report.
-
+            ConversationSession session = current;
             current = null;
+            reporting = true;
             UI.Close();
-            // Wait a frame so the key that closed the chat (Esc) isn't also seen by MouseLook.
+            StartCoroutine(FinishConversation(session, reason));
+        }
+
+        // Waits for the last turn's analysis, then evaluates, saves and shows the report.
+        IEnumerator FinishConversation(ConversationSession session, string reason)
+        {
+            report.ShowProgress(session.Character.Name);
+            if (session.IsAnalyzing)
+            {
+                report.SetProgressStatus("Finishing the last message");
+                float giveUp = Time.realtimeSinceStartup + 60f;
+                while (session.IsAnalyzing && Time.realtimeSinceStartup < giveUp)
+                    yield return null;
+            }
+            session.Close(reason);
+            Debug.Log($"[Dialog] Conversation with {session.Character.Name} ended ({session.EndReason}) after " +
+                      $"{session.PlayerTurns} turn(s), rapport {session.Rapport.Value:0}, strikes {session.Rapport.Strikes}.");
+
+            // Nothing was said: no report.
+            if (session.PlayerTurns == 0)
+            {
+                report.Hide();
+                FinishReporting();
+                yield break;
+            }
+
+            string playerId = string.IsNullOrEmpty(AuthService.CurrentUserId) ? HistoryStore.GuestId : AuthService.CurrentUserId;
+            var reporter = new ConversationReporter(Data, client, history);
+            report.SetProgressStatus("Reading the transcript");
+            reportCall = reporter.Run(ReportInput.FromSession(session, playerId), report.SetProgress, result =>
+            {
+                reportCall = null;
+                Debug.Log($"[Report] {result.CharacterName}: {result.Total}/{result.MaxTotal} " +
+                          $"({string.Join(", ", result.Criteria.Select(c => $"{c.Id} {c.Score:0.0} [llm {(c.EvaluatorScore.HasValue ? c.EvaluatorScore.Value.ToString("0") : "-")}, labels {c.LabelScore:0.0}]"))})");
+                if (history != null)
+                {
+                    string path = history.Save(result, Settings.StoreTranscripts, out string error);
+                    if (path != null)
+                        Debug.Log("[Report] Saved " + path);
+                    else
+                        Debug.LogWarning("[Report] Session not saved: " + error);
+                }
+                report.Show(result, Data.Analysis, FinishReporting);
+            });
+        }
+
+        // Debug helper (Dialog > Debug > Show Last Report): reopens the newest saved session
+        // so report layout changes can be checked without playing a whole conversation.
+        public bool ShowLastReport()
+        {
+            // Logged in only: closing the report re-enables the player, which must not skip the login.
+            if (history == null || IsInConversation || string.IsNullOrEmpty(AuthService.CurrentUserId))
+                return false;
+            string playerId = AuthService.CurrentUserId;
+            SessionReport last = history.LoadRecent(playerId, 1).FirstOrDefault();
+            if (last == null)
+                return false;
+            last.CharacterName = FindCharacter(last.CharacterId)?.Name ?? last.CharacterId;
+            last.PreviousTotal = history.LoadRecent(playerId, 2, last.CharacterId).Skip(1).Select(r => (int?)r.Total).FirstOrDefault();
+            reporting = true;
+            SetPlayerControls(false);
+            report.Show(last, Data.Analysis, FinishReporting);
+            return true;
+        }
+
+        void FinishReporting()
+        {
+            reporting = false;
+            // Wait a frame so the key that closed the report isn't also seen by MouseLook.
             StartCoroutine(EnableControlsNextFrame());
         }
 

@@ -17,7 +17,7 @@
       <Description>Builds on something specific the other person just said, instead of starting a new topic.</Description>
       <Example>You mentioned a club - how long have you been playing there?</Example>
     </Behaviour>
-    <Behaviour id="open_question" polarity="positive" rapport="2" criterion="question_quality">
+    <Behaviour id="open_question" polarity="positive" rapport="2" criterion="question_quality" requiresQuestion="true">
       <Description>Asks an open question that invites more than a yes/no answer.</Description>
       <Example>What got you into old maps in the first place?</Example>
     </Behaviour>
@@ -88,9 +88,9 @@
 
   <Scoring maxTurnChange="15">
     <!-- Bringing up her interest helps once; mentioning it every line is not more interesting -->
-    <Trigger well="3" repeatWell="0" badly="-4"/>
-    <Boundary low="-3" medium="-6" high="-10"/>
-    <Cue noticed="6" missed="-3"/>
+    <Trigger well="3" repeatWell="0" badly="-4" criterion="question_quality"/>
+    <Boundary low="-3" medium="-6" high="-10" criterion="boundaries"/>
+    <Cue noticed="6" missed="-3" criterion="empathy"/>
   </Scoring>
 
   <Moods>
@@ -100,4 +100,8 @@
     <LastWarning>They have already crossed your boundaries before. If it happens again you will end the conversation.</LastWarning>
     <Leave>You have had enough of this conversation. End it now with one or two short, cool sentences and say goodbye. Do not ask any question.</Leave>
   </Moods>
+
+  <!-- End-of-conversation report: half Evaluator LLM, half computed from the labels above -->
+  <Report evaluatorWeight="0.5" neutralScore="3" cleanScore="4" pointsPerStep="2"
+          patternSessions="5" patternMinSessions="2"/>
 </Analysis>
