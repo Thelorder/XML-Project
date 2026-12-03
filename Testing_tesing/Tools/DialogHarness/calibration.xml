@@ -7,7 +7,7 @@
   least minGap points.
   Run it from Unity (Dialog > Tests) or the console harness ("calibrate").
 -->
-<Calibration character="maya" minGap="30">
+<Calibration character="maya" scenario="maya_library_break" minGap="30">
 
   <!-- Listens, follows up on what she says, notices she is tired, respects her boundaries -->
   <Transcript id="good" expect="high">

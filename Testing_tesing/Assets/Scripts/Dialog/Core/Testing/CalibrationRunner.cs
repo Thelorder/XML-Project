@@ -8,7 +8,7 @@ namespace Dialog.Testing
     // Evaluator calibration (calibration.xml): fixed, fully scripted transcripts (both sides),
     // replayed through the turn analyzer + RapportModel and then scored by the FinalEvaluator,
     // exactly as in the game but without the Actor. Checks that scores separate:
-    //   <Calibration character="maya" minGap="30">
+    //   <Calibration character="maya" scenario="maya_library_break" minGap="30">
     //     <Transcript id="good" expect="high">  <Npc/> <Player/> ...  </Transcript>
     //     <Transcript id="bad" expect="low"> ... </Transcript>
     // Passes when min(high totals) - max(low totals) >= minGap and all evidence is verified.
@@ -85,7 +85,8 @@ namespace Dialog.Testing
                 var input = new ReportInput
                 {
                     Character = character,
-                    Scenario = data.FindScenario(null, character.Id),
+                    // The transcripts are written for one setting; the root names it.
+                    Scenario = data.FindScenario((string)script.Parent.Attribute("scenario"), character.Id),
                     Transcript = transcript,
                     Turns = turns,
                     EndReason = (string)script.Attribute("end") ?? ConversationSession.EndTurnLimit,
