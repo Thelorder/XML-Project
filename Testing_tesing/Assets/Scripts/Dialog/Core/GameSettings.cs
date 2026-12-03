@@ -8,6 +8,9 @@ namespace Dialog
         public ModelRole Actor;
         public ModelRole Analyzer;
         public ModelRole Evaluator;
+        public bool HistoryEnabled = true;
+        // false = session files keep scores and labels but not what was said.
+        public bool StoreTranscripts = true;
     }
 
     public class ModelRole

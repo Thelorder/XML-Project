@@ -21,6 +21,7 @@ namespace Dialog
         public ScenarioDefinition Scenario { get; }
         public RapportModel Rapport { get; }
         public DateTime StartedAt { get; } = DateTime.Now;
+        public DateTime EndedAt { get; private set; }
         public int PlayerTurns { get; private set; }
         public bool IsActorBusy { get; private set; }
         public bool IsAnalyzing { get; private set; }
@@ -103,6 +104,12 @@ namespace Dialog
         // Stops everything; called when the player closes the conversation.
         public void Close(string reason)
         {
+            // Left in the middle of a reply: the unanswered player line is not part of the conversation.
+            if (actorCall != null && transcript.Count > 0 && transcript[transcript.Count - 1].role == "user")
+            {
+                transcript.RemoveAt(transcript.Count - 1);
+                PlayerTurns--;
+            }
             actorCall?.Abort();
             analyzerCall?.Abort();
             actorCall = analyzerCall = null;
@@ -201,6 +208,7 @@ namespace Dialog
                 return;
             IsOver = true;
             EndReason = reason;
+            EndedAt = DateTime.Now;
             Ended?.Invoke(reason);
         }
 
