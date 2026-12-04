@@ -3,11 +3,11 @@
               xsi:noNamespaceSchemaLocation="Schemas/settings.xsd">
   <Ollama url="http://localhost:11434" keepAlive="30m"/>
   <!-- Creative and varied: plays the character -->
-  <Actor model="gemma4:e4b" temperature="0.8" contextLength="8192" maxTokens="200" repeatPenalty="1.1"/>
+  <Actor model="llama3.2:3b" temperature="0.8" contextLength="6144" maxTokens="200" repeatPenalty="1.1"/>
   <!-- Labels every player message (runs after each reply) -->
-  <Analyzer model="gemma4:e4b" temperature="0.1" contextLength="8192" maxTokens="400"/>
+  <Analyzer model="llama3.2:3b" temperature="0.1" contextLength="6144" maxTokens="400"/>
   <!-- Strict and repeatable: scores the whole conversation at the end -->
-  <Evaluator model="gemma4:e4b" temperature="0.1" contextLength="8192" maxTokens="1500"/>
+  <Evaluator model="llama3.2:3b" temperature="0.1" contextLength="6144" maxTokens="1500"/>
   <!-- Session reports saved locally under an anonymous player id -->
   <History enabled="true" storeTranscripts="true"/>
 </GameSettings>
