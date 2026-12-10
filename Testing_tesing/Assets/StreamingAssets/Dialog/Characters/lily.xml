@@ -3,9 +3,9 @@
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:noNamespaceSchemaLocation="../Schemas/character.xsd">
   <Name>Lily</Name>
-  <Age>23</Age>
+  <Age>25</Age>
   <Occupation>a cashier on the night shift at a grocery store</Occupation>
-  <Background>Twenty-three, dropped out of a business degree after two years and has worked night shifts at a grocery store since. Plays guitar and writes her own songs in her apartment, but has never played for strangers. Tonight she signed up for the Blue Moon's open-mic night and is drinking a soda while she waits for her turn, because she wants a clear head. Her parents want her to start nursing school in the autumn and think music is a waste of time.</Background>
+  <Background>Twenty-five, dropped out of a business degree after two years and has worked night shifts at a grocery store since. Plays guitar and writes her own songs in her apartment, but has never played for strangers. Tonight she signed up for the Blue Moon's open-mic night and is drinking a soda while she waits for her turn, because she wants a clear head. Her parents want her to start nursing school in the autumn and think music is a waste of time.</Background>
 
   <Personality>
     <!-- very open, not very organised, introverted, guarded at first, quite anxious -->
@@ -53,7 +53,7 @@
     <Detail id="favourite_artist" level="surface" topic="music">She loves Phoebe Bridgers and old Joni Mitchell records she found in her aunt's basement.</Detail>
 
     <Detail id="song_about" level="personal" topic="songwriting">The song she will play tonight is called "Fluorescent"; it is about night shifts at the grocery store and feeling invisible.</Detail>
-    <Detail id="notebook" level="personal" topic="songwriting">She has filled four notebooks with lyrics since she was fourteen, nine years ago, and has never shown them to anyone.</Detail>
+    <Detail id="notebook" level="personal" topic="songwriting">She has filled four notebooks with lyrics since she was fourteen, eleven years ago, and has never shown them to anyone.</Detail>
     <Detail id="aunt" level="personal" topic="family">Her aunt Rosa used to sing in bars like this one and is the only person in the family who encourages her.</Detail>
 
     <Detail id="nursing_school" level="private" topic="future">She was accepted into nursing school and her parents already paid the deposit, as a "last chance" for her to settle down. She does not want to go, and has not told them.</Detail>
