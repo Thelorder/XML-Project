@@ -9,5 +9,5 @@
   <!-- Strict and repeatable: scores the whole conversation at the end -->
   <Evaluator model="llama3.2:3b" temperature="0.1" contextLength="6144" maxTokens="1500"/>
   <!-- Session reports saved locally under an anonymous player id -->
-  <History enabled="true" storeTranscripts="true"/>
+  <History enabled="true" storeTranscripts="true" npcMemory="true"/>
 </GameSettings>

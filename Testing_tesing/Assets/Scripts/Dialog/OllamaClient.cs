@@ -34,6 +34,26 @@ namespace Dialog
             };
         }
 
+        // Names of the installed models (GET /api/tags). onDone(null, error) if Ollama did not answer.
+        public void ListModels(Action<System.Collections.Generic.List<string>, string> onDone)
+        {
+            var web = UnityWebRequest.Get(baseUrl + StartupChecks.TagsPath);
+            web.timeout = 5;
+            web.SendWebRequest().completed += _ =>
+            {
+                System.Collections.Generic.List<string> models = null;
+                string error = web.error;
+                if (web.result == UnityWebRequest.Result.Success)
+                {
+                    models = StartupChecks.ParseTags(web.downloadHandler.text);
+                    if (models == null)
+                        error = "unexpected answer from /api/tags";
+                }
+                web.Dispose();
+                onDone(models, error);
+            };
+        }
+
         public ILlmCall Chat(LlmRequest request, Action<string> onToken, Action<string> onComplete, Action<string> onError)
         {
             var reply = new StringBuilder();

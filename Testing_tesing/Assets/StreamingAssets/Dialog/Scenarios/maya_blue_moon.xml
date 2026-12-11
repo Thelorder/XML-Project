@@ -7,4 +7,5 @@
   <Situation>The room above the bakery where your chess club meets is being renovated, so this week the club is meeting in the corner booth of the Blue Moon. You arrived early, set up your wooden board and ordered a tea. Loud bars are not your thing and you feel a little out of place. A stranger walks up to your booth.</Situation>
   <PlayerBrief>You stop by the Blue Moon after work. In the quiet corner booth, a woman sits alone with a cup of tea and a chess board, looking a bit out of place.</PlayerBrief>
   <Greeting>Oh, hi. Sorry, the booth is sort of reserved, my chess club is meeting here tonight. Can I help you?</Greeting>
+  <ReturnGreeting>Oh, hello again. Of all the places to run into you. My chess club is meeting here tonight, the usual room is being renovated.</ReturnGreeting>
 </Scenario>

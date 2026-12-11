@@ -53,8 +53,13 @@ namespace Dialog
         ILlmCall actorCall;
         ILlmCall analyzerCall;
 
-        public ConversationSession(CharacterDefinition character, ScenarioDefinition scenario, GameData data, ILlmClient client)
+        // What the character remembers about the player (NpcMemory), or null if they never met.
+        public string Memory { get; }
+
+        public ConversationSession(CharacterDefinition character, ScenarioDefinition scenario, GameData data, ILlmClient client,
+            string memory = null)
         {
+            Memory = memory;
             Character = character;
             Scenario = scenario;
             this.client = client;
@@ -63,7 +68,8 @@ namespace Dialog
             Rapport = new RapportModel(character, analysis);
             analyzer = new TurnAnalyzer(client, data.Settings.Analyzer, character, analysis);
 
-            transcript.Add(new ChatMessage("assistant", scenario?.Greeting ?? character.Greeting));
+            string greeting = memory != null ? scenario?.ReturnGreeting : null;
+            transcript.Add(new ChatMessage("assistant", greeting ?? scenario?.Greeting ?? character.Greeting));
         }
 
         // Returns false if the message can't be sent right now (busy, analysing or over).
@@ -179,7 +185,7 @@ namespace Dialog
         List<ChatMessage> BuildActorMessages(string note, ChatMessage extraUser)
         {
             // Rebuilt every request: the details the character may share depend on current rapport.
-            string system = PromptBuilder.BuildActorPrompt(Character, Scenario, Rapport.Band);
+            string system = PromptBuilder.BuildActorPrompt(Character, Scenario, Rapport.Band, Memory);
             var messages = new List<ChatMessage> { new ChatMessage("system", system) };
             messages.AddRange(transcript);
             if (extraUser != null)
