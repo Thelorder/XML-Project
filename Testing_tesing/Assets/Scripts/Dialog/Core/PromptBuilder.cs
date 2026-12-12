@@ -30,7 +30,7 @@ namespace Dialog
             }
         }
 
-        public static string BuildActorPrompt(CharacterDefinition c, ScenarioDefinition scenario, string band)
+        public static string BuildActorPrompt(CharacterDefinition c, ScenarioDefinition scenario, string band, string memory = null)
         {
             var sb = new StringBuilder();
             IReadOnlyList<string> levels = UnlockedLevels(band);
@@ -49,6 +49,12 @@ namespace Dialog
                 sb.AppendLine("Someone you don't know has just started talking to you.");
             }
             sb.AppendLine();
+
+            if (!string.IsNullOrEmpty(memory))
+            {
+                sb.AppendLine(memory.TrimEnd());
+                sb.AppendLine();
+            }
 
             sb.AppendLine("## Background");
             sb.AppendLine(c.Background);

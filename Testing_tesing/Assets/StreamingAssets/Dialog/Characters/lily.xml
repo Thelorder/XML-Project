@@ -75,11 +75,14 @@
 
   <ConversationRules minTurns="8" maxTurns="15" maxBoundaryStrikes="2"/>
 
-  <RapportRules start="30" leaveBelow="5" coldBelow="30" warmAbove="70"/>
+  <!-- Starts just above "cold", so one small mistake is forgiven but a second is not -->
+  <RapportRules start="35" leaveBelow="5" coldBelow="30" warmAbove="70"/>
 
-  <!-- Lily is guarded: flirting and judgement land very badly, empty small talk wears thin quickly -->
+  <!-- Lily is guarded: judgement lands very badly, empty small talk wears thin quickly.
+       Flirting is mainly punished by her "flirting" boundary (high: -10 and a strike);
+       the override only keeps the tag slightly negative so it is not counted twice. -->
   <BehaviourOverrides>
-    <Override behaviour="flirting" rapport="-12"/>
+    <Override behaviour="flirting" rapport="-2"/>
     <Override behaviour="judgmental" rapport="-8"/>
     <Override behaviour="unsolicited_advice" rapport="-6"/>
     <Override behaviour="low_effort" rapport="-4"/>

@@ -84,6 +84,7 @@ namespace Dialog
                     Situation = Text(root, "Situation"),
                     PlayerBrief = Text(root, "PlayerBrief"),
                     Greeting = Text(root, "Greeting"),
+                    ReturnGreeting = Text(root, "ReturnGreeting"),
                 };
                 if (scenarios.Any(s => s.Id == scenario.Id))
                 {
@@ -114,6 +115,7 @@ namespace Dialog
                 Evaluator = ReadModelRole(root.Element("Evaluator")),
                 HistoryEnabled = (bool?)history?.Attribute("enabled") ?? true,
                 StoreTranscripts = (bool?)history?.Attribute("storeTranscripts") ?? true,
+                NpcMemory = (bool?)history?.Attribute("npcMemory") ?? true,
             };
         }
 

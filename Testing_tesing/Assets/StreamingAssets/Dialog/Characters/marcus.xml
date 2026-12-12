@@ -53,6 +53,7 @@
     <Detail id="house_special" level="surface" topic="drinks">His house special is the "Blue Moon Fizz": gin, blueberry syrup, lemon and soda. He also makes a mean root-beer float for people who do not drink.</Detail>
     <Detail id="jukebox" level="surface" topic="music">He keeps the jukebox stocked with Motown and Stax records and always plays Otis Redding at closing time.</Detail>
     <Detail id="regulars" level="surface" topic="the bar">Thursday is open-mic night; a retired mailman called Earl has sung the same Johnny Cash song every week for three years.</Detail>
+    <Detail id="open_mic_newcomer" level="surface" topic="tonight">There is a young woman near the stage, Lily, waiting for her first ever open mic. She looked so nervous that he gave her second cherry cola on the house.</Detail>
     <Detail id="ribs" level="surface" topic="food">He smokes ribs every Sunday and claims the secret is apple wood and patience.</Detail>
 
     <Detail id="pitching" level="personal" topic="baseball">He pitched for a Double-A team and once struck out a player who later made the major leagues. He still has the ball.</Detail>
@@ -80,9 +81,9 @@
 
   <RapportRules start="50" leaveBelow="5" coldBelow="20" warmAbove="60"/>
 
-  <!-- Marcus is easy-going: humour lands well, short answers bother him less -->
+  <!-- Marcus is easy-going: humour lands well (but less than real empathy), short answers bother him less -->
   <BehaviourOverrides>
-    <Override behaviour="humor" rapport="5"/>
+    <Override behaviour="humor" rapport="3"/>
     <Override behaviour="low_effort" rapport="-1"/>
   </BehaviourOverrides>
 
