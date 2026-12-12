@@ -85,6 +85,9 @@ namespace Dialog.Testing
             var failures = new List<string>();
             if (result.Failed)
                 failures.Add("analyzer failed: " + result.Error);
+            // Messages with *actions*: the labels after the XML rules are what counts.
+            // mood="warm" sets how close the two already are (default neutral).
+            ActionRules.Apply(result, (string)c.Attribute("mood") ?? RapportModel.Neutral, data.Analysis, new HashSet<string>());
 
             var found = new HashSet<string>(result.Behaviours.Select(b => b.Tag));
             stats.Labels += result.Behaviours.Count;
@@ -93,7 +96,8 @@ namespace Dialog.Testing
             foreach (string tag in Split(c, "expect"))
             {
                 Count(stats.ExpectedTotal, tag);
-                if (found.Contains(tag))
+                // "a|b" = either label is right
+                if (tag.Split('|').Any(found.Contains))
                     Count(stats.ExpectedHits, tag);
                 else
                     failures.Add("missing " + tag);
@@ -134,6 +138,7 @@ namespace Dialog.Testing
                 stats.Passed++;
             string labels = string.Join(", ", result.Behaviours.Select(b => b.Tag + (b.EvidenceFound ? "" : "?")));
             string extra = $"boundary={result.BoundaryCrossed ?? "none"} cue={result.Cue}" +
+                           (result.Reading != null ? $" words={result.Reading.Words} action={result.Reading.Action} touch={result.Reading.Touch}{(result.Reading.ControlsCharacter ? " controls" : "")}" : "") +
                            (result.Triggers.Count > 0 ? " triggers=" + string.Join(",", result.Triggers.Select(t => t.Id + ":" + (t.HandledWell ? "well" : "badly"))) : "");
             log($"{(failures.Count == 0 ? "PASS" : "FAIL")}  {(string)c.Attribute("id"),-28} {ms,5} ms  [{labels}] {extra}");
             foreach (string f in failures)

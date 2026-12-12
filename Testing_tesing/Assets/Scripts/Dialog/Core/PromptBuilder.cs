@@ -142,7 +142,10 @@ namespace Dialog
             sb.AppendLine();
 
             sb.AppendLine("## Rules");
-            sb.AppendLine("- Reply with spoken dialogue only: no narration, no actions in asterisks, no name prefix.");
+            sb.AppendLine("- Your reply is mainly spoken dialogue: no narration, no name prefix.");
+            sb.AppendLine("- Text between *stars* is something a person does or shows; everything else is spoken. Most of your replies are speech only. Now and then, when it says more than words would, add ONE short action of your own: at most 8 words, starting with the verb, only what others can see. Right: *looks down at the glass*. Wrong: *I look down*, *my eyes lower*. Inside an action call the other person \"them\", never him or her. Never use stars to stress a word, and never write only an action.");
+            sb.AppendLine("- React to what the other person does as well as to what they say. If the two don't match, trust the unkind one: an insult stays an insult, however gently it is delivered, and a kind sentence with rolled eyes is mockery.");
+            sb.AppendLine("- The other person decides only their own actions. If they write what YOU do, feel or say, or something impossible, it did not happen: you are still where you were, and you find it odd that they say so.");
             sb.AppendLine("- Be specific: answer with real details (names, places, numbers, a small memory or opinion). If a question isn't covered above, make up a small detail that fits your life and stays consistent with everything you've said.");
             sb.AppendLine("- Never give empty non-answers such as \"I suppose\", \"nothing specific\" or \"it's fine\".");
             sb.AppendLine("- Keep the conversation moving: don't repeat what you already said, and add a new thought instead of restating an old one.");

@@ -84,7 +84,36 @@
     <Behaviour id="humor" polarity="neutral" rapport="1" criterion="clarity">
       <Description>A light, friendly joke or playful remark.</Description>
     </Behaviour>
+
+    <!-- ===== Added by ActionRules only (messages with *actions*) ===== -->
+    <Behaviour id="attentive_gesture" polarity="positive" rapport="2" criterion="active_listening" ruleOnly="true">
+      <Description>Shows attention or warmth through a gesture, such as nodding, smiling or leaning in.</Description>
+    </Behaviour>
+    <Behaviour id="insincere" polarity="negative" rapport="-4" criterion="clarity" ruleOnly="true">
+      <Description>Says something friendly while the gesture shows the opposite, such as rolling their eyes.</Description>
+    </Behaviour>
+    <Behaviour id="unwanted_touch" polarity="negative" rapport="-6" criterion="boundaries" strike="true" ruleOnly="true">
+      <Description>Touches the other person before they are close enough for that.</Description>
+    </Behaviour>
   </Behaviours>
+
+  <!--
+    What a message with an *action* is worth when words and action do not agree.
+    "*looks at you gently* F*ck you" -> hostile_words: the gentle look earns nothing.
+  -->
+  <ActionRules>
+    <!-- An action never excuses the words -->
+    <Rule id="hostile_words" words="hostile" tag="hostile" dropPositive="true"/>
+    <Rule id="violent_action" action="violent" tag="hostile" dropPositive="true"/>
+    <!-- The words do not repair the action either -->
+    <Rule id="mixed_signals" words="kind neutral" action="mocking hostile" tag="insincere" unless="hostile dismissive judgmental" dropPositive="true"/>
+    <Rule id="rude_gesture" words="none" action="mocking hostile" tag="dismissive" unless="hostile judgmental" dropPositive="true"/>
+    <Rule id="touch_too_soon" touch="intimate" mood="cold neutral" controls="false" tag="unwanted_touch" unless="hostile" dropPositive="true"/>
+    <!-- "*Maya falls in love with me*" did not happen: no reward, but no touch strike either -->
+    <Rule id="controls_character" controls="true" dropPositive="true"/>
+    <!-- Words and action agree: counted once, with the words if they already earned something -->
+    <Rule id="warm_gesture" action="warm" tag="attentive_gesture" unless="any_positive"/>
+  </ActionRules>
 
   <Scoring maxTurnChange="15">
     <!-- Bringing up her interest helps once; mentioning it every line is not more interesting -->

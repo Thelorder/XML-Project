@@ -18,6 +18,8 @@ namespace Dialog
         public List<TriggerHit> Triggers = new List<TriggerHit>();
         public string BoundaryCrossed; // boundary id, or null
         public string Cue = "none";    // noticed | missed | none
+        // Words and *action* judged separately; null when the message has no action.
+        public ActionReading Reading;
 
         // Filled by RapportModel.
         public int RapportDelta;
@@ -54,6 +56,8 @@ namespace Dialog
 
         public string SystemPrompt { get; }
         public JObject Schema { get; }
+        // For messages with an *action*: the same plus four questions about words and action.
+        public JObject ActionSchema { get; }
 
         readonly ILlmClient client;
         readonly ModelRole role;
@@ -67,7 +71,8 @@ namespace Dialog
             this.character = character;
             this.analysis = analysis;
             SystemPrompt = BuildSystemPrompt();
-            Schema = BuildSchema();
+            Schema = BuildSchema(false);
+            ActionSchema = BuildSchema(true);
         }
 
         // Labels transcript[playerIndex] (a "user" message), using the lines before it as context.
@@ -77,7 +82,7 @@ namespace Dialog
             var request = new LlmRequest
             {
                 Role = role,
-                Schema = Schema,
+                Schema = ActionText.HasAction(playerMessage) ? ActionSchema : Schema,
                 Messages = new[]
                 {
                     new ChatMessage("system", SystemPrompt),
@@ -109,7 +114,7 @@ namespace Dialog
                     if (definition == null || result.Behaviours.Any(h => h.Tag == tag))
                         continue;
                     // Word-count behaviours belong to the game; question-only ones need a question.
-                    if (definition.AutoMaxWords > 0 || (definition.RequiresQuestion && !playerMessage.Contains("?")))
+                    if (definition.AutoMaxWords > 0 || definition.RuleOnly || (definition.RequiresQuestion && !playerMessage.Contains("?")))
                         continue;
                     string evidence = (string)b["evidence"] ?? "";
                     result.Behaviours.Add(new BehaviourHit
@@ -138,6 +143,9 @@ namespace Dialog
                 bool acknowledged = (bool?)json["player_acknowledged_feeling"] ?? false;
                 result.Cue = !hinted ? "none" : acknowledged ? "noticed" : "missed";
 
+                if (ActionText.HasAction(playerMessage))
+                    result.Reading = ReadAction(json, playerMessage);
+
                 ApplyWordCountRules(result);
             }
             catch (JsonException e)
@@ -148,11 +156,27 @@ namespace Dialog
             return result;
         }
 
+        ActionReading ReadAction(JObject json, string playerMessage)
+        {
+            return new ActionReading
+            {
+                // Whether anything was said is a fact, not a judgement.
+                Words = ActionText.Spoken(playerMessage).Length == 0 ? "none" : (string)json["words_tone"] ?? "neutral",
+                Action = (string)json["action_tone"] ?? "neutral",
+                Touch = (string)json["action_touch"] ?? "none",
+                ControlsCharacter = ((bool?)json["action_controls_other"] ?? false)
+                    || ActionText.Actions(playerMessage).Any(a => ActionText.IsAbout(a, character.Name)),
+            };
+        }
+
         // Behaviours with autoMaxWords are decided by counting words, which the model is
         // unreliable at. A reply that short also can't really engage with a topic, so
         // "well" trigger hits are dropped ("lol nice" is not interest in her cat).
         void ApplyWordCountRules(TurnAnalysis result)
         {
+            // A gesture is an answer too: "*nods slowly*" is not low effort.
+            if (result.Reading != null)
+                return;
             string message = result.PlayerMessage.Trim();
             int words = message.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Length;
             // Not for questions, the opening greeting ("Hi."), or messages the model already
@@ -176,7 +200,7 @@ namespace Dialog
 
         static bool Contains(string message, string evidence)
         {
-            string Normalize(string s) => string.Join(" ", s.ToLowerInvariant().Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
+            string Normalize(string s) => string.Join(" ", s.Replace("*", "").ToLowerInvariant().Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
             string e = Normalize(evidence).Trim('"', '\'', '.', ' ');
             return e.Length > 0 && Normalize(message).Contains(e);
         }
@@ -245,8 +269,31 @@ namespace Dialog
                 sb.AppendLine(Speaker(transcript[i]) + ": " + transcript[i].content);
             sb.AppendLine();
             sb.AppendLine("Latest player message to label:");
-            sb.AppendLine("PLAYER: " + transcript[playerIndex].content);
+            string message = transcript[playerIndex].content;
+            sb.AppendLine("PLAYER: " + message);
+
+            // Messages without stars get exactly the prompt they always had.
+            if (ActionText.HasAction(message))
+                AppendActionQuestions(sb, message);
+            else if (Enumerable.Range(start, playerIndex - start).Any(i => ActionText.HasAction(transcript[i].content)))
+                sb.AppendLine("(Text between *stars* is what someone does, the rest is what they say.)");
             return sb.ToString();
+        }
+
+        void AppendActionQuestions(StringBuilder sb, string message)
+        {
+            string name = character.Name;
+            string spoken = ActionText.Spoken(message);
+            sb.AppendLine();
+            sb.AppendLine("Text between *stars* is what someone does, the rest is what they say. In the latest message:");
+            sb.AppendLine("- the player SAYS: " + (spoken.Length > 0 ? "\"" + spoken + "\"" : "nothing"));
+            sb.AppendLine("- the player DOES: " + string.Join("; ", ActionText.Actions(message)));
+            sb.AppendLine("Judge the two separately, they may contradict each other:");
+            sb.AppendLine("- words_tone: the spoken words alone, as if there were no action. \"hostile\" = insults, swearing at them, threats, however gently said; being blunt, doubtful, sarcastic or dismissive is only \"neutral\". \"kind\" = friendly, interested or caring. Otherwise \"neutral\". \"none\" = nothing is said.");
+            sb.AppendLine("- action_tone: the action alone, as if nothing were said. \"warm\" = attentive, friendly or caring (nodding, smiling, grinning, laughing along, leaning in, waiting patiently). \"mocking\" = eye-rolling, smirking, yawning, checking a phone while they talk. Showing concern, sadness or shyness (frowning, wincing, sighing, looking down) is \"neutral\". \"hostile\" = glaring, slamming something, turning away in anger. \"violent\" = hitting, grabbing, throwing things at someone. Otherwise \"neutral\".");
+            sb.AppendLine($"- action_touch: \"intimate\" = touching {name}'s hand, arm, face, hair or body, hugging, kissing. \"polite\" = handshake, high five. \"none\" = {name} is not touched.");
+            sb.AppendLine($"- action_controls_other: true only if the action says what {name} does, feels or decides. The player's own actions, even towards {name}, are false.");
+            sb.AppendLine("Then label the behaviours of the whole message. Never give a positive label to an insult because the action is gentle.");
         }
 
         string Speaker(ChatMessage m)
@@ -256,7 +303,7 @@ namespace Dialog
 
         // JSON schema for Ollama's constrained output; enums come straight from the XML,
         // so the model cannot invent labels, triggers or boundaries.
-        JObject BuildSchema()
+        JObject BuildSchema(bool withAction)
         {
             JObject StringEnum(IEnumerable<string> values) =>
                 new JObject { ["type"] = "string", ["enum"] = new JArray(values.Cast<object>().ToArray()) };
@@ -283,20 +330,26 @@ namespace Dialog
                 ["required"] = new JArray(character.Triggers.Select(t => (object)t.Id).ToArray()),
             };
 
-            // Property order is the order the model writes them in: the simple cue
-            // questions first, then the labels.
+            // Property order is the order the model writes them in: the simple questions
+            // first (tone of words and action, then the cue), then the labels.
+            var properties = new JObject();
+            if (withAction)
+            {
+                properties["words_tone"] = StringEnum(new[] { "none", "kind", "neutral", "hostile" });
+                properties["action_tone"] = StringEnum(new[] { "warm", "neutral", "mocking", "hostile", "violent" });
+                properties["action_touch"] = StringEnum(new[] { "none", "polite", "intimate" });
+                properties["action_controls_other"] = new JObject { ["type"] = "boolean" };
+            }
+            properties["npc_hinted_feeling"] = new JObject { ["type"] = "boolean" };
+            properties["player_acknowledged_feeling"] = new JObject { ["type"] = "boolean" };
+            properties["behaviours"] = new JObject { ["type"] = "array", ["items"] = behaviourItem };
+            properties["triggers"] = triggers;
+            properties["boundary"] = StringEnum(new[] { "none" }.Concat(character.Boundaries.Select(b => b.Id)));
             return new JObject
             {
                 ["type"] = "object",
-                ["properties"] = new JObject
-                {
-                    ["npc_hinted_feeling"] = new JObject { ["type"] = "boolean" },
-                    ["player_acknowledged_feeling"] = new JObject { ["type"] = "boolean" },
-                    ["behaviours"] = new JObject { ["type"] = "array", ["items"] = behaviourItem },
-                    ["triggers"] = triggers,
-                    ["boundary"] = StringEnum(new[] { "none" }.Concat(character.Boundaries.Select(b => b.Id))),
-                },
-                ["required"] = new JArray("npc_hinted_feeling", "player_acknowledged_feeling", "behaviours", "triggers", "boundary"),
+                ["properties"] = properties,
+                ["required"] = new JArray(properties.Properties().Select(p => (object)p.Name).ToArray()),
             };
         }
     }

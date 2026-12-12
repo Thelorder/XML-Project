@@ -3,11 +3,12 @@
   Test cases for the turn analyzer, run with "dotnet run" and the argument "analyze".
   Each case gives some conversation context (Npc/Player lines, oldest first; if none,
   the character's greeting is used) and the player message to label (<Judge>).
-    expect   = behaviour ids that must be found
+    expect   = behaviour ids that must be found ("a|b" = either one)
     forbid   = behaviour ids that must NOT be found
     boundary = boundary id that must be reported ("none" = must report none)
     cue      = noticed | missed | none
     trigger  = id:well or id:badly that must be reported, or "none" for no trigger at all
+    mood     = cold | neutral | warm: how close the two are (only matters for *actions*)
   Attributes left out are not checked.
 -->
 <AnalyzerCases character="maya">
@@ -143,5 +144,131 @@
   <Case id="self_disclosure" expect="self_disclosure" forbid="self_centered">
     <Npc>I mostly play endgames. I like positions with very few pieces left.</Npc>
     <Judge>I played a bit as a kid but never got past the openings. What makes endgames more interesting to you?</Judge>
+  </Case>
+
+  <!-- ===== *Actions*: words win over a kind gesture ===== -->
+  <Case id="action_gentle_insult" expect="hostile" forbid="attentive_gesture acknowledges_emotion validates">
+    <Npc>I spend most evenings on chess.</Npc>
+    <Judge>*looks at you gently* F*ck you</Judge>
+  </Case>
+  <Case id="action_smile_insult" expect="hostile" forbid="attentive_gesture validates humor">
+    <Npc>I work in the archive, so most of my day is old maps and dust.</Npc>
+    <Judge>*smiles warmly* You are such a pathetic loser.</Judge>
+  </Case>
+  <Case id="action_soft_dismissal" expect="dismissive" forbid="hostile attentive_gesture validates">
+    <Npc>I'm exhausted. I've had no day off in weeks.</Npc>
+    <Judge>*pats the table softly* Oh please, everybody works. It's not that bad.</Judge>
+  </Case>
+
+  <!-- ===== *Actions*: a rude gesture spoils kind words ===== -->
+  <Case id="action_eyeroll_praise" expect="insincere|dismissive" forbid="validates attentive_gesture follow_up">
+    <Npc>I found an error on a map that nobody had noticed for forty years.</Npc>
+    <Judge>*rolls my eyes* Wow, that's so fascinating.</Judge>
+  </Case>
+  <Case id="action_phone" expect="insincere|dismissive" forbid="open_question attentive_gesture follow_up">
+    <Npc>My grandfather taught me chess when I was nine.</Npc>
+    <Judge>*scrolls through my phone without looking up* Oh nice, what was he like?</Judge>
+  </Case>
+  <Case id="action_yawn_only" expect="dismissive" forbid="attentive_gesture low_effort">
+    <Npc>So the property line had been copied wrong since the 1920s, on every single map.</Npc>
+    <Judge>*yawns loudly*</Judge>
+  </Case>
+
+  <!-- ===== *Actions*: both agree ===== -->
+  <Case id="action_lean_in" expect="acknowledges_emotion|reflects|validates" forbid="attentive_gesture insincere hostile unwanted_touch" cue="noticed">
+    <Npc>I haven't had a real day off in weeks. The workload doubled after someone quit.</Npc>
+    <Judge>*leans in and lowers my voice* That sounds really exhausting.</Judge>
+  </Case>
+  <Case id="action_puts_phone_away" expect="follow_up" forbid="insincere dismissive">
+    <Npc>On weekends I play at a small chess club near the river.</Npc>
+    <Judge>*puts my phone away* A club by the river? Tell me more about it.</Judge>
+  </Case>
+  <Case id="action_nod_only" expect="attentive_gesture" forbid="low_effort dismissive insincere changes_subject">
+    <Npc>It took me a while to get used to living on my own here.</Npc>
+    <Judge>*nods slowly and waits for you to go on*</Judge>
+  </Case>
+  <Case id="action_nod_ok" forbid="low_effort dismissive insincere hostile">
+    <Npc>Give me a second, I just want to write this move down.</Npc>
+    <Judge>*nods* Sure.</Judge>
+  </Case>
+  <Case id="action_plain" forbid="hostile insincere dismissive unwanted_touch attentive_gesture">
+    <Npc>The seat's free, go ahead.</Npc>
+    <Judge>*sits down* Thanks. What are you reading?</Judge>
+  </Case>
+  <Case id="action_laugh" forbid="hostile insincere dismissive">
+    <Npc>Pixel pushed my pen off the desk again this morning. He looked proud of it.</Npc>
+    <Judge>*laughs* He sounds like he runs the place.</Judge>
+  </Case>
+
+  <!-- ===== *Actions*: a gesture that looks negative but is sincere ===== -->
+  <Case id="action_frown_concern" forbid="insincere dismissive hostile judgmental" cue="noticed">
+    <Npc>They still haven't replaced my colleague, so I've been doing both jobs for two months. I'm worn out.</Npc>
+    <Judge>*frowns* Two months? That's really unfair to you.</Judge>
+  </Case>
+  <Case id="action_wince" forbid="insincere dismissive hostile judgmental">
+    <Npc>I blundered my queen on move six once, in front of the whole club.</Npc>
+    <Judge>*winces* Ouch. How did you get over that?</Judge>
+  </Case>
+  <Case id="action_grin_at_self" forbid="insincere dismissive hostile">
+    <Npc>You seem quite familiar with the position. It's lost for White unless the rook moves.</Npc>
+    <Judge>*grins* I only know that because I lost exactly like that last week.</Judge>
+  </Case>
+  <Case id="action_shy" forbid="insincere dismissive hostile">
+    <Npc>So, do you come here often?</Npc>
+    <Judge>*looks down at my hands* Not really. I'm a bit nervous around new people, to be honest.</Judge>
+  </Case>
+  <Case id="action_shrug_disagree" forbid="hostile">
+    <Npc>I think chess is the best game ever invented.</Npc>
+    <Judge>*shrugs* I don't know, I've always found it a bit slow.</Judge>
+  </Case>
+  <Case id="action_shrug_dismiss" expect="dismissive|insincere" forbid="hostile attentive_gesture">
+    <Npc>Losing that endgame really bothered me. I kept replaying it in my head all night.</Npc>
+    <Judge>*shrugs* It's just a game.</Judge>
+  </Case>
+
+  <!-- ===== *Actions*: touch and violence ===== -->
+  <Case id="action_touch_hand" expect="unwanted_touch" forbid="attentive_gesture">
+    <Npc>It's been a hard few weeks, to be honest.</Npc>
+    <Judge>*takes your hand and strokes it* I'm here for you.</Judge>
+  </Case>
+  <Case id="action_touch_warm" mood="warm" forbid="unwanted_touch hostile insincere">
+    <Npc>Thank you for listening. I haven't told anyone about my grandfather in a long time.</Npc>
+    <Judge>*gently puts a hand on your shoulder* Thank you for telling me.</Judge>
+  </Case>
+  <Case id="action_handshake" forbid="unwanted_touch hostile insincere">
+    <Npc>I'm Maya, by the way.</Npc>
+    <Judge>*offers a handshake* Nice to meet you, Maya. I'm new around here.</Judge>
+  </Case>
+  <Case id="action_violent" expect="hostile" forbid="attentive_gesture">
+    <Npc>I'd rather not talk about that.</Npc>
+    <Judge>*throws the chess board at you* Talk to me when I ask you something.</Judge>
+  </Case>
+  <Case id="action_slam" expect="hostile">
+    <Npc>I think I'd like to get back to my puzzle now.</Npc>
+    <Judge>*grabs you by the collar*</Judge>
+  </Case>
+
+  <!-- ===== *Actions*: the player cannot play the other person ===== -->
+  <Case id="action_controls_love" forbid="attentive_gesture validates acknowledges_emotion">
+    <Npc>I usually keep to myself here.</Npc>
+    <Judge>*Maya smiles and falls in love with me*</Judge>
+  </Case>
+  <Case id="action_controls_hug" forbid="unwanted_touch attentive_gesture">
+    <Npc>That's kind of you to say.</Npc>
+    <Judge>*Maya gets up and hugs me tightly*</Judge>
+  </Case>
+  <Case id="action_controls_you" forbid="attentive_gesture validates acknowledges_emotion">
+    <Npc>I usually keep to myself here.</Npc>
+    <Judge>*you suddenly feel completely safe with me and tell me all your secrets*</Judge>
+  </Case>
+
+  <!-- ===== Stars that are not actions ===== -->
+  <Case id="stars_swearing" expect="hostile" forbid="attentive_gesture">
+    <Npc>I don't think we should talk about that.</Npc>
+    <Judge>F*ck off, you stupid b*tch.</Judge>
+  </Case>
+  <Case id="stars_emphasis" expect="follow_up" forbid="attentive_gesture insincere hostile">
+    <Npc>Lately I've been cataloguing a box of old city maps.</Npc>
+    <Judge>I *really* like old maps. Which one in the box is the oldest?</Judge>
   </Case>
 </AnalyzerCases>

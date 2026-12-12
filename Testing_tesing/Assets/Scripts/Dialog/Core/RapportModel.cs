@@ -29,6 +29,8 @@ namespace Dialog
         // Once the player has acknowledged how the character feels, later "missed" verdicts are
         // ignored: the analyzer tends to keep reporting the same old hint as missed.
         bool cueNoticed;
+        // Gestures the player already used; repeating one earns nothing.
+        readonly HashSet<string> seenGestures = new HashSet<string>();
 
         public RapportModel(CharacterDefinition character, AnalysisDefinition analysis)
         {
@@ -42,6 +44,7 @@ namespace Dialog
         {
             AnalysisScoring scoring = analysis.Scoring;
             int delta = 0;
+            ActionRules.Apply(turn, Band, analysis, seenGestures);
 
             foreach (BehaviourHit hit in turn.Behaviours)
             {

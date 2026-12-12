@@ -140,6 +140,7 @@ namespace Dialog
                     AutoMaxWords = (int?)e.Attribute("autoMaxWords") ?? 0,
                     RequiresQuestion = (bool?)e.Attribute("requiresQuestion") ?? false,
                     Strike = (bool?)e.Attribute("strike") ?? false,
+                    RuleOnly = (bool?)e.Attribute("ruleOnly") ?? false,
                     Description = Text(e, "Description"),
                     Examples = e.Elements("Example").Select(x => x.Value.Trim()).ToList(),
                 }).ToList(),
@@ -159,6 +160,7 @@ namespace Dialog
                     CueCriterion = (string)scoring.Element("Cue").Attribute("criterion"),
                 },
                 Report = ReadReportRules(root.Element("Report")),
+                ActionRules = ReadActionRules(root.Element("ActionRules")),
                 Moods = new MoodNotes
                 {
                     Cold = Text(moods, "Cold"),
@@ -429,6 +431,29 @@ namespace Dialog
             };
 
             return c;
+        }
+
+        // <ActionRules> is optional: without it, messages with *actions* are scored like any other.
+        // That each tag exists is checked by the XSD (xs:keyref).
+        static List<ActionRule> ReadActionRules(XElement e)
+        {
+            List<string> Tokens(XElement rule, string name) =>
+                ((string)rule.Attribute(name) ?? "").Split((char[])null, StringSplitOptions.RemoveEmptyEntries).ToList();
+
+            if (e == null)
+                return new List<ActionRule>();
+            return e.Elements("Rule").Select(r => new ActionRule
+            {
+                Id = (string)r.Attribute("id"),
+                Words = Tokens(r, "words"),
+                Action = Tokens(r, "action"),
+                Touch = Tokens(r, "touch"),
+                Mood = Tokens(r, "mood"),
+                Controls = (bool?)r.Attribute("controls"),
+                Tag = (string)r.Attribute("tag"),
+                Unless = Tokens(r, "unless"),
+                DropPositive = (bool?)r.Attribute("dropPositive") ?? false,
+            }).ToList();
         }
 
         // <Report> is optional; missing attributes keep the defaults from the XSD.

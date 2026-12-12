@@ -11,9 +11,11 @@ namespace Dialog
         public AnalysisScoring Scoring;
         public MoodNotes Moods;
         public ReportRules Report = new ReportRules();
+        // How spoken words and *actions* combine, in order (see ActionRules).
+        public List<ActionRule> ActionRules = new List<ActionRule>();
 
-        // Behaviours the LLM may choose; word-count ones are decided by the game alone.
-        public IEnumerable<BehaviourDefinition> LlmBehaviours => Behaviours.Where(b => b.AutoMaxWords <= 0);
+        // Behaviours the LLM may choose; word-count and rule-only ones are decided by the game alone.
+        public IEnumerable<BehaviourDefinition> LlmBehaviours => Behaviours.Where(b => b.AutoMaxWords <= 0 && !b.RuleOnly);
 
         public BehaviourDefinition FindBehaviour(string id)
         {
@@ -31,6 +33,8 @@ namespace Dialog
         public int AutoMaxWords;
         // Dropped by the game when the message has no question mark.
         public bool RequiresQuestion;
+        // Only added by <ActionRules>, never offered to the LLM.
+        public bool RuleOnly;
         // Always counts as a strike, whatever the character's boundaries.
         public bool Strike;
         public string Description;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Dialog
 {
@@ -88,6 +89,11 @@ namespace Dialog
             // Pacing is decided here instead: never two question-endings in a row.
             if (LastNpcReplyAskedQuestion())
                 note += " Do not ask a question in this reply: answer, and if you like add a thought or memory of your own.";
+            note += ActionNote(text);
+            // Same for *actions*: without pacing every single reply gets one. When the player
+            // acts, the character may always answer with a gesture.
+            if (LastNpcReplyHadAction() && !ActionText.HasAction(text))
+                note += " Speech only this time: no * characters in this reply.";
             if (lastTurn)
                 note += " This is the last exchange: reply, then bring the conversation to a natural close.";
 
@@ -208,6 +214,30 @@ namespace Dialog
             return false;
         }
 
+        // Rules in the long system prompt fade; what matters for this very message is repeated here.
+        string ActionNote(string playerMessage)
+        {
+            string note = "";
+            List<string> actions = ActionText.Actions(playerMessage);
+            if (actions.Any(a => ActionText.IsAbout(a, Character.Name)))
+                note += " They wrote down something YOU supposedly did or felt. It did not happen and you have not moved; tell them so in your own way.";
+            else if (actions.Count > 0)
+                note += " React to what they just did as well as to what they said. Unwelcome touching or an insult must not be brushed over, however gentle the gesture. Words matter most: at most ONE gesture of your own, under 8 words, or none.";
+            if (ActionText.HasCensoredWord(playerMessage))
+                note += " The word with a star inside is a swear word; you understand it perfectly well.";
+            return note;
+        }
+
+        bool LastNpcReplyHadAction()
+        {
+            for (int i = transcript.Count - 1; i >= 0; i--)
+            {
+                if (transcript[i].role == "assistant")
+                    return ActionText.HasAction(transcript[i].content);
+            }
+            return false;
+        }
+
         void End(string reason)
         {
             if (IsOver)
@@ -227,7 +257,7 @@ namespace Dialog
                 reply = reply.Substring(prefix.Length).TrimStart();
             if (reply.Length > 1 && reply[0] == '"' && reply[reply.Length - 1] == '"')
                 reply = reply.Substring(1, reply.Length - 2);
-            return reply;
+            return ActionText.KeepFirstAction(reply);
         }
     }
 }

@@ -53,6 +53,74 @@
     <xs:attribute name="requiresQuestion" type="xs:boolean" default="false"/>
     <!-- true: this behaviour always counts as a strike, whatever the character's own boundaries -->
     <xs:attribute name="strike" type="xs:boolean" default="false"/>
+    <!-- true: only <ActionRules> can add this behaviour; the LLM is never offered it -->
+    <xs:attribute name="ruleOnly" type="xs:boolean" default="false"/>
+  </xs:complexType>
+
+  <!-- What the Analyzer LLM can answer about the words and the *action* of a message -->
+  <xs:simpleType name="WordsTone">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="none"/>
+      <xs:enumeration value="kind"/>
+      <xs:enumeration value="neutral"/>
+      <xs:enumeration value="hostile"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="ActionTone">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="warm"/>
+      <xs:enumeration value="neutral"/>
+      <xs:enumeration value="mocking"/>
+      <xs:enumeration value="hostile"/>
+      <xs:enumeration value="violent"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Touch">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="none"/>
+      <xs:enumeration value="polite"/>
+      <xs:enumeration value="intimate"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Mood">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="cold"/>
+      <xs:enumeration value="neutral"/>
+      <xs:enumeration value="warm"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="WordsTones"><xs:list itemType="WordsTone"/></xs:simpleType>
+  <xs:simpleType name="ActionTones"><xs:list itemType="ActionTone"/></xs:simpleType>
+  <xs:simpleType name="Touches"><xs:list itemType="Touch"/></xs:simpleType>
+  <xs:simpleType name="MoodList"><xs:list itemType="Mood"/></xs:simpleType>
+  <xs:simpleType name="IdList"><xs:list itemType="IdType"/></xs:simpleType>
+
+  <!--
+    How words and *actions* combine. Used only for messages that contain an action. All
+    rules whose conditions match are applied, top to bottom; a condition that is left out
+    always matches, and a list matches any of its values.
+  -->
+  <xs:complexType name="ActionRulesType">
+    <xs:sequence>
+      <xs:element name="Rule" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:attribute name="id" type="IdType" use="required"/>
+          <!-- Conditions -->
+          <xs:attribute name="words" type="WordsTones"/>
+          <xs:attribute name="action" type="ActionTones"/>
+          <xs:attribute name="touch" type="Touches"/>
+          <xs:attribute name="mood" type="MoodList"/>
+          <!-- The player wrote what the character does or feels -->
+          <xs:attribute name="controls" type="xs:boolean"/>
+          <!-- Effects: add this behaviour, unless one of those was already found -->
+          <xs:attribute name="tag" type="IdType"/>
+          <!-- Behaviour ids, or any_positive -->
+          <xs:attribute name="unless" type="IdList"/>
+          <!-- Cancel everything positive the message would have earned -->
+          <xs:attribute name="dropPositive" type="xs:boolean" default="false"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
   </xs:complexType>
 
   <xs:complexType name="ScoringType">
@@ -149,6 +217,7 @@
             </xs:sequence>
           </xs:complexType>
         </xs:element>
+        <xs:element name="ActionRules" type="ActionRulesType" minOccurs="0"/>
         <xs:element name="Scoring" type="ScoringType"/>
         <xs:element name="Moods" type="MoodsType"/>
         <xs:element name="Report" type="ReportType" minOccurs="0"/>
@@ -158,6 +227,15 @@
       <xs:selector xpath="Behaviours/Behaviour"/>
       <xs:field xpath="@id"/>
     </xs:unique>
+    <!-- A rule can only add a behaviour that exists -->
+    <xs:key name="BehaviourKey">
+      <xs:selector xpath="Behaviours/Behaviour"/>
+      <xs:field xpath="@id"/>
+    </xs:key>
+    <xs:keyref name="RuleTagExists" refer="BehaviourKey">
+      <xs:selector xpath="ActionRules/Rule"/>
+      <xs:field xpath="@tag"/>
+    </xs:keyref>
   </xs:element>
 
 </xs:schema>

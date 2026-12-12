@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -336,11 +337,19 @@ namespace Dialog
             note.text = text;
         }
 
+        // *Actions* are shown in muted italics, without the stars.
+        const string ActionColor = "B9B3A6";
+
         string FormatLine(string role, string content)
         {
             string speaker = role == "user" ? "You" : session.Character.Name;
             // Break up '<' so the player can't inject rich-text tags.
-            return $"<b>{speaker}</b>\n{content.Replace("<", "<​")}";
+            string text = string.Join(" ", ActionText.Split(content).Select(p =>
+            {
+                string safe = p.Text.Trim().Replace("<", "<\u200B");
+                return p.IsAction ? $"<i><color=#{ActionColor}>{safe}</color></i>" : safe;
+            }));
+            return $"<b>{speaker}</b>\n{text}";
         }
 
         void OnInputEndEdit(string _)
@@ -564,7 +573,7 @@ namespace Dialog
             field.targetGraphic = bg;
 
             Text placeholder = CreateText("Placeholder", bg.transform, 22, MutedColor);
-            placeholder.text = "Say something...";
+            placeholder.text = "Say something...   *put actions between stars*";
             placeholder.fontStyle = FontStyle.Italic;
             Stretch(placeholder.rectTransform, 14, 10);
 

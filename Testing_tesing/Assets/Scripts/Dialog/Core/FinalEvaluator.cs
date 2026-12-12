@@ -67,7 +67,7 @@ namespace Dialog
                 Schema = Schema,
                 Messages = new[]
                 {
-                    new ChatMessage("system", BuildSystemPrompt()),
+                    new ChatMessage("system", BuildSystemPrompt(transcript.Any(m => ActionText.HasAction(m.content)))),
                     new ChatMessage("user", BuildUserPrompt(transcript, turns, endReason, patterns)),
                 },
             };
@@ -81,7 +81,7 @@ namespace Dialog
 
         // ---------- prompt ----------
 
-        public string BuildSystemPrompt()
+        public string BuildSystemPrompt(bool usesActions = false)
         {
             string name = character.Name;
             var sb = new StringBuilder();
@@ -105,6 +105,11 @@ namespace Dialog
 
             sb.AppendLine("## Rules");
             sb.AppendLine("- Lines are numbered. Only PLAYER lines are evaluated; the other lines are context.");
+            if (usesActions)
+            {
+                sb.AppendLine("- Text between *stars* is what someone does, the rest is what they say. Judge both. A gentle action never excuses unkind words, and a mocking action spoils kind ones.");
+                sb.AppendLine($"- The player decides only their own actions. If they wrote what {name} does or feels, treat it as not having happened and do not reward it.");
+            }
             sb.AppendLine("- For every criterion: line = the number of the PLAYER line that best shows it (good or bad), quote = a few words copied exactly from that line, comment = one or two sentences to the player (\"you\"), then the score.");
             sb.AppendLine("- Base scores on what actually happened. A short or one-sided conversation cannot earn high scores.");
             sb.AppendLine("- The analyzer notes come from a smaller model and may contain mistakes; use them as hints, the transcript decides.");
@@ -345,7 +350,8 @@ namespace Dialog
 
         static string Normalize(string s)
         {
-            s = (s ?? "").ToLowerInvariant().Replace('’', '\'').Replace('“', '"').Replace('”', '"');
+            // Quotes are often copied without the stars around an action.
+            s = (s ?? "").Replace("*", "").ToLowerInvariant().Replace('’', '\'').Replace('“', '"').Replace('”', '"');
             return string.Join(" ", s.Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
         }
     }

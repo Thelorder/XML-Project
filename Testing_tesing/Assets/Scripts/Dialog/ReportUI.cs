@@ -466,7 +466,7 @@ namespace Dialog
             Text line = Label("Line", bg.transform, 19, Color.white);
             line.supportRichText = true;
             string flag = t.Flagged ? $"<color={Hex(BadColor)}><b>!</b></color>  " : "    ";
-            line.text = $"{flag}<color=#999999>{t.Number}.</color>  {Escape(t.Player ?? "(not stored)")}";
+            line.text = $"{flag}<color=#999999>{t.Number}.</color>  {WithActions(t.Player ?? "(not stored)")}";
 
             Text tags = Label("Tags", bg.transform, 16, MutedColor);
             tags.supportRichText = true;
@@ -479,7 +479,7 @@ namespace Dialog
             var lines = new List<string>();
             lines.Add($"<b>Message {t.Number}</b>   rapport {t.RapportAfter:0} ({t.Delta:+0;-0;±0}){(t.Strike ? $"   <color={Hex(BadColor)}>strike</color>" : "")}");
             if (t.Npc != null)
-                lines.Add($"<color=#ffdb8c>{report.CharacterName}:</color> {Escape(t.Npc)}");
+                lines.Add($"<color=#ffdb8c>{report.CharacterName}:</color> {WithActions(t.Npc)}");
             foreach (string flag in t.Flags)
                 lines.Add($"<color={Hex(BadColor)}>!</color> {Escape(flag)}");
             foreach (string tag in t.Tags)
@@ -658,6 +658,12 @@ namespace Dialog
         }
 
         // Player and model text must not be read as rich-text tags.
+        // *Actions* in italics, as in the chat.
+        static string WithActions(string s)
+        {
+            return string.Join(" ", ActionText.Split(s).Select(p => p.IsAction ? $"<i>{Escape(p.Text.Trim())}</i>" : Escape(p.Text.Trim())));
+        }
+
         static string Escape(string s)
         {
             return (s ?? "").Replace("<", "‹").Replace(">", "›");
