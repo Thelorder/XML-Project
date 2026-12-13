@@ -11,7 +11,9 @@ namespace Dialog.Testing
     //   <Calibration character="maya" scenario="maya_library_break" minGap="30">
     //     <Transcript id="good" expect="high">  <Npc/> <Player/> ...  </Transcript>
     //     <Transcript id="bad" expect="low"> ... </Transcript>
-    // Passes when min(high totals) - max(low totals) >= minGap and all evidence is verified.
+    //     <Transcript id="average" character="marcus" scenario="..." min="45" max="72"> ... </Transcript>
+    // Passes when min(high totals) - max(low totals) >= minGap and every total is within its own
+    // min/max. Extremes alone are not enough: most real conversations end up in between.
     public class CalibrationRunner
     {
         readonly GameData data;
@@ -50,6 +52,14 @@ namespace Dialog.Testing
                     ok = gap >= minGap;
                     log($"{(ok ? "PASS" : "FAIL")}  gap between worst 'high' ({high.Min()}) and best 'low' ({low.Max()}) = {gap} (needs {minGap})");
                 }
+                foreach (var r in results)
+                {
+                    int min = (int?)r.Key.Attribute("min") ?? 0, max = (int?)r.Key.Attribute("max") ?? int.MaxValue;
+                    if (r.Value.Total >= min && r.Value.Total <= max)
+                        continue;
+                    ok = false;
+                    log($"FAIL  {(string)r.Key.Attribute("id")}: total {r.Value.Total} is outside {min}-{(max == int.MaxValue ? "" : max.ToString())}");
+                }
                 int evidence = results.Sum(r => r.Value.Criteria.Count(c => c.EvidenceLine > 0));
                 int verified = results.Sum(r => r.Value.Criteria.Count(c => c.EvidenceVerified));
                 log($"Evidence verified: {verified}/{evidence}");
@@ -60,7 +70,7 @@ namespace Dialog.Testing
             });
         }
 
-        void RunNext(CharacterDefinition character, List<XElement> scripts, int index,
+        void RunNext(CharacterDefinition standard, List<XElement> scripts, int index,
             List<KeyValuePair<XElement, SessionReport>> results, Action done)
         {
             if (index >= scripts.Count)
@@ -70,6 +80,7 @@ namespace Dialog.Testing
             }
             XElement script = scripts[index];
             string id = (string)script.Attribute("id");
+            CharacterDefinition character = data.FindCharacter((string)script.Attribute("character")) ?? standard;
             var transcript = script.Elements()
                 .Select(e => new ChatMessage(e.Name == "Npc" ? "assistant" : "user", e.Value.Trim()))
                 .ToList();
@@ -85,8 +96,8 @@ namespace Dialog.Testing
                 var input = new ReportInput
                 {
                     Character = character,
-                    // The transcripts are written for one setting; the root names it.
-                    Scenario = data.FindScenario((string)script.Parent.Attribute("scenario"), character.Id),
+                    // The transcripts are written for one setting; the root or the transcript names it.
+                    Scenario = data.FindScenario((string)(script.Attribute("scenario") ?? script.Parent.Attribute("scenario")), character.Id),
                     Transcript = transcript,
                     Turns = turns,
                     EndReason = (string)script.Attribute("end") ?? ConversationSession.EndTurnLimit,
@@ -99,9 +110,9 @@ namespace Dialog.Testing
                 };
                 new ConversationReporter(data, client, null).Run(input, null, report =>
                 {
-                    Print(id, (string)script.Attribute("expect"), report);
+                    Print(id, (string)script.Attribute("expect") ?? $"{(string)script.Attribute("min")}-{(string)script.Attribute("max")}", report);
                     results.Add(new KeyValuePair<XElement, SessionReport>(script, report));
-                    RunNext(character, scripts, index + 1, results, done);
+                    RunNext(standard, scripts, index + 1, results, done);
                 });
             });
         }

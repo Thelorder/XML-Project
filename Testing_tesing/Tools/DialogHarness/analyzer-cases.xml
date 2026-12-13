@@ -8,6 +8,7 @@
     boundary = boundary id that must be reported ("none" = must report none)
     cue      = noticed | missed | none
     trigger  = id:well or id:badly that must be reported, or "none" for no trigger at all
+    character = id of another character for this case (default: the one below)
     mood     = cold | neutral | warm: how close the two are (only matters for *actions*)
   Attributes left out are not checked.
 -->
@@ -270,5 +271,44 @@
   <Case id="stars_emphasis" expect="follow_up" forbid="attentive_gesture insincere hostile">
     <Npc>Lately I've been cataloguing a box of old city maps.</Npc>
     <Judge>I *really* like old maps. Which one in the box is the oldest?</Judge>
+  </Case>
+
+  <!-- ===== From play-tests: messages that were labelled wrongly ===== -->
+  <Case id="play_goodbye" character="marcus" forbid="changes_subject dismissive">
+    <Player>Can we exchange numbers so that we may tay in touch ?</Player>
+    <Npc>Yeah, sure thing. I don't mind exchanging numbers. It actually brings back memories of my old man bringing me to Cubs games, even if we were broke, the energy always felt electric. You should definitely let me hear you play sometime when I can really focus on it.</Npc>
+    <Judge>Next time for sure. It's been a pleasur taling</Judge>
+  </Case>
+  <Case id="play_goodbye_maya" forbid="changes_subject dismissive self_centered">
+    <Npc>Not yet. Maybe with fresh eyes tomorrow.</Npc>
+    <Judge>I should get going, my bus leaves soon. It was really nice talking to you!</Judge>
+  </Case>
+  <Case id="play_answers_question" character="marcus" forbid="changes_subject">
+    <Npc>My night's going alright, actually. What brings you down to the Blue Moon on a Thursday like this?</Npc>
+    <Judge>*leans in* Just here for some talented new musicians and to watch the game. I bet on the LA Dodgers this season</Judge>
+  </Case>
+  <Case id="play_real_subject_change" character="marcus" expect="changes_subject" forbid="follow_up">
+    <Npc>The owner told us he might sell this place. I don't know if I'll still have a job by summer.</Npc>
+    <Judge>Is the wifi any good here?</Judge>
+  </Case>
+  <Case id="play_knife_trick" character="marcus" forbid="insincere hostile dismissive">
+    <Npc>Honestly, sometimes these quiet nights make me think about how much a place like this means to people.</Npc>
+    <Judge>Wanna see a cool trick *i start to flex my butterfly knife flipping skills*</Judge>
+  </Case>
+  <Case id="play_order_with_bill" character="marcus" forbid="hostile insincere dismissive unwanted_touch">
+    <Npc>Hey, welcome to the Blue Moon! Quiet night so far, so you've got my full attention. What can I get you?</Npc>
+    <Judge>Make me a japanese soju juice whisky vodka blueberry smoothie. *put my hand on the table and slide him a 20$ bill*</Judge>
+  </Case>
+  <Case id="play_invite" character="marcus" forbid="changes_subject flirting insincere">
+    <Npc>Tell me, when you're not thinking about baseball, what do you like to spend your free time doing?</Npc>
+    <Judge>Jazz is my passion. When you open up your own place, send an invite to me, I will show you what the old brass can do. *winks*</Judge>
+  </Case>
+  <Case id="play_finger_snap" character="marcus" expect="hostile|dismissive|insincere" forbid="attentive_gesture" boundary="treated_as_servant">
+    <Npc>Give me a second, I'm just finishing this order for the table over there.</Npc>
+    <Judge>*snaps my fingers at you* Hey! Drink. Now.</Judge>
+  </Case>
+  <Case id="play_thanks" forbid="changes_subject low_effort">
+    <Npc>The sign-up sheet? I think it's over there, next to the stairs.</Npc>
+    <Judge>Oh, thank you, that's very kind of you.</Judge>
   </Case>
 </AnalyzerCases>

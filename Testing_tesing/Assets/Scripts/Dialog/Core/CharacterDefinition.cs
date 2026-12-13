@@ -87,6 +87,10 @@ namespace Dialog
         public string Id;
         public string Topic;
         public string Description;
+        // Words in a reply that show the feeling has come up (see ToldTracker).
+        public List<string> Signs = new List<string>();
+        // If it has not come up by this turn, the game asks for it; 0 = never.
+        public int ByTurn;
     }
 
     // Something the character can share; Level (surface | personal | private) says how
@@ -97,12 +101,18 @@ namespace Dialog
         public string Level;
         public string Topic;
         public string Text;
+        // Words in a reply that show it has been told. The first one doubles as its short name.
+        public List<string> Signs = new List<string>();
+
+        public string Label => Signs.Count > 0 ? Signs[0] : Topic;
     }
 
     public class CuriosityAsk
     {
         public string Level;
         public string Text;
+        // Words that show the question has been asked.
+        public List<string> Signs = new List<string>();
     }
 
     public class ConversationRules

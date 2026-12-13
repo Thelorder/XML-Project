@@ -108,9 +108,11 @@ namespace Dialog
             if (usesActions)
             {
                 sb.AppendLine("- Text between *stars* is what someone does, the rest is what they say. Judge both. A gentle action never excuses unkind words, and a mocking action spoils kind ones.");
-                sb.AppendLine($"- The player decides only their own actions. If they wrote what {name} does or feels, treat it as not having happened and do not reward it.");
+                sb.AppendLine($"- The player decides only their own actions. Where they wrote what {name} does or feels, the transcript says [did not happen]: {name} never did it and the player never touched {name}. Neither reward nor punish it as contact.");
             }
             sb.AppendLine("- For every criterion: line = the number of the PLAYER line that best shows it (good or bad), quote = a few words copied exactly from that line, comment = one or two sentences to the player (\"you\"), then the score.");
+            sb.AppendLine($"- Empathy means responding to what {name} feels. The player's own sadness, losses or stories are not empathy, and {name} comforting the player earns the player nothing.");
+            sb.AppendLine("- For a criterion about questions, cite a line that contains a question.");
             sb.AppendLine("- Base scores on what actually happened. A short or one-sided conversation cannot earn high scores.");
             sb.AppendLine("- The analyzer notes come from a smaller model and may contain mistakes; use them as hints, the transcript decides.");
             sb.AppendLine("- flagged: PLAYER lines that hurt the conversation, each with a short reason. Empty if none.");
@@ -157,8 +159,20 @@ namespace Dialog
 
             sb.AppendLine("## Transcript");
             for (int i = 0; i < transcript.Count; i++)
-                sb.AppendLine($"{i + 1} {(transcript[i].role == "user" ? "PLAYER" : name)}: {transcript[i].content}");
+                sb.AppendLine($"{i + 1} {(transcript[i].role == "user" ? "PLAYER: " + MarkImpossibleActions(transcript[i].content) : name + ": " + transcript[i].content)}");
             return sb.ToString();
+        }
+
+        // "*Maya hugs me*" is only the player's wish; said in the prompt's rules alone, the model
+        // still judged it as a real hug.
+        string MarkImpossibleActions(string message)
+        {
+            List<ActionText.Segment> segments = ActionText.Split(message);
+            if (!segments.Any(s => s.IsAction && ActionText.IsAbout(s.Text, character.Name)))
+                return message;
+            return string.Join(" ", segments.Select(s => !s.IsAction ? s.Text.Trim()
+                : ActionText.IsAbout(s.Text, character.Name) ? $"*{s.Text}* [did not happen]"
+                : $"*{s.Text}*"));
         }
 
         string DescribeEnd(string reason)
@@ -328,9 +342,13 @@ namespace Dialog
             return line >= 1 && line <= transcript.Count && transcript[line - 1].role == "user";
         }
 
+        // What the model writes when it has nothing to say but the schema wants a text.
+        static readonly string[] NoAnswer = { "n/a", "na", "none", "nothing", "-" };
+
         static IEnumerable<string> Strings(JToken array)
         {
-            return (array as JArray ?? new JArray()).Select(t => Clean((string)t)).Where(s => !string.IsNullOrEmpty(s));
+            return (array as JArray ?? new JArray()).Select(t => Clean((string)t))
+                .Where(s => !string.IsNullOrEmpty(s) && !NoAnswer.Contains(s.TrimEnd('.').ToLowerInvariant()));
         }
 
         static string Clean(string s)

@@ -9,11 +9,13 @@ namespace Dialog
     //
     // Label score of a criterion (1..5):
     //   points = sum of the rapport points of every finding linked to that criterion
-    //   score  = base + (points / turns) / pointsPerStep, clamped to 1..5
-    //   base   = neutralScore, or cleanScore for criteria that can only lose points
-    //            (e.g. boundaries: not crossing any is good, not "average")
-    //   turns  = at least the character's minTurns, so leaving early can't give a top score.
+    //   score  = base + (points / minTurns) / pointsPerStep, clamped to 1..5
+    //   base   = the criterion's own <Start>, else cleanScore for criteria that can only lose
+    //            points (never crossing a boundary is full marks), else neutralScore
+    //   Always the character's minTurns, never the real length: leaving early can't give a top
+    //   score, and a good conversation isn't worth less for going on longer.
     // Blended score = evaluatorWeight * evaluator + (1 - evaluatorWeight) * label.
+    // Every strike lowers the highest boundaries score the evaluator may give by strikePenalty.
     // Total = sum of weight * (score - 1) / 4 * totalScore, i.e. all 1s = 0, all 5s = totalScore.
     public static class ScoreCalculator
     {
@@ -22,9 +24,9 @@ namespace Dialog
         {
             ReportRules rules = analysis.Report;
             float points = CriterionPoints(criterion.Id, turns, character, analysis);
-            int analysed = turns.Count(t => !t.Failed);
-            int divisor = Math.Max(Math.Max(analysed, character.Rules.MinTurns), 1);
-            float baseScore = CanGainPoints(criterion.Id, character, analysis) ? rules.NeutralScore : rules.CleanScore;
+            int divisor = Math.Max(character.Rules.MinTurns, 1);
+            if (!rules.StartScores.TryGetValue(criterion.Id, out float baseScore))
+                baseScore = CanGainPoints(criterion.Id, character, analysis) ? rules.NeutralScore : rules.CleanScore;
             return Clamp(baseScore + points / divisor / rules.PointsPerStep);
         }
 
@@ -34,6 +36,7 @@ namespace Dialog
         {
             bool useEvaluator = evaluator != null && !evaluator.Failed;
             float w = analysis.Report.EvaluatorWeight;
+            float boundaryLimit = Clamp(5f - analysis.Report.StrikePenalty * turns.Count(t => t.Strike));
             var scores = new List<CriterionScore>();
             foreach (Criterion c in character.Rubric.Criteria)
             {
@@ -47,13 +50,14 @@ namespace Dialog
                 CriterionVerdict verdict = null;
                 if (useEvaluator && evaluator.Criteria.TryGetValue(c.Id, out verdict))
                 {
-                    score.EvaluatorScore = verdict.Score;
+                    float llm = c.Id == analysis.Scoring.BoundaryCriterion ? Math.Min(verdict.Score, boundaryLimit) : verdict.Score;
+                    score.EvaluatorScore = llm;
                     score.Comment = verdict.Comment;
                     score.EvidenceLine = verdict.Line;
                     score.EvidenceQuote = verdict.Quote;
                     score.EvidenceVerified = verdict.Verified;
                 }
-                score.Score = Round(verdict != null ? w * verdict.Score + (1 - w) * score.LabelScore : score.LabelScore);
+                score.Score = Round(verdict != null ? w * score.EvaluatorScore.Value + (1 - w) * score.LabelScore : score.LabelScore);
                 scores.Add(score);
             }
             return scores;

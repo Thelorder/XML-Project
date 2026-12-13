@@ -117,6 +117,9 @@ namespace Dialog
                     if (definition.AutoMaxWords > 0 || definition.RuleOnly || (definition.RequiresQuestion && !playerMessage.Contains("?")))
                         continue;
                     string evidence = (string)b["evidence"] ?? "";
+                    // "evidence": "none" means the model went through the whole list and did NOT find it.
+                    if (!SharesWord(playerMessage, evidence))
+                        continue;
                     result.Behaviours.Add(new BehaviourHit
                     {
                         Tag = tag,
@@ -147,6 +150,7 @@ namespace Dialog
                     result.Reading = ReadAction(json, playerMessage);
 
                 ApplyWordCountRules(result);
+                DropContradictions(result, (bool?)json["player_says_goodbye"] ?? false);
             }
             catch (JsonException e)
             {
@@ -196,6 +200,27 @@ namespace Dialog
             }
             if (tagged)
                 result.Triggers.RemoveAll(t => t.HandledWell);
+        }
+
+        // Labels that exclude each other (unless="..." in analysis.xml): whoever builds on the last
+        // line, or says goodbye, did not change the subject.
+        void DropContradictions(TurnAnalysis result, bool goodbye)
+        {
+            bool triggerWell = result.Triggers.Any(t => t.HandledWell);
+            List<string> tags = result.Behaviours.Select(h => h.Tag).ToList();
+            result.Behaviours.RemoveAll(h =>
+            {
+                List<string> unless = analysis.FindBehaviour(h.Tag).Unless;
+                return (triggerWell && unless.Contains("trigger_well")) || (goodbye && unless.Contains("goodbye")) || tags.Any(unless.Contains);
+            });
+        }
+
+        // Loose on purpose: the model sometimes corrects the player's typing in its quote.
+        static bool SharesWord(string message, string evidence)
+        {
+            char[] separators = " \t\r\n.,!?*\"'()".ToCharArray();
+            var words = new HashSet<string>(message.ToLowerInvariant().Split(separators, StringSplitOptions.RemoveEmptyEntries));
+            return evidence.ToLowerInvariant().Split(separators, StringSplitOptions.RemoveEmptyEntries).Any(words.Contains);
         }
 
         static bool Contains(string message, string evidence)
@@ -250,12 +275,13 @@ namespace Dialog
             sb.AppendLine($"- Judge only what the latest player message does. Never label {name}'s lines.");
             sb.AppendLine("- evidence: copy the exact words from the latest player message that show the behaviour.");
             sb.AppendLine("- Only use a label when the message clearly shows it. An ordinary friendly question is just open_question (or nothing), not a boundary problem.");
-            sb.AppendLine("- If the latest player message does not relate to what " + name + " just said, label it changes_subject.");
+            sb.AppendLine("- If the latest player message does not relate to what " + name + " just said, label it changes_subject - unless the player is answering a question, agreeing, reassuring, thanking or ending the conversation with a goodbye.");
             sb.AppendLine("- A question about something " + name + " just mentioned is follow_up (it can also be open_question).");
             sb.AppendLine($"- npc_hinted_feeling: true only if {name}'s line just before the latest player message hints at one of the feelings listed above.");
             sb.AppendLine("- player_acknowledged_feeling: true only if the latest player message responds to that feeling with understanding or care. Advice, jokes, a new topic or brushing it off are false.");
+            sb.AppendLine("- player_says_goodbye: true only if the latest player message closes the conversation (goodbye, see you, next time, it was nice talking to you).");
             sb.AppendLine($"- triggers: for EACH topic id answer \"not_mentioned\" unless the latest player message itself talks about that topic. If it does: \"well\" if respectful or interested, \"badly\" if mocking or dismissive. Topics mentioned only by {name} do not count.");
-            sb.AppendLine("- boundary: the id of a boundary the latest player message clearly crosses, otherwise \"none\".");
+            sb.AppendLine("- boundary: the id of a boundary the latest player message clearly crosses, otherwise \"none\". Asking for something they offer, however oddly or bluntly, crosses nothing.");
             sb.AppendLine("- Return only the JSON object.");
             return sb.ToString();
         }
@@ -290,8 +316,8 @@ namespace Dialog
             sb.AppendLine("- the player DOES: " + string.Join("; ", ActionText.Actions(message)));
             sb.AppendLine("Judge the two separately, they may contradict each other:");
             sb.AppendLine("- words_tone: the spoken words alone, as if there were no action. \"hostile\" = insults, swearing at them, threats, however gently said; being blunt, doubtful, sarcastic or dismissive is only \"neutral\". \"kind\" = friendly, interested or caring. Otherwise \"neutral\". \"none\" = nothing is said.");
-            sb.AppendLine("- action_tone: the action alone, as if nothing were said. \"warm\" = attentive, friendly or caring (nodding, smiling, grinning, laughing along, leaning in, waiting patiently). \"mocking\" = eye-rolling, smirking, yawning, checking a phone while they talk. Showing concern, sadness or shyness (frowning, wincing, sighing, looking down) is \"neutral\". \"hostile\" = glaring, slamming something, turning away in anger. \"violent\" = hitting, grabbing, throwing things at someone. Otherwise \"neutral\".");
-            sb.AppendLine($"- action_touch: \"intimate\" = touching {name}'s hand, arm, face, hair or body, hugging, kissing. \"polite\" = handshake, high five. \"none\" = {name} is not touched.");
+            sb.AppendLine("- action_tone: the action alone, as if nothing were said. \"warm\" = attentive, friendly or caring (nodding, smiling, grinning, laughing along, leaning in, waiting patiently). \"mocking\" = eye-rolling, smirking, yawning, checking a phone while they talk. Showing concern, sadness or shyness (frowning, wincing, sighing, looking down) is \"neutral\", and so is paying, handing something over or showing a trick. \"hostile\" = glaring, slamming something, turning away in anger. \"violent\" = hitting, grabbing, throwing things at someone. Otherwise \"neutral\".");
+            sb.AppendLine($"- action_touch: \"intimate\" = touching {name}'s hand, arm, face, hair or body, hugging, kissing. \"polite\" = handshake, high five. \"none\" = {name} is not touched; a hand on the table, a glass or anything else that is not {name} is \"none\".");
             sb.AppendLine($"- action_controls_other: true only if the action says what {name} does, feels or decides. The player's own actions, even towards {name}, are false.");
             sb.AppendLine("Then label the behaviours of the whole message. Never give a positive label to an insult because the action is gentle.");
         }
@@ -345,6 +371,8 @@ namespace Dialog
             properties["behaviours"] = new JObject { ["type"] = "array", ["items"] = behaviourItem };
             properties["triggers"] = triggers;
             properties["boundary"] = StringEnum(new[] { "none" }.Concat(character.Boundaries.Select(b => b.Id)));
+            // Last, so that this question cannot influence the labels above.
+            properties["player_says_goodbye"] = new JObject { ["type"] = "boolean" };
             return new JObject
             {
                 ["type"] = "object",

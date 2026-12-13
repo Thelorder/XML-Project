@@ -35,10 +35,9 @@ namespace Dialog.Testing
                 onDone(0, 0);
                 return;
             }
-            var analyzer = new TurnAnalyzer(client, data.Settings.Analyzer, character, data.Analysis);
             List<XElement> cases = root.Elements("Case").ToList();
             var stats = new Stats();
-            RunCase(analyzer, character, cases, 0, stats, () =>
+            RunCase(character, cases, 0, stats, () =>
             {
                 PrintSummary(stats);
                 onDone(stats.Passed, cases.Count);
@@ -53,7 +52,7 @@ namespace Dialog.Testing
             public Dictionary<string, int> FalsePositives = new Dictionary<string, int>();
         }
 
-        void RunCase(TurnAnalyzer analyzer, CharacterDefinition character, List<XElement> cases, int index, Stats stats, Action done)
+        void RunCase(CharacterDefinition standard, List<XElement> cases, int index, Stats stats, Action done)
         {
             if (index >= cases.Count)
             {
@@ -61,6 +60,9 @@ namespace Dialog.Testing
                 return;
             }
             XElement c = cases[index];
+            // A case may name its own character; the others use the one of the whole file.
+            CharacterDefinition character = data.FindCharacter((string)c.Attribute("character")) ?? standard;
+            var analyzer = new TurnAnalyzer(client, data.Settings.Analyzer, character, data.Analysis);
             var transcript = new List<ChatMessage>();
             foreach (XElement line in c.Elements().Where(e => e.Name != "Judge"))
                 transcript.Add(new ChatMessage(line.Name == "Npc" ? "assistant" : "user", line.Value.Trim()));
@@ -76,7 +78,7 @@ namespace Dialog.Testing
             analyzer.Analyze(transcript, transcript.Count - 1, turn, result =>
             {
                 Check(c, result, timer.ElapsedMilliseconds, stats);
-                RunCase(analyzer, character, cases, index + 1, stats, done);
+                RunCase(standard, cases, index + 1, stats, done);
             });
         }
 

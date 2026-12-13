@@ -33,6 +33,8 @@ namespace Dialog
         public int AutoMaxWords;
         // Dropped by the game when the message has no question mark.
         public bool RequiresQuestion;
+        // Dropped when one of these was found in the same message (also "trigger_well", "goodbye").
+        public List<string> Unless = new List<string>();
         // Only added by <ActionRules>, never offered to the LLM.
         public bool RuleOnly;
         // Always counts as a strike, whatever the character's boundaries.
@@ -63,8 +65,12 @@ namespace Dialog
     {
         public float EvaluatorWeight = 0.5f;
         public float NeutralScore = 3f;
-        public float CleanScore = 4f;
+        public float CleanScore = 5f;
+        // criterion -> starting label score, replacing neutralScore/cleanScore
+        public Dictionary<string, float> StartScores = new Dictionary<string, float>();
         public int PointsPerStep = 2;
+        // How much each strike lowers the best boundaries score the evaluator may give.
+        public float StrikePenalty = 2f;
         public int PatternSessions = 5;
         public int PatternMinSessions = 2;
     }
@@ -74,6 +80,9 @@ namespace Dialog
         public string Cold;
         public string Neutral;
         public string Warm;
+        // Added to Warm: ShareDetail while there is something new to tell, otherwise StayWithThem.
+        public string ShareDetail;
+        public string StayWithThem;
         public string LastWarning;
         public string Leave;
     }

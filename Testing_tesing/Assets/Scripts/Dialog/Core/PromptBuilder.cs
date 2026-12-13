@@ -9,7 +9,9 @@ namespace Dialog
     // model does not reliably know what "Extraversion = 0.2" should sound like.
     //
     // The prompt is rebuilt every turn: which <Disclosures> and <Curiosity> items the
-    // character may use depends on how warm they currently are towards the player.
+    // character may use depends on how warm they currently are towards the player, and the ones
+    // already used are left out (ToldTracker). Told "don't repeat yourself", a small model still
+    // repeats whatever its prompt keeps offering.
     public static class PromptBuilder
     {
         const float Low = 0.35f;
@@ -30,8 +32,9 @@ namespace Dialog
             }
         }
 
-        public static string BuildActorPrompt(CharacterDefinition c, ScenarioDefinition scenario, string band, string memory = null)
+        public static string BuildActorPrompt(CharacterDefinition c, ScenarioDefinition scenario, string band, string memory = null, ToldTracker told = null)
         {
+            told = told ?? new ToldTracker(c);
             var sb = new StringBuilder();
             IReadOnlyList<string> levels = UnlockedLevels(band);
 
@@ -92,7 +95,7 @@ namespace Dialog
                 sb.AppendLine("You dislike: " + string.Join("; ", c.Dislikes) + ".");
             sb.AppendLine();
 
-            List<Disclosure> details = c.Disclosures.Where(d => levels.Contains(d.Level)).ToList();
+            List<Disclosure> details = Untold(c, band, told);
             if (details.Count > 0)
             {
                 sb.AppendLine("## Real details from your life you are willing to share right now");
@@ -104,7 +107,7 @@ namespace Dialog
                 sb.AppendLine();
             }
 
-            List<CuriosityAsk> asks = c.Curiosity.Where(a => levels.Contains(a.Level)).ToList();
+            List<CuriosityAsk> asks = c.Curiosity.Where(a => levels.Contains(a.Level) && !told.IsAsked(a)).ToList();
             if (asks.Count > 0)
             {
                 sb.AppendLine("## Things you are curious about");
@@ -124,7 +127,12 @@ namespace Dialog
             {
                 sb.AppendLine("## Topics that change your mood");
                 foreach (Trigger t in c.Triggers)
-                    sb.AppendLine($"- When the conversation touches on {t.Topics}: {t.Reaction}");
+                {
+                    if (told.IsUsed(t))
+                        sb.AppendLine($"- {t.Topics}: this has already come up and you reacted to it. Respond to what they say about it now; do not go back to your own stories.");
+                    else
+                        sb.AppendLine($"- When the conversation touches on {t.Topics}: {t.Reaction}");
+                }
                 sb.AppendLine();
             }
 
@@ -133,7 +141,7 @@ namespace Dialog
                 sb.AppendLine("## Things on your mind");
                 sb.AppendLine("Let these show naturally and subtly at a fitting moment; never announce them outright:");
                 foreach (EmotionalCue cue in c.EmotionalCues)
-                    sb.AppendLine("- " + cue.Description);
+                    sb.AppendLine("- " + cue.Description + (told.IsHinted(cue) ? " (You have already let this show. Say more only if they ask or care.)" : ""));
                 sb.AppendLine();
             }
 
@@ -156,6 +164,13 @@ namespace Dialog
             sb.AppendLine($"- Always reply in {LanguageName(c.Language)}.");
 
             return sb.ToString();
+        }
+
+        // Details the character may share now and has not told yet.
+        public static List<Disclosure> Untold(CharacterDefinition c, string band, ToldTracker told)
+        {
+            IReadOnlyList<string> levels = UnlockedLevels(band);
+            return c.Disclosures.Where(d => levels.Contains(d.Level) && !told.IsTold(d)).ToList();
         }
 
         static void AppendTrait(StringBuilder sb, float value, string low, string high)

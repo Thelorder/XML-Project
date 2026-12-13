@@ -28,6 +28,8 @@ namespace Dialog
         public string Tag;
         // ...unless one of these was already found ("any_positive" = any positive behaviour).
         public List<string> Unless = new List<string>();
+        // Behaviours taken back because the reading contradicts them.
+        public List<string> Drop = new List<string>();
         // Everything the message would have earned is cancelled.
         public bool DropPositive;
 
@@ -64,6 +66,7 @@ namespace Dialog
             {
                 if (!rule.Matches(reading, mood))
                     continue;
+                turn.Behaviours.RemoveAll(h => rule.Drop.Contains(h.Tag));
                 if (rule.DropPositive)
                 {
                     DropPositive(turn, analysis);

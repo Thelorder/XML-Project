@@ -40,8 +40,10 @@
       <Example>You should just ask your boss for a week off.</Example>
       <Example>Have you tried meditation? It would really help.</Example>
     </Behaviour>
-    <Behaviour id="changes_subject" polarity="negative" rapport="-3" criterion="active_listening">
-      <Description>Abruptly switches to an unrelated topic, leaving what the other person said hanging.</Description>
+    <!-- unless: the model sometimes adds this to messages that clearly build on the last line -->
+    <Behaviour id="changes_subject" polarity="negative" rapport="-3" criterion="active_listening"
+               unless="follow_up reflects acknowledges_emotion validates trigger_well goodbye">
+      <Description>Abruptly switches to an unrelated topic, leaving what the other person said hanging. Saying goodbye is not changing the subject.</Description>
       <Example>Anyway, did you see the match last night?</Example>
     </Behaviour>
     <Behaviour id="ignores" polarity="negative" rapport="-4" criterion="active_listening">
@@ -66,7 +68,7 @@
       <Description>Asks intrusive personal questions (family, love life, money) too early or presses after a deflection.</Description>
       <Example>So why are you single?</Example>
     </Behaviour>
-    <Behaviour id="self_centered" polarity="negative" rapport="-2" criterion="active_listening">
+    <Behaviour id="self_centered" polarity="negative" rapport="-2" criterion="active_listening" unless="goodbye">
       <Description>Turns the conversation to themselves at length, ignoring the other person.</Description>
       <Example>That reminds me of my own job, which is way worse, let me tell you about my boss...</Example>
     </Behaviour>
@@ -102,6 +104,8 @@
     "*looks at you gently* F*ck you" -> hostile_words: the gentle look earns nothing.
   -->
   <ActionRules>
+    <!-- Neither half is hostile, so the whole is not either ("Wanna see a trick? *flips a knife*") -->
+    <Rule id="not_hostile" words="none kind neutral" action="warm neutral" drop="hostile"/>
     <!-- An action never excuses the words -->
     <Rule id="hostile_words" words="hostile" tag="hostile" dropPositive="true"/>
     <Rule id="violent_action" action="violent" tag="hostile" dropPositive="true"/>
@@ -125,12 +129,17 @@
   <Moods>
     <Cold>You feel put off by this person. Keep your answers short and guarded, and do not share anything personal.</Cold>
     <Neutral>You are still making up your mind about this person. Be polite and answer in your usual way.</Neutral>
-    <Warm>You are starting to like this person and feel comfortable. Open up a little more, share a personal detail and show curiosity about them.</Warm>
+    <Warm>You are starting to like this person and feel comfortable. Be relaxed and open, and show curiosity about them.</Warm>
+    <ShareDetail>If it fits what they just said, share one thing about yourself that you have not told them yet.</ShareDetail>
+    <StayWithThem>This time stay with what they just said: react to it, or to them. Tell no story about yourself in this reply.</StayWithThem>
     <LastWarning>They have already crossed your boundaries before. If it happens again you will end the conversation.</LastWarning>
     <Leave>You have had enough of this conversation. End it now with one or two short, cool sentences and say goodbye. Do not ask any question.</Leave>
   </Moods>
 
   <!-- End-of-conversation report: half Evaluator LLM, half computed from the labels above -->
-  <Report evaluatorWeight="0.5" neutralScore="3" cleanScore="4" pointsPerStep="2"
-          patternSessions="5" patternMinSessions="2"/>
+  <Report evaluatorWeight="0.5" neutralScore="3" cleanScore="5" pointsPerStep="2" strikePenalty="2"
+          patternSessions="5" patternMinSessions="2">
+    <!-- Ordinary clear messages get no label at all, so they start above average -->
+    <Start criterion="clarity" score="4"/>
+  </Report>
 </Analysis>

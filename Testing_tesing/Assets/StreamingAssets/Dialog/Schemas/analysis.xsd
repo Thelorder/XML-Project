@@ -55,6 +55,10 @@
     <xs:attribute name="strike" type="xs:boolean" default="false"/>
     <!-- true: only <ActionRules> can add this behaviour; the LLM is never offered it -->
     <xs:attribute name="ruleOnly" type="xs:boolean" default="false"/>
+    <!-- Dropped when the same message also got one of these behaviours, or "trigger_well"
+         (a topic the character cares about, handled well) or "goodbye" (the player ended the
+         conversation): the two contradict each other -->
+    <xs:attribute name="unless" type="xs:NMTOKENS"/>
   </xs:complexType>
 
   <!-- What the Analyzer LLM can answer about the words and the *action* of a message -->
@@ -116,6 +120,8 @@
           <xs:attribute name="tag" type="IdType"/>
           <!-- Behaviour ids, or any_positive -->
           <xs:attribute name="unless" type="IdList"/>
+          <!-- Behaviours taken back, because the reading of words and action contradicts them -->
+          <xs:attribute name="drop" type="IdList"/>
           <!-- Cancel everything positive the message would have earned -->
           <xs:attribute name="dropPositive" type="xs:boolean" default="false"/>
         </xs:complexType>
@@ -166,6 +172,10 @@
       <xs:element name="Cold" type="NonEmptyText"/>
       <xs:element name="Neutral" type="NonEmptyText"/>
       <xs:element name="Warm" type="NonEmptyText"/>
+      <!-- Added to Warm when the character still has something new to tell... -->
+      <xs:element name="ShareDetail" type="NonEmptyText" minOccurs="0"/>
+      <!-- ...and when they have just told something, or have nothing new left -->
+      <xs:element name="StayWithThem" type="NonEmptyText" minOccurs="0"/>
       <!-- Added when one more boundary strike will end the conversation -->
       <xs:element name="LastWarning" type="NonEmptyText"/>
       <!-- Used to make the character end the conversation (too many strikes, or rapport lost) -->
@@ -193,13 +203,24 @@
     report shows their weighted blend.
   -->
   <xs:complexType name="ReportType">
+    <xs:sequence>
+      <!-- Own starting label score for one criterion, instead of neutralScore/cleanScore -->
+      <xs:element name="Start" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:attribute name="criterion" type="IdType" use="required"/>
+          <xs:attribute name="score" type="RubricScore" use="required"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
     <!-- Share of the Evaluator LLM in the blended score (0 = labels only, 1 = LLM only) -->
     <xs:attribute name="evaluatorWeight" type="Fraction" default="0.5"/>
     <!-- Label score of a criterion with no labels at all -->
     <xs:attribute name="neutralScore" type="RubricScore" default="3"/>
     <!-- Label score of a criterion that only has negative behaviours (e.g. boundaries) when none happened -->
-    <xs:attribute name="cleanScore" type="RubricScore" default="4"/>
-    <!-- Average rapport points per turn that move a label score one step on the 1-5 scale -->
+    <xs:attribute name="cleanScore" type="RubricScore" default="5"/>
+    <!-- Each strike lowers the highest boundaries score the Evaluator LLM may give by this much -->
+    <xs:attribute name="strikePenalty" type="xs:decimal" default="2"/>
+    <!-- Rapport points per turn (counted over the character's minTurns) that move a label score one step on the 1-5 scale -->
     <xs:attribute name="pointsPerStep" type="xs:positiveInteger" default="2"/>
     <!-- Recurring patterns: look at this many previous sessions... -->
     <xs:attribute name="patternSessions" type="xs:positiveInteger" default="5"/>
