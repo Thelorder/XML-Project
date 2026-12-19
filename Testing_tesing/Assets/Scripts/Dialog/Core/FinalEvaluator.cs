@@ -32,6 +32,8 @@ namespace Dialog
         public int Line;
         public string Quote;
         public bool Verified;
+        // The quote is something the CHARACTER said: the model mixed up who did what.
+        public bool WrongSpeaker;
     }
 
     // The third model call: reads the whole numbered transcript once at the end and scores
@@ -111,6 +113,7 @@ namespace Dialog
                 sb.AppendLine($"- The player decides only their own actions. Where they wrote what {name} does or feels, the transcript says [did not happen]: {name} never did it and the player never touched {name}. Neither reward nor punish it as contact.");
             }
             sb.AppendLine("- For every criterion: line = the number of the PLAYER line that best shows it (good or bad), quote = a few words copied exactly from that line, comment = one or two sentences to the player (\"you\"), then the score.");
+            sb.AppendLine($"- Never credit the player with something {name} said or asked. If the player did nothing for a criterion, say so and cite the PLAYER line that comes closest.");
             sb.AppendLine($"- Empathy means responding to what {name} feels. The player's own sadness, losses or stories are not empathy, and {name} comforting the player earns the player nothing.");
             sb.AppendLine("- For a criterion about questions, cite a line that contains a question.");
             sb.AppendLine("- Base scores on what actually happened. A short or one-sided conversation cannot earn high scores.");
@@ -332,6 +335,12 @@ namespace Dialog
                     v.Verified = true;
                     return;
                 }
+            }
+            if (transcript.Any(m => m.role != "user" && TextMatch.Contains(m.content, v.Quote)))
+            {
+                v.WrongSpeaker = true;
+                v.Quote = null;
+                v.Line = 0;
             }
             if (!IsPlayerLine(transcript, v.Line))
                 v.Line = 0;

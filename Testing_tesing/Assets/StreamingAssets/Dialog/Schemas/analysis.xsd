@@ -218,7 +218,7 @@
     <xs:attribute name="neutralScore" type="RubricScore" default="3"/>
     <!-- Label score of a criterion that only has negative behaviours (e.g. boundaries) when none happened -->
     <xs:attribute name="cleanScore" type="RubricScore" default="5"/>
-    <!-- Each strike lowers the highest boundaries score the Evaluator LLM may give by this much -->
+    <!-- Each strike lowers the highest possible boundaries score by this much -->
     <xs:attribute name="strikePenalty" type="xs:decimal" default="2"/>
     <!-- Rapport points per turn (counted over the character's minTurns) that move a label score one step on the 1-5 scale -->
     <xs:attribute name="pointsPerStep" type="xs:positiveInteger" default="2"/>

@@ -26,7 +26,7 @@
   <Boundaries>
     <Boundary id="interrupting" severity="high">Being interrupted or having her point steamrolled</Boundary>
     <Boundary id="unsolicited_advice" severity="medium">Receiving advice she did not ask for</Boundary>
-    <Boundary id="personal_probing" severity="medium">Pushy questions about her family or love life early on</Boundary>
+    <Boundary id="personal_probing" severity="medium">Pushy questions about her family or love life, such as why she is single (asking kindly whether she has a pet or friends is fine)</Boundary>
   </Boundaries>
 
   <Triggers>

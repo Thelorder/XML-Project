@@ -26,7 +26,7 @@
   <Boundaries>
     <Boundary id="talked_down_to" severity="high">Being talked down to, or told she is too old to still be chasing music</Boundary>
     <Boundary id="flirting" severity="high">Being flirted with or hit on by a stranger; she is here to play music and it makes her uncomfortable</Boundary>
-    <Boundary id="parents_probing" severity="medium">Pushy questions about her parents or what they think of her music</Boundary>
+    <Boundary id="parents_probing" severity="medium">Being pressed about her parents after she has avoided the subject (asking once, kindly, is fine)</Boundary>
     <Boundary id="future_advice" severity="medium">Unasked-for advice about college, careers or "having a backup plan"</Boundary>
   </Boundaries>
 
