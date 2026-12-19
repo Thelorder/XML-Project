@@ -56,11 +56,11 @@ namespace Dialog
         ILlmCall actorCall;
         ILlmCall analyzerCall;
 
-        // What the character remembers about the player (NpcMemory), or null if they never met.
-        public string Memory { get; }
+        // What the character remembers about the player, or null if they never met.
+        public MemoryRecall Memory { get; }
 
         public ConversationSession(CharacterDefinition character, ScenarioDefinition scenario, GameData data, ILlmClient client,
-            string memory = null)
+            MemoryRecall memory = null)
         {
             Memory = memory;
             Character = character;
@@ -68,12 +68,12 @@ namespace Dialog
             this.client = client;
             actor = data.Settings.Actor;
             analysis = data.Analysis;
-            Rapport = new RapportModel(character, analysis);
-            analyzer = new TurnAnalyzer(client, data.Settings.Analyzer, character, analysis);
+            Rapport = new RapportModel(character, analysis, memory?.StartChange ?? 0);
+            analyzer = new TurnAnalyzer(client, data.Settings.Analyzer, character, analysis, memory);
 
-            string greeting = memory != null ? scenario?.ReturnGreeting : null;
+            string greeting = memory != null ? scenario?.ReturnGreeting(memory.Feeling) : null;
             transcript.Add(new ChatMessage("assistant", greeting ?? scenario?.Greeting ?? character.Greeting));
-            told = new ToldTracker(character);
+            told = new ToldTracker(character, memory?.Memory.Told);
             told.ReadReply(transcript[0].content);
         }
 
@@ -89,6 +89,8 @@ namespace Dialog
             int playerIndex = transcript.Count - 1;
 
             string note = Rapport.MoodNote() + StoryNote(lastTurn);
+            if (Memory != null)
+                note += Memory.NoteFor(text) + Memory.Nudge(PlayerTurns, Rapport.Band);
             // Small models turn into interviewers that end every reply with a question.
             // Pacing is decided here instead: never two question-endings in a row.
             if (LastNpcReplyAskedQuestion())
@@ -113,6 +115,7 @@ namespace Dialog
                     // Undo the turn so the player can simply try again.
                     PlayerTurns--;
                     transcript.RemoveAt(playerIndex);
+                    Memory?.Undo();
                 });
             return true;
         }
@@ -199,7 +202,7 @@ namespace Dialog
         List<ChatMessage> BuildActorMessages(string note, ChatMessage extraUser)
         {
             // Rebuilt every request: the details the character may share depend on current rapport.
-            string system = PromptBuilder.BuildActorPrompt(Character, Scenario, Rapport.Band, Memory, told);
+            string system = PromptBuilder.BuildActorPrompt(Character, Scenario, Rapport.Band, Memory?.PromptText, told);
             var messages = new List<ChatMessage> { new ChatMessage("system", system) };
             messages.AddRange(transcript);
             if (extraUser != null)

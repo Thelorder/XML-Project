@@ -357,6 +357,14 @@ namespace Dialog
             chartGo.transform.SetParent(column, false);
             chartGo.AddComponent<LayoutElement>().preferredHeight = 130;
             rapportChart = (RectTransform)chartGo.transform;
+            if (report.StartChange != 0)
+            {
+                Text start = Label("Start", column, 18, MutedColor);
+                start.fontStyle = FontStyle.Italic;
+                start.text = report.StartChange > 0
+                    ? $"Started {report.StartChange} points higher than usual: {report.CharacterName} remembered your last conversation fondly."
+                    : $"Started {-report.StartChange} points lower than usual: {report.CharacterName} had not forgotten how your last conversation went.";
+            }
 
             Heading(column, "Messages  (click one for details)");
             RectTransform list = ScrollList(column, flexible: true);

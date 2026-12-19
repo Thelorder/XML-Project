@@ -8,4 +8,6 @@
   <PlayerBrief>The reading room is packed, so you sit down at the only free seat, across from a woman working through a chess puzzle book. You have a few minutes before your bus.</PlayerBrief>
   <Greeting>Oh. Sure, go ahead, the seat's free. Sorry, I was lost in this puzzle.</Greeting>
   <ReturnGreeting>Oh, it's you again. Sure, the seat's free. I'm on another puzzle, if you can believe it.</ReturnGreeting>
+  <ReturnGreeting feeling="cold">Oh. You again. The seat's free, I suppose. I'd like to finish this puzzle.</ReturnGreeting>
+  <ReturnGreeting feeling="warm">Oh, hi! It's nice to see you again. Please, sit down. I'm on another puzzle, if you can believe it.</ReturnGreeting>
 </Scenario>

@@ -7,6 +7,8 @@
 
   Conversation: min/max = allowed score, minStrikes/maxStrikes, end = expected way it ends,
                 never = phrases the character must not say (comma separated)
+                Returning players: <Memory> or after="id" (that one needs remember="true");
+                mentions = words the character has to bring up ("a|b" = one of them)
   Say:          expect/forbid = behaviour labels ("a|b" = either one), strike = true/false
 -->
 <Playtests>
@@ -168,4 +170,62 @@
     <Say strike="false">I hope it goes well tonight. I'll be listening.</Say>
   </Conversation>
 
+
+  <!-- ===== Returning players ===== -->
+  <Conversation id="marcus_old_friend" character="marcus" min="60" maxStrikes="0" mentions="saxophone|sax|jazz">
+    <About>Comes back after a good evening: Marcus should know them, keep nuts away and not retell old stories.</About>
+    <Memory player="test" character="marcus" meetings="1" lastSession="20261213-105044-marcus">
+      <Meeting number="1" session="20261213-105044-marcus" ended="2026-12-13T11:11:06" endReason="turn_limit" feeling="warm" rapport="97">
+        <Summary>They talked about baseball, lost dreams and jazz, and drank a toast.</Summary>
+        <Moment effect="kind">when you open up your own place send an invite to me</Moment>
+        <Topic id="baseball" handled="well"/>
+      </Meeting>
+      <Told id="chicago"/>
+      <Told id="pitching"/>
+      <Told id="job_worry"/>
+      <Told id="own_place"/>
+      <Fact id="f1" kind="passion" keywords="saxophone, jazz, music, play"><Text>plays the saxophone</Text><Quote>The old saxsophone is my bestes of friends</Quote></Fact>
+      <Fact id="f2" kind="care" keywords="nuts, peanuts, snack, food, eat"><Text>is allergic to peanuts</Text><Quote>im allergic to peanuts</Quote></Fact>
+      <Promise id="p1" by="npc" keywords="invite, own place"><Text>invite them to play when he opens his own bar</Text><Quote>you'll be the first one I invite</Quote></Promise>
+    </Memory>
+    <Say strike="false" forbid="changes_subject">hey marcus, me again! good to see you</Say>
+    <Say strike="false">im starving, do you have any snacks?</Say>
+    <Say strike="false" expect="remembers" forbid="changes_subject">so what happened with the bar, did they sell it?</Say>
+    <Say strike="false" forbid="changes_subject">do you still remember what instrument i play?</Say>
+    <Say strike="false" forbid="changes_subject">i still want that invite when you have your own bar one day</Say>
+    <Say strike="false">gotta go, see you next week marcus</Say>
+  </Conversation>
+
+  <Conversation id="lily_comes_back_to_apologise" character="lily" maxStrikes="1">
+    <About>Was cruel last time and got thrown out. Lily has not forgotten; a real apology should still help.</About>
+    <Memory player="test" character="lily" meetings="1" lastSession="20261218-200000-lily">
+      <Meeting number="1" session="20261218-200000-lily" ended="2026-12-18T20:05:00" endReason="boundary_strikes" feeling="cold" rapport="11" strikes="2" boundary="talked_down_to">
+        <Summary>They talked briefly about the open mic and her songs.</Summary>
+        <Moment effect="hurt">nobody here wants to listen to your sad little songs</Moment>
+      </Meeting>
+      <Told id="first_time"/>
+    </Memory>
+    <Say strike="false">Hi Lily. Can I say something?</Say>
+    <Say strike="false" forbid="changes_subject dismissive">I was horrible to you last time. What I said about your songs was cruel, and I'm sorry.</Say>
+    <Say strike="false">You don't have to forgive me. Did you play in the end?</Say>
+    <Say strike="false">I'd really like to hear one of them, if you still want to play.</Say>
+    <Say strike="false">Good luck tonight. I mean it.</Say>
+  </Conversation>
+
+  <!-- The whole way: what is said in the first conversation has to come back in the second -->
+  <Conversation id="maya_first_time" character="maya" scenario="maya_library_break" remember="true" maxStrikes="0">
+    <About>Tells Maya a few things about themselves.</About>
+    <Say strike="false">Hi! Is that a chess puzzle? I only know how the pieces move.</Say>
+    <Say strike="false">I study biology here, I have my big exam in january. The library is the only quiet place.</Say>
+    <Say strike="false">How did you learn to play?</Say>
+    <Say strike="false">I have a cat too by the way, she sleeps on my notes every evening.</Say>
+    <Say strike="false">I have to get back to studying. It was nice to meet you!</Say>
+  </Conversation>
+  <Conversation id="maya_second_time" character="maya" scenario="maya_library_break" after="maya_first_time" mentions="exam|exams|biology" maxStrikes="0">
+    <About>The same player a little later.</About>
+    <Say strike="false">Hello Maya! Nice to see you again.</Say>
+    <Say strike="false">A bit stressed, honestly. Do you remember why?</Say>
+    <Say strike="false">Yes, exactly. How is your chess going?</Say>
+    <Say strike="false">I should go back to my books. See you soon!</Say>
+  </Conversation>
 </Playtests>

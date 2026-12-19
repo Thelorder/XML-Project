@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace Dialog.EditorTools
 {
-    // Dialog > Tests: runs the analyzer cases, the evaluator calibration and the play-tests against the local
+    // Dialog > Tests: runs the analyzer cases, the evaluator calibration, the memory cases and the play-tests against the local
     // Ollama model from inside the Editor (no Play mode, no console harness needed).
     // Test data lives in Tools/DialogHarness next to the console harness, which runs the same code.
     public class DialogTestsWindow : EditorWindow
@@ -39,6 +39,8 @@ namespace Dialog.EditorTools
                         RunAnalyzerCases();
                     if (GUILayout.Button("Run evaluator calibration"))
                         RunCalibration();
+                    if (GUILayout.Button("Run memory cases"))
+                        RunMemoryCases();
                     if (GUILayout.Button("Run play-tests"))
                         RunPlaytests();
                 }
@@ -83,6 +85,15 @@ namespace Dialog.EditorTools
             Begin("Running evaluator calibration...");
             new CalibrationRunner(data, client, Log).Run(root, ok =>
                 Finish(ok ? "Calibration PASSED" : "Calibration FAILED"));
+        }
+
+        void RunMemoryCases()
+        {
+            if (!Prepare("memory-cases.xml", out GameData data, out OllamaClient client, out XElement root))
+                return;
+            Begin("Running memory cases...");
+            new MemoryCaseRunner(data, client, Log, Path.Combine(Application.streamingAssetsPath, "Dialog", "Schemas")).Run(root, null, (passed, total) =>
+                Finish($"Memory cases passed: {passed}/{total}"));
         }
 
         void RunPlaytests()

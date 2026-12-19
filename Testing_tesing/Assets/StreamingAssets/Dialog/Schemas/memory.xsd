@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Schema for what a character remembers about a player:
+  persistentDataPath/memory/{player}/{character}.xml. Written and read by MemoryStore.
+
+  Privacy: "player" is the anonymous id from the login, never a name. Names and contact
+  details the player mentions are not stored. The file stays on this computer, and the
+  player can erase it ("Make them forget me" on the progress screen).
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+
+  <xs:simpleType name="IdType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[a-z][a-z0-9_]*"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="PlayerId">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[A-Za-z0-9_-]{1,64}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="NonEmptyText">
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Percent">
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="0"/>
+      <xs:maxInclusive value="100"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Feeling">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="cold"/>
+      <xs:enumeration value="neutral"/>
+      <xs:enumeration value="warm"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="MeetingType">
+    <xs:sequence>
+      <!-- One sentence about what they talked about -->
+      <xs:element name="Summary" type="NonEmptyText" minOccurs="0"/>
+      <!-- Something the player said that stayed with the character, word for word -->
+      <xs:element name="Moment" minOccurs="0">
+        <xs:complexType>
+          <xs:simpleContent>
+            <xs:extension base="NonEmptyText">
+              <xs:attribute name="effect" use="required">
+                <xs:simpleType>
+                  <xs:restriction base="xs:string">
+                    <xs:enumeration value="kind"/>
+                    <xs:enumeration value="hurt"/>
+                  </xs:restriction>
+                </xs:simpleType>
+              </xs:attribute>
+            </xs:extension>
+          </xs:simpleContent>
+        </xs:complexType>
+      </xs:element>
+      <!-- Topics the character cares about (Trigger ids) that the player brought up -->
+      <xs:element name="Topic" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:attribute name="id" type="IdType" use="required"/>
+          <xs:attribute name="handled" use="required">
+            <xs:simpleType>
+              <xs:restriction base="xs:string">
+                <xs:enumeration value="well"/>
+                <xs:enumeration value="badly"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:attribute>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="number" type="xs:positiveInteger" use="required"/>
+    <!-- id of the session report this comes from -->
+    <xs:attribute name="session" type="xs:string" use="required"/>
+    <xs:attribute name="ended" type="xs:dateTime" use="required"/>
+    <xs:attribute name="endReason" type="xs:string" use="required"/>
+    <xs:attribute name="feeling" type="Feeling" use="required"/>
+    <xs:attribute name="rapport" type="Percent" use="required"/>
+    <xs:attribute name="strikes" type="xs:nonNegativeInteger" default="0"/>
+    <xs:attribute name="boundary" type="IdType"/>
+    <!-- true: the model has not read this conversation yet, so facts and summary are missing -->
+    <xs:attribute name="pending" type="xs:boolean" default="false"/>
+  </xs:complexType>
+
+  <xs:complexType name="ItemType">
+    <xs:sequence>
+      <xs:element name="Text" type="NonEmptyText"/>
+      <!-- The words it is based on; the game checked that they were really said -->
+      <xs:element name="Quote" type="NonEmptyText" minOccurs="0"/>
+    </xs:sequence>
+    <xs:attribute name="id" type="IdType" use="required"/>
+    <xs:attribute name="mentions" type="xs:positiveInteger" default="1"/>
+    <!-- Number of the latest meeting in which it came up -->
+    <xs:attribute name="lastMeeting" type="xs:positiveInteger" default="1"/>
+    <!-- Comma separated words that bring it back to mind -->
+    <xs:attribute name="keywords" type="xs:string"/>
+    <xs:attribute name="settled" type="xs:boolean" default="false"/>
+  </xs:complexType>
+
+  <xs:complexType name="FactType">
+    <xs:complexContent>
+      <xs:extension base="ItemType">
+        <!-- Kind id from <Memory> in analysis.xml: decides how important the fact is -->
+        <xs:attribute name="kind" type="IdType" use="required"/>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:complexType name="PromiseType">
+    <xs:complexContent>
+      <xs:extension base="ItemType">
+        <xs:attribute name="by" use="required">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="player"/>
+              <xs:enumeration value="npc"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:attribute>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:element name="Memory">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Meeting" type="MeetingType" minOccurs="0" maxOccurs="unbounded"/>
+        <!-- The character's own details and feelings the player has heard about (Detail and Cue ids) -->
+        <xs:element name="Told" minOccurs="0" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:attribute name="id" type="IdType" use="required"/>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="Fact" type="FactType" minOccurs="0" maxOccurs="unbounded"/>
+        <xs:element name="Promise" type="PromiseType" minOccurs="0" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <xs:attribute name="player" type="PlayerId" use="required"/>
+      <xs:attribute name="character" type="IdType" use="required"/>
+      <!-- All conversations so far, also those no longer listed -->
+      <xs:attribute name="meetings" type="xs:nonNegativeInteger" use="required"/>
+      <!-- Newest session already in this memory -->
+      <xs:attribute name="lastSession" type="xs:string" use="required"/>
+    </xs:complexType>
+    <xs:unique name="UniqueMeeting">
+      <xs:selector xpath="Meeting"/>
+      <xs:field xpath="@number"/>
+    </xs:unique>
+    <xs:unique name="UniqueTold">
+      <xs:selector xpath="Told"/>
+      <xs:field xpath="@id"/>
+    </xs:unique>
+    <xs:unique name="UniqueItem">
+      <xs:selector xpath="Fact|Promise"/>
+      <xs:field xpath="@id"/>
+    </xs:unique>
+  </xs:element>
+
+</xs:schema>

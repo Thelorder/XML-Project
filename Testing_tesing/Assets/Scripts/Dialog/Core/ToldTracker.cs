@@ -17,6 +17,7 @@ namespace Dialog
         const int MaxCueRequests = 2;
 
         readonly CharacterDefinition character;
+        readonly HashSet<string> before;
         readonly HashSet<Disclosure> told = new HashSet<Disclosure>();
         readonly HashSet<CuriosityAsk> asked = new HashSet<CuriosityAsk>();
         readonly HashSet<EmotionalCue> hinted = new HashSet<EmotionalCue>();
@@ -26,15 +27,24 @@ namespace Dialog
         // Whether the latest reply told something for the first time.
         public bool LastReplyToldSomething { get; private set; }
 
-        public ToldTracker(CharacterDefinition character)
+        // toldBefore: ids of details from earlier conversations (NpcMemory); they count as told.
+        public ToldTracker(CharacterDefinition character, IEnumerable<string> toldBefore = null)
         {
             this.character = character;
+            before = new HashSet<string>(toldBefore ?? Enumerable.Empty<string>());
         }
 
-        public bool IsTold(Disclosure d) => told.Contains(d);
+        public bool IsTold(Disclosure d) => told.Contains(d) || before.Contains(d.Id);
         public bool IsAsked(CuriosityAsk a) => asked.Contains(a);
         public bool IsHinted(EmotionalCue c) => hinted.Contains(c);
         public bool IsUsed(Trigger t) => usedTriggers.Contains(t.Id);
+
+        // Ids of the details told and the feelings shown in this conversation, for the memory.
+        public List<string> ToldIds()
+        {
+            return character.Disclosures.Where(told.Contains).Select(d => d.Id)
+                .Concat(character.EmotionalCues.Where(hinted.Contains).Select(c => c.Id)).ToList();
+        }
 
         // Short names of everything told so far, in the order of the XML.
         public List<string> ToldLabels()

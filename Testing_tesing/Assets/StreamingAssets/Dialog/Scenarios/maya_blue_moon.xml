@@ -8,4 +8,6 @@
   <PlayerBrief>You stop by the Blue Moon after work. In the quiet corner booth, a woman sits alone with a cup of tea and a chess board, looking a bit out of place.</PlayerBrief>
   <Greeting>Oh, hi. Sorry, the booth is sort of reserved, my chess club is meeting here tonight. Can I help you?</Greeting>
   <ReturnGreeting>Oh, hello again. Of all the places to run into you. My chess club is meeting here tonight, the usual room is being renovated.</ReturnGreeting>
+  <ReturnGreeting feeling="cold">Oh. Hello. The booth is taken tonight, my chess club is meeting here.</ReturnGreeting>
+  <ReturnGreeting feeling="warm">Oh, hello! What a nice surprise. My chess club is meeting here tonight, the usual room is being renovated.</ReturnGreeting>
 </Scenario>

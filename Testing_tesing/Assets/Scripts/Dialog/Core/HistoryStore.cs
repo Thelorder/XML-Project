@@ -45,7 +45,8 @@ namespace Dialog
 
         // The player's most recent sessions, newest first (optionally only with one character).
         // Files that fail validation are skipped, never half-read.
-        public List<SessionReport> LoadRecent(string playerId, int count, string characterId = null)
+        // after: only sessions newer than the one with this id; older files are not even opened.
+        public List<SessionReport> LoadRecent(string playerId, int count, string characterId = null, string after = null)
         {
             var reports = new List<SessionReport>();
             string dir = Path.Combine(root, SafeId(playerId));
@@ -53,9 +54,9 @@ namespace Dialog
                 return reports;
 
             // File names start with the timestamp, so name order is time order.
-            foreach (string file in Directory.GetFiles(dir, "session-*.xml").OrderByDescending(f => f))
+            foreach (string file in Directory.GetFiles(dir, characterId == null ? "session-*.xml" : $"session-*-{characterId}.xml").OrderByDescending(f => f))
             {
-                if (reports.Count >= count)
+                if (reports.Count >= count || (after != null && string.CompareOrdinal(Path.GetFileName(file), "session-" + after + ".xml") <= 0))
                     break;
                 SessionReport report = Load(file, out string error);
                 if (report == null)
@@ -67,6 +68,13 @@ namespace Dialog
                     reports.Add(report);
             }
             return reports;
+        }
+
+        // One session by its id, or null.
+        public SessionReport Find(string playerId, string sessionId)
+        {
+            string path = Path.Combine(root, SafeId(playerId), "session-" + sessionId + ".xml");
+            return File.Exists(path) ? Load(path, out _) : null;
         }
 
         public SessionReport Load(string path, out string error)
@@ -117,6 +125,7 @@ namespace Dialog
 
             session.Add(new XElement("Rapport",
                 new XAttribute("start", Num(r.StartRapport)),
+                r.StartChange != 0 ? new XAttribute("startChange", r.StartChange) : null,
                 new XAttribute("final", Num(r.FinalRapport)),
                 new XAttribute("strikes", r.Strikes),
                 new XAttribute("maxStrikes", r.MaxStrikes),
@@ -231,6 +240,7 @@ namespace Dialog
                 MinTurns = (int)s.Attribute("minTurns"),
                 MaxTurns = (int)s.Attribute("maxTurns"),
                 StartRapport = ParseFloat(rapport, "start"),
+                StartChange = (int?)rapport.Attribute("startChange") ?? 0,
                 FinalRapport = ParseFloat(rapport, "final"),
                 Strikes = (int)rapport.Attribute("strikes"),
                 MaxStrikes = (int)rapport.Attribute("maxStrikes"),

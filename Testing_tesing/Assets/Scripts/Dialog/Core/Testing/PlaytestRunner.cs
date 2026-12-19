@@ -14,6 +14,10 @@ namespace Dialog.Testing
     //     <About>...</About>
     //     <Say expect="follow_up|reflects" forbid="hostile" strike="false">...</Say>
     //
+    // Returning players: <Memory> (memory.xsd) is what the character remembers, or after="id" continues
+    // from an earlier conversation of the same run that has remember="true". mentions="saxophone|jazz"
+    // = words the character has to bring up.
+    //
     // The character's answers differ every time, so the checks are ranges and clear-cut labels.
     public class PlaytestRunner
     {
@@ -23,6 +27,8 @@ namespace Dialog.Testing
         readonly ILlmClient client;
         readonly Action<string> log;
         readonly List<string> summary = new List<string>();
+        // conversation id -> what the character remembers after it
+        readonly Dictionary<string, NpcMemory> memories = new Dictionary<string, NpcMemory>();
         int failed;
 
         public PlaytestRunner(GameData data, ILlmClient client, Action<string> log)
@@ -95,7 +101,10 @@ namespace Dialog.Testing
                     return;
                 }
                 ScenarioDefinition scenario = owner.data.FindScenario((string)script.Attribute("scenario"), character.Id);
-                session = new ConversationSession(character, scenario, owner.data, owner.client);
+                MemoryRecall memory = MemoryRecall.Create(KnownBefore(), character, owner.data.Analysis.Memory, DateTime.Now);
+                if (memory != null)
+                    log($"(returning player: parted {memory.Feeling}, start {memory.StartChange:+0;-0;0})\n" + memory.PromptText);
+                session = new ConversationSession(character, scenario, owner.data, owner.client, memory);
                 session.NpcReplyCompleted += OnReply;
                 session.TurnAnalyzed += OnAnalyzed;
                 session.ReplyFailed += error =>
@@ -111,6 +120,17 @@ namespace Dialog.Testing
                 log("");
                 OnReply(session.Transcript[0].content);
                 SayNext();
+            }
+
+            NpcMemory KnownBefore()
+            {
+                string after = (string)script.Attribute("after");
+                if (after == null)
+                    return script.Element("Memory") != null ? MemoryStore.FromXml(script.Element("Memory")) : null;
+                if (owner.memories.TryGetValue(after, out NpcMemory known))
+                    return known;
+                problems.Add($"'{after}' has to be played first, with remember=\"true\"");
+                return null;
             }
 
             void SayNext()
@@ -209,6 +229,37 @@ namespace Dialog.Testing
                     owner.summary.Add($"{id,-24} not played");
                 }
 
+                string mentions = (string)script.Attribute("mentions");
+                if (mentions != null && session != null && !session.Transcript.Any(m => m.role == "assistant" && ToldTracker.Mentions(m.content, mentions.Split('|'), null)))
+                    problems.Add($"never mentioned {mentions}");
+                if (r != null && ((bool?)script.Attribute("remember") ?? false))
+                    Remember(r, PrintChecks);
+                else
+                    PrintChecks();
+            }
+
+            // As the game does it after a conversation.
+            void Remember(SessionReport r, Action next)
+            {
+                CharacterDefinition c = session.Character;
+                MemoryRules rules = owner.data.Analysis.Memory;
+                NpcMemory memory = session.Memory?.Memory ?? new NpcMemory { PlayerId = r.PlayerId, CharacterId = c.Id };
+                MemoryWriter.Record(memory, r, c, rules);
+                new MemoryWriter(owner.client, owner.data.Settings.Evaluator, c, rules).ReadDetails(memory, r, apply =>
+                {
+                    if (apply == null)
+                        problems.Add("the memory could not be written");
+                    else
+                        apply(memory);
+                    owner.memories[id] = memory;
+                    log($"  {c.Name.ToUpperInvariant()} REMEMBERS:");
+                    MemoryCaseRunner.Print(memory, log);
+                    next();
+                });
+            }
+
+            void PrintChecks()
+            {
                 log(problems.Count == 0 ? "  CHECKS: all fine" : "  CHECKS:");
                 foreach (string p in problems)
                 {

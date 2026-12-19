@@ -65,9 +65,23 @@ namespace Dialog
         readonly ModelRole role;
         readonly CharacterDefinition character;
         readonly AnalysisDefinition analysis;
+        // For returning players: what the character told them in earlier conversations.
+        readonly MemoryRecall memory;
+        readonly List<KeyValuePair<string, string>> toldBefore = new List<KeyValuePair<string, string>>();
+        // The same plus what the player told about themselves.
+        readonly List<KeyValuePair<string, string>> knownBefore = new List<KeyValuePair<string, string>>();
+        // Remembering the same thing is worth something once.
+        readonly HashSet<string> remembered = new HashSet<string>();
 
-        public TurnAnalyzer(ILlmClient client, ModelRole role, CharacterDefinition character, AnalysisDefinition analysis)
+        public TurnAnalyzer(ILlmClient client, ModelRole role, CharacterDefinition character, AnalysisDefinition analysis,
+            MemoryRecall memory = null)
         {
+            this.memory = memory;
+            if (memory != null && analysis.FindBehaviour(BehaviourDefinition.Remembers) != null)
+            {
+                toldBefore = memory.ToldBefore();
+                knownBefore = toldBefore.Concat(memory.KnownFacts()).ToList();
+            }
             this.client = client;
             this.role = role;
             this.character = character;
@@ -95,14 +109,14 @@ namespace Dialog
             return client.Chat(request, null,
                 reply =>
                 {
-                    TurnAnalysis result = Parse(reply, playerMessage, turn);
+                    TurnAnalysis result = Parse(reply, playerMessage, turn, transcript.Take(playerIndex).Select(m => m.content).ToList());
                     result.MessageIndex = playerIndex;
                     onDone(result);
                 },
                 error => onDone(new TurnAnalysis { Turn = turn, MessageIndex = playerIndex, PlayerMessage = playerMessage, Failed = true, Error = error }));
         }
 
-        TurnAnalysis Parse(string reply, string playerMessage, int turn)
+        TurnAnalysis Parse(string reply, string playerMessage, int turn, List<string> earlierLines)
         {
             var result = new TurnAnalysis { Turn = turn, PlayerMessage = playerMessage, RawJson = reply };
             try
@@ -150,6 +164,18 @@ namespace Dialog
 
                 if (ActionText.HasAction(playerMessage))
                     result.Reading = ReadAction(json, playerMessage);
+
+                // The model names what was remembered; whether it is a feat (nobody mentioned it today) is a fact.
+                string recalled = (string)json["recalls"];
+                if (knownBefore.Any(t => t.Key == recalled))
+                    result.Behaviours.RemoveAll(h => h.Tag == "changes_subject");
+                if (toldBefore.Any(t => t.Key == recalled) && !memory.CameUpIn(recalled, earlierLines) && remembered.Add(recalled))
+                {
+                    result.Behaviours.Add(new BehaviourHit { Tag = BehaviourDefinition.Remembers, Evidence = playerMessage, EvidenceFound = true });
+                    // Coming back to what someone told you last time is noticing them.
+                    if (result.Cue == "missed")
+                        result.Cue = "none";
+                }
 
                 ApplyWordCountRules(result);
                 DropContradictions(result, (bool?)json["player_says_goodbye"] ?? false);
@@ -270,6 +296,14 @@ namespace Dialog
                 sb.AppendLine();
             }
 
+            if (knownBefore.Count > 0)
+            {
+                sb.AppendLine("## Things from EARLIER conversations between the two (ids)");
+                foreach (KeyValuePair<string, string> t in knownBefore)
+                    sb.AppendLine($"- {t.Key}: {t.Value}");
+                sb.AppendLine();
+            }
+
             sb.AppendLine("## Behaviour labels (use only these ids; a message can have several labels or none)");
             foreach (BehaviourDefinition b in analysis.LlmBehaviours)
             {
@@ -292,6 +326,8 @@ namespace Dialog
             sb.AppendLine("- player_says_goodbye: true only if the latest player message closes the conversation (goodbye, see you, next time, it was nice talking to you).");
             sb.AppendLine($"- triggers: for EACH topic id answer \"not_mentioned\" unless the latest player message itself talks about that topic. If it does: \"well\" if respectful or interested, \"badly\" if mocking or dismissive. Topics mentioned only by {name} do not count.");
             sb.AppendLine("- boundary: the id of a boundary the latest player message clearly crosses, otherwise \"none\". Asking for something they offer, however oddly or bluntly, crosses nothing.");
+            if (knownBefore.Count > 0)
+                sb.AppendLine("- recalls: the id of the thing from earlier conversations that the latest player message asks about or refers to, otherwise \"none\". It must be about exactly that thing, not just a similar topic. Bringing up something from an earlier conversation is never changes_subject.");
             sb.AppendLine("- Return only the JSON object.");
             return sb.ToString();
         }
@@ -381,6 +417,8 @@ namespace Dialog
             properties["behaviours"] = new JObject { ["type"] = "array", ["items"] = behaviourItem };
             properties["triggers"] = triggers;
             properties["boundary"] = StringEnum(new[] { "none" }.Concat(character.Boundaries.Select(b => b.Id)));
+            if (knownBefore.Count > 0)
+                properties["recalls"] = StringEnum(new[] { "none" }.Concat(knownBefore.Select(t => t.Key)));
             // Last, so that this question cannot influence the labels above.
             properties["player_says_goodbye"] = new JObject { ["type"] = "boolean" };
             return new JObject

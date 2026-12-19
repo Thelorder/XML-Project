@@ -24,6 +24,8 @@ namespace Dialog
         public bool Complete => PlayerTurns >= MinTurns;
 
         public float StartRapport;
+        // Part of StartRapport that comes from the last conversation with this character (memory).
+        public int StartChange;
         public float FinalRapport;
         public int Strikes;
         public int MaxStrikes;

@@ -10,7 +10,7 @@ namespace Dialog.EditorTools
 {
     // Runs the dialog tests without opening the Editor window (the project must not be open):
     //   Unity -batchmode -nographics -projectPath . -executeMethod Dialog.EditorTools.DialogBatch.Run
-    //         -mode playtest|analyze|calibrate -out Logs/playtests.txt [-only maya_fixer,lily_flirt]
+    //         -mode playtest|analyze|calibrate|memory -out Logs/playtests.txt [-only maya_fixer,lily_flirt]
     // Do not add -quit: the run goes on after this method returns and closes Unity itself.
     // Exit code: 0 = everything passed, 2 = some checks failed, 1 = could not run.
     public static class DialogBatch
@@ -40,8 +40,13 @@ namespace Dialog.EditorTools
                     EditorApplication.Exit(ok ? 0 : 2);
                 }
 
+                string[] only = Arg("-only", "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
                 switch (mode)
                 {
+                    case "memory":
+                        new MemoryCaseRunner(data, client, log, Path.Combine(Arg("-data", "Assets/StreamingAssets/Dialog"), "Schemas")).Run(XDocument.Load(tools + "/memory-cases.xml").Root, only,
+                            (passed, total) => Finish(passed == total, $"RESULT {passed}/{total}"));
+                        break;
                     case "analyze":
                         new AnalyzerCaseRunner(data, client, log).Run(XDocument.Load(tools + "/analyzer-cases.xml").Root,
                             (passed, total) => Finish(passed == total, $"RESULT {passed}/{total}"));
@@ -51,7 +56,6 @@ namespace Dialog.EditorTools
                             ok => Finish(ok, ok ? "RESULT PASSED" : "RESULT FAILED"));
                         break;
                     default:
-                        string[] only = Arg("-only", "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
                         new PlaytestRunner(data, client, log).Run(XDocument.Load(tools + "/playtests.xml").Root, only,
                             (passed, total) => Finish(passed == total, $"RESULT {passed}/{total} without problems"));
                         break;
@@ -68,7 +72,8 @@ namespace Dialog.EditorTools
         {
             string[] args = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(args, name);
-            return i >= 0 && i + 1 < args.Length ? args[i + 1] : fallback;
+            // An empty value disappears on the way here, so the next option is not a value.
+            return i >= 0 && i + 1 < args.Length && !args[i + 1].StartsWith("-") ? args[i + 1] : fallback;
         }
     }
 }

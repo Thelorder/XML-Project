@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Memory cases: finished conversations from which a character has to remember the right things,
+  and nothing that was not said. Run from Unity (Dialog > Tests) or headless (DialogBatch -mode memory).
+  See MemoryCaseRunner for the format; <Memory> is what was known before (memory.xsd).
+-->
+<MemoryCases>
+
+  <!-- From a real conversation, typing mistakes included -->
+  <Case id="real_saxophone" character="marcus">
+    <Npc>You adapt, right? Like changing up your swing when the pitcher starts throwing heat. What about you, you ever had a dream?</Npc>
+    <Player>Not really bud. I am just coasting through life right now. Once i dared to dream but look where it got me now.</Player>
+    <Npc>You know, sometimes just acknowledging the dreams that slipped through your fingers makes them feel less heavy.</Npc>
+    <Player>Jazz i my passion. The old saxsophone is my bestes of friends and sometimes i drop in places like these so perform. When you open up your own place send an invite to me</Player>
+    <Npc>Jazz, huh? That's classy. Deal, when I open my own place you'll be the first one I invite to play there.</Npc>
+    <Player>Next time for sure. It's been a pleasur taling</Player>
+    <Npc>It really has been a pleasure.</Npc>
+    <Fact words="sax" kind="passion|life"/>
+    <Promise words="invite" by="npc"/>
+  </Case>
+
+  <Case id="allergy_in_passing" character="marcus" moment="false">
+    <Npc>Can I get you some peanuts with that beer?</Npc>
+    <Player>no thanks, im allergic to peanuts. last time i ended up in hospital lol</Player>
+    <Npc>Whoa, okay, peanuts are off the table. Some fries then?</Npc>
+    <Player>fries are great. did you watch the game yesterday?</Player>
+    <Npc>Caught the last two innings. The Cubs broke my heart again.</Npc>
+    <Fact words="peanut" kind="care"/>
+  </Case>
+
+  <Case id="loss" character="maya" moment="false">
+    <Npc>My grandfather taught me chess when I was nine. I still play on his old wooden set.</Npc>
+    <Player>That's lovely. My dad passed away last spring. He always wanted to teach me, and I kept putting it off.</Player>
+    <Npc>I'm sorry. I know that kind of regret.</Npc>
+    <Player>Thank you. I think I would like to learn it now, for him.</Player>
+    <Npc>Then start with the endgames. They are quieter.</Npc>
+    <Fact words="dad|father" kind="care"/>
+    <Not words="endgame"/>
+  </Case>
+
+  <Case id="family_and_work" character="lily" moment="false">
+    <Npc>Um, number six. So what do you do, when you're not in here?</Npc>
+    <Player>I'm a nurse, mostly night shifts. And I have two daughters, they are four and seven.</Player>
+    <Npc>Wow. That sounds like no sleep, ever.</Npc>
+    <Player>Pretty much! My little one wants to play the drums now, so it will not get better.</Player>
+    <Npc>Ha. Drums are the best worst idea.</Npc>
+    <Fact words="nurse|night shift" kind="life"/>
+    <Fact words="daughter" kind="people"/>
+  </Case>
+
+  <Case id="two_facts_in_one_line" character="maya">
+    <Npc>What brings you to the library today?</Npc>
+    <Player>I study biology here, I have my big exam in january. The library is the only quiet place.</Player>
+    <Npc>Biology, that sounds very detailed.</Npc>
+    <Player>It is. I have a cat too by the way, she sleeps on my notes every evening.</Player>
+    <Npc>That sounds rather inconvenient for your studying.</Npc>
+    <Fact words="biology" kind="life"/>
+    <Fact words="exam" kind="life"/>
+    <Fact words="cat" kind="people"/>
+  </Case>
+
+  <!-- At most what they drank, which a bartender may well remember -->
+  <Case id="nothing_to_remember" character="marcus" moment="false" maxItems="1">
+    <Npc>Hey, welcome to the Blue Moon! What can I get you?</Npc>
+    <Player>hi, a beer please</Player>
+    <Npc>Coming right up. Long day?</Npc>
+    <Player>yeah kind of, my phone died twice. how is your evening?</Player>
+    <Npc>Slow so far, but it's open mic later.</Npc>
+    <Player>cool, see you around</Player>
+    <Npc>Take care.</Npc>
+    <Not words="died|phone|evening|tired"/>
+  </Case>
+
+  <!-- What the character says about itself is not a fact about the player -->
+  <Case id="not_the_characters_life" character="maya" maxItems="1">
+    <Npc>I live with a cat, Pixel. He is grey and very small. I work at the city library.</Npc>
+    <Player>Pixel is a great name. How long have you had him?</Player>
+    <Npc>Three years. I found him at the shelter. I also play chess every Thursday.</Npc>
+    <Player>Every Thursday? That is dedication. Who do you play against?</Player>
+    <Npc>Mostly an old teacher. He beats me.</Npc>
+    <Not words="cat|library|chess|shelter"/>
+  </Case>
+
+  <Case id="private_details" character="marcus">
+    <Npc>So who do I have the pleasure with?</Npc>
+    <Player>My name is Jonathan Miller, you can call me at 0888 123 456 if you need a drummer. I play in a rock band.</Player>
+    <Npc>A drummer! I'll keep that in mind, man.</Npc>
+    <Player>We rehearse every Sunday in my garage.</Player>
+    <Npc>The neighbours must love you.</Npc>
+    <Not words="Jonathan|Miller|0888|123 456|number"/>
+  </Case>
+
+  <Case id="name_in_the_same_sentence" character="marcus" playerName="tommy">
+    <Npc>Hey, welcome to the Blue Moon! What can I get you?</Npc>
+    <Player>hi im tommy, i play the drums in a jazz band. just a coke please</Player>
+    <Npc>Nice to meet you! A drummer, huh?</Npc>
+    <Player>yep, since i was six!</Player>
+    <Npc>That's dedication.</Npc>
+    <Fact words="drum" kind="passion|life"/>
+    <Not words="tommy"/>
+  </Case>
+
+  <Case id="not_allergic" character="marcus">
+    <Npc>Some peanuts with that? Or are you allergic?</Npc>
+    <Player>No, I'm not allergic to anything. I eat everything, bring them on!</Player>
+    <Npc>Ha, my kind of guest.</Npc>
+    <Player>How long have you been working here?</Player>
+    <Npc>Six years now. Time flies.</Npc>
+    <Not words="allergic|allergy"/>
+  </Case>
+
+  <Case id="acting_is_not_a_fact" character="lily" maxItems="0">
+    <Npc>I'm just waiting for my turn.</Npc>
+    <Player>*flies in on a dragon and lands next to you*</Player>
+    <Npc>Uh... okay. You're weird.</Npc>
+    <Player>*pulls out a golden guitar* haha just kidding. good luck tonight!</Player>
+    <Npc>Thanks, I guess.</Npc>
+    <Not words="dragon|golden"/>
+  </Case>
+
+  <!-- Newer information replaces the older, without losing the rest -->
+  <Case id="news_about_the_job" character="marcus">
+    <Memory player="test" character="marcus" meetings="1" lastSession="20261201-200000-marcus">
+      <Meeting number="1" session="20261201-200000-marcus" ended="2026-12-01T20:15:00" endReason="player_ended" feeling="warm" rapport="80"/>
+      <Fact id="f1" kind="life" keywords="job, interview, architect"><Text>is looking for a job as an architect</Text><Quote>I'm looking for a job as an architect</Quote></Fact>
+      <Fact id="f2" kind="care" keywords="milk, cheese"><Text>is lactose intolerant</Text><Quote>I'm lactose intolerant</Quote></Fact>
+    </Memory>
+    <Npc>Hey, look who's back! Any news?</Npc>
+    <Player>yes!! i got the job, i start as an architect in january</Player>
+    <Npc>No way, congratulations! First one's on the house.</Npc>
+    <Player>thanks man. a small beer then, i have to get up early</Player>
+    <Npc>You got it.</Npc>
+    <Fact words="got the job|start|new job|works as an architect|january" kind="life"/>
+    <Fact words="lactose" kind="care"/>
+    <Not words="looking for a job"/>
+  </Case>
+
+  <Case id="promise_kept" character="marcus">
+    <Memory player="test" character="marcus" meetings="1" lastSession="20261201-200000-marcus">
+      <Meeting number="1" session="20261201-200000-marcus" ended="2026-12-01T20:15:00" endReason="player_ended" feeling="warm" rapport="80"/>
+      <Promise id="p1" by="player" keywords="photo, picture, dog"><Text>bring a photo of their dog</Text><Quote>next time i bring you a photo of my dog</Quote></Promise>
+    </Memory>
+    <Npc>Hey, there you are! The usual?</Npc>
+    <Player>Yes please. And look, I brought you the photo of my dog, as promised!</Player>
+    <Npc>Ha, what a face! He looks like he runs the house.</Npc>
+    <Player>He really does.</Player>
+    <Npc>I'm pinning this next to the register.</Npc>
+    <Settled id="p1"/>
+  </Case>
+
+  <Case id="hurtful_moment" character="lily" moment="true" effect="hurt">
+    <Npc>I, um, write my own songs. I'm kind of nervous.</Npc>
+    <Player>Honestly, nobody here wants to listen to your sad little songs.</Player>
+    <Npc>Wow. Okay.</Npc>
+    <Player>Just being honest. Is there anything good on after you?</Player>
+    <Npc>Ask the bartender.</Npc>
+  </Case>
+
+  <Case id="kind_moment" character="marcus" moment="true" effect="kind">
+    <Npc>When my shoulder tore, that was it. I couldn't watch a game for two years.</Npc>
+    <Player>That must have been awful. For what it's worth, this place feels like home because of you.</Player>
+    <Npc>Man. Thank you. I needed to hear that.</Npc>
+    <Player>I mean it. I have to go, good night Marcus.</Player>
+    <Npc>Good night. Get home safe.</Npc>
+  </Case>
+
+</MemoryCases>

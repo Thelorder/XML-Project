@@ -11,6 +11,7 @@ namespace Dialog
         public AnalysisScoring Scoring;
         public MoodNotes Moods;
         public ReportRules Report = new ReportRules();
+        public MemoryRules Memory = new MemoryRules();
         // How spoken words and *actions* combine, in order (see ActionRules).
         public List<ActionRule> ActionRules = new List<ActionRule>();
 
@@ -25,6 +26,9 @@ namespace Dialog
 
     public class BehaviourDefinition
     {
+        // Added by the game when the player brings up something from an earlier conversation.
+        public const string Remembers = "remembers";
+
         public string Id;
         public string Polarity; // positive | negative | neutral
         public int Rapport;
@@ -35,7 +39,7 @@ namespace Dialog
         public bool RequiresQuestion;
         // Dropped when one of these was found in the same message (also "trigger_well", "goodbye").
         public List<string> Unless = new List<string>();
-        // Only added by <ActionRules>, never offered to the LLM.
+        // Only added by the game (<ActionRules>, memory), never offered to the LLM.
         public bool RuleOnly;
         // Always counts as a strike, whatever the character's boundaries.
         public bool Strike;
