@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Dialog
 {
@@ -50,6 +51,8 @@ namespace Dialog
         // Hidden notes are never stored here; they are added to each actor request only.
         readonly List<ChatMessage> transcript = new List<ChatMessage>();
         readonly List<TurnAnalysis> turns = new List<TurnAnalysis>();
+        // Stories already told, questions already asked: left out of the next prompt.
+        readonly ToldTracker told;
         ILlmCall actorCall;
         ILlmCall analyzerCall;
 
@@ -70,6 +73,8 @@ namespace Dialog
 
             string greeting = memory != null ? scenario?.ReturnGreeting : null;
             transcript.Add(new ChatMessage("assistant", greeting ?? scenario?.Greeting ?? character.Greeting));
+            told = new ToldTracker(character);
+            told.ReadReply(transcript[0].content);
         }
 
         // Returns false if the message can't be sent right now (busy, analysing or over).
@@ -83,11 +88,16 @@ namespace Dialog
             transcript.Add(new ChatMessage("user", text.Trim()));
             int playerIndex = transcript.Count - 1;
 
-            string note = Rapport.MoodNote();
+            string note = Rapport.MoodNote() + StoryNote(lastTurn);
             // Small models turn into interviewers that end every reply with a question.
             // Pacing is decided here instead: never two question-endings in a row.
             if (LastNpcReplyAskedQuestion())
-                note += " Do not ask a question in this reply: answer, and if you like add a thought or memory of your own.";
+                note += " Do not ask a question in this reply: answer, and if you like add a new thought of your own.";
+            note += ActionNote(text);
+            // Same for *actions*: without pacing every single reply gets one. When the player
+            // acts, the character may always answer with a gesture.
+            if (LastNpcReplyHadAction() && !ActionText.HasAction(text))
+                note += " Speech only this time: no * characters in this reply.";
             if (lastTurn)
                 note += " This is the last exchange: reply, then bring the conversation to a natural close.";
 
@@ -135,7 +145,10 @@ namespace Dialog
                 if (result.Failed)
                     DialogLog.Warning($"[Analyzer] turn {turnNumber}: {result.Error}");
                 else
+                {
                     Rapport.Apply(result);
+                    told.NoteTriggers(result.Triggers);
+                }
                 turns.Add(result);
                 TurnAnalyzed?.Invoke(result);
 
@@ -168,6 +181,7 @@ namespace Dialog
                     IsActorBusy = false;
                     reply = CleanReply(reply);
                     transcript.Add(new ChatMessage("assistant", reply));
+                    told.ReadReply(reply);
                     NpcReplyCompleted?.Invoke(reply);
                     onDone();
                 },
@@ -185,7 +199,7 @@ namespace Dialog
         List<ChatMessage> BuildActorMessages(string note, ChatMessage extraUser)
         {
             // Rebuilt every request: the details the character may share depend on current rapport.
-            string system = PromptBuilder.BuildActorPrompt(Character, Scenario, Rapport.Band, Memory);
+            string system = PromptBuilder.BuildActorPrompt(Character, Scenario, Rapport.Band, Memory, told);
             var messages = new List<ChatMessage> { new ChatMessage("system", system) };
             messages.AddRange(transcript);
             if (extraUser != null)
@@ -204,6 +218,54 @@ namespace Dialog
             {
                 if (transcript[i].role == "assistant")
                     return i > 0 && transcript[i].content.Contains("?"); // the greeting doesn't count
+            }
+            return false;
+        }
+
+        // Rules in the long system prompt fade; what matters for this very message is repeated here.
+        string ActionNote(string playerMessage)
+        {
+            string note = "";
+            List<string> actions = ActionText.Actions(playerMessage);
+            if (actions.Any(a => ActionText.IsAbout(a, Character.Name)))
+                note += " They wrote down something YOU supposedly did or felt. It did not happen and you have not moved; tell them so in your own way.";
+            else if (actions.Count > 0)
+                note += " React to what they just did as well as to what they said. Unwelcome touching or an insult must not be brushed over, however gentle the gesture. Words matter most: at most ONE gesture of your own, under 8 words, or none.";
+            if (ActionText.HasCensoredWord(playerMessage))
+                note += " The word with a star inside is a swear word; you understand it perfectly well.";
+            return note;
+        }
+
+        // Keeps the character from running in circles: one new story at a time while there are any
+        // left, then attention for the player instead of the old ones again.
+        string StoryNote(bool lastTurn)
+        {
+            string note = "";
+            if (Rapport.Band == RapportModel.Warm && !lastTurn)
+            {
+                bool somethingNew = !told.LastReplyToldSomething
+                    && PromptBuilder.Untold(Character, Rapport.Band, told).Any(d => d.Level != PromptBuilder.Surface);
+                string extra = somethingNew ? analysis.Moods.ShareDetail : analysis.Moods.StayWithThem;
+                if (!string.IsNullOrEmpty(extra))
+                    note += " " + extra;
+            }
+
+            EmotionalCue cue = Rapport.Band == RapportModel.Cold || lastTurn ? null : told.OverdueCue(PlayerTurns);
+            if (cue != null)
+                note += " First answer them, then let this show in one short remark, concrete enough that a good listener could ask about it: " + cue.Description;
+
+            List<string> labels = told.ToldLabels();
+            if (labels.Count > 0)
+                note += " You have already told them about: " + string.Join("; ", labels) + ". Do not bring any of it up again unless they ask about it.";
+            return note;
+        }
+
+        bool LastNpcReplyHadAction()
+        {
+            for (int i = transcript.Count - 1; i >= 0; i--)
+            {
+                if (transcript[i].role == "assistant")
+                    return ActionText.HasAction(transcript[i].content);
             }
             return false;
         }
@@ -227,7 +289,7 @@ namespace Dialog
                 reply = reply.Substring(prefix.Length).TrimStart();
             if (reply.Length > 1 && reply[0] == '"' && reply[reply.Length - 1] == '"')
                 reply = reply.Substring(1, reply.Length - 2);
-            return reply;
+            return ActionText.KeepFirstAction(reply);
         }
     }
 }

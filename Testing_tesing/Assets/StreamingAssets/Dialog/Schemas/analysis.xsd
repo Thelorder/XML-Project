@@ -53,7 +53,93 @@
     <xs:attribute name="requiresQuestion" type="xs:boolean" default="false"/>
     <!-- true: this behaviour always counts as a strike, whatever the character's own boundaries -->
     <xs:attribute name="strike" type="xs:boolean" default="false"/>
+    <!-- true: only <ActionRules> can add this behaviour; the LLM is never offered it -->
+    <xs:attribute name="ruleOnly" type="xs:boolean" default="false"/>
+    <!-- Dropped when the same message also got one of these behaviours, or "trigger_well"
+         (a topic the character cares about, handled well) or "goodbye" (the player ended the
+         conversation): the two contradict each other -->
+    <xs:attribute name="unless" type="xs:NMTOKENS"/>
   </xs:complexType>
+
+  <!-- What the Analyzer LLM can answer about the words and the *action* of a message -->
+  <xs:simpleType name="WordsTone">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="none"/>
+      <xs:enumeration value="kind"/>
+      <xs:enumeration value="neutral"/>
+      <xs:enumeration value="hostile"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="ActionTone">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="warm"/>
+      <xs:enumeration value="neutral"/>
+      <xs:enumeration value="mocking"/>
+      <xs:enumeration value="hostile"/>
+      <xs:enumeration value="violent"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Touch">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="none"/>
+      <xs:enumeration value="polite"/>
+      <xs:enumeration value="intimate"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Mood">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="cold"/>
+      <xs:enumeration value="neutral"/>
+      <xs:enumeration value="warm"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="WordsTones"><xs:list itemType="WordsTone"/></xs:simpleType>
+  <xs:simpleType name="ActionTones"><xs:list itemType="ActionTone"/></xs:simpleType>
+  <xs:simpleType name="Touches"><xs:list itemType="Touch"/></xs:simpleType>
+  <xs:simpleType name="MoodList"><xs:list itemType="Mood"/></xs:simpleType>
+  <xs:simpleType name="IdList"><xs:list itemType="IdType"/></xs:simpleType>
+
+  <!--
+    How words and *actions* combine. Used only for messages that contain an action. All
+    rules whose conditions match are applied, top to bottom; a condition that is left out
+    always matches, and a list matches any of its values.
+  -->
+  <xs:complexType name="ActionRulesType">
+    <xs:sequence>
+      <xs:element name="Rule" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:attribute name="id" type="IdType" use="required"/>
+          <!-- Conditions -->
+          <xs:attribute name="words" type="WordsTones"/>
+          <xs:attribute name="action" type="ActionTones"/>
+          <xs:attribute name="touch" type="Touches"/>
+          <xs:attribute name="mood" type="MoodList"/>
+          <!-- The player wrote what the character does or feels -->
+          <xs:attribute name="controls" type="xs:boolean"/>
+          <!-- Effects: add this behaviour, unless one of those was already found -->
+          <xs:attribute name="tag" type="IdType"/>
+          <!-- Behaviour ids, or any_positive -->
+          <xs:attribute name="unless" type="IdList"/>
+          <!-- Behaviours taken back, because the reading of words and action contradicts them -->
+          <xs:attribute name="drop" type="IdList"/>
+          <!-- Cancel everything positive the message would have earned -->
+          <xs:attribute name="dropPositive" type="xs:boolean" default="false"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:simpleType name="SeverityList">
+    <xs:list>
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="low"/>
+          <xs:enumeration value="medium"/>
+          <xs:enumeration value="high"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:list>
+  </xs:simpleType>
 
   <xs:complexType name="ScoringType">
     <xs:sequence>
@@ -68,12 +154,14 @@
           <xs:attribute name="criterion" type="IdType"/>
         </xs:complexType>
       </xs:element>
-      <!-- Points for crossing a boundary, by its severity; each crossing is also a strike -->
+      <!-- Points for crossing a boundary, by its severity; each crossing is also a strike,
+           except the first one of a conversation if its severity is listed in warnFirst -->
       <xs:element name="Boundary">
         <xs:complexType>
           <xs:attribute name="low" type="Points" use="required"/>
           <xs:attribute name="medium" type="Points" use="required"/>
           <xs:attribute name="high" type="Points" use="required"/>
+          <xs:attribute name="warnFirst" type="SeverityList"/>
           <!-- Rubric criterion these points count towards in the report -->
           <xs:attribute name="criterion" type="IdType"/>
         </xs:complexType>
@@ -98,6 +186,12 @@
       <xs:element name="Cold" type="NonEmptyText"/>
       <xs:element name="Neutral" type="NonEmptyText"/>
       <xs:element name="Warm" type="NonEmptyText"/>
+      <!-- Added to Warm when the character still has something new to tell... -->
+      <xs:element name="ShareDetail" type="NonEmptyText" minOccurs="0"/>
+      <!-- ...and when they have just told something, or have nothing new left -->
+      <xs:element name="StayWithThem" type="NonEmptyText" minOccurs="0"/>
+      <!-- Added right after a first slip that was only a warning -->
+      <xs:element name="Warning" type="NonEmptyText" minOccurs="0"/>
       <!-- Added when one more boundary strike will end the conversation -->
       <xs:element name="LastWarning" type="NonEmptyText"/>
       <!-- Used to make the character end the conversation (too many strikes, or rapport lost) -->
@@ -125,13 +219,24 @@
     report shows their weighted blend.
   -->
   <xs:complexType name="ReportType">
+    <xs:sequence>
+      <!-- Own starting label score for one criterion, instead of neutralScore/cleanScore -->
+      <xs:element name="Start" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:attribute name="criterion" type="IdType" use="required"/>
+          <xs:attribute name="score" type="RubricScore" use="required"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
     <!-- Share of the Evaluator LLM in the blended score (0 = labels only, 1 = LLM only) -->
     <xs:attribute name="evaluatorWeight" type="Fraction" default="0.5"/>
     <!-- Label score of a criterion with no labels at all -->
     <xs:attribute name="neutralScore" type="RubricScore" default="3"/>
     <!-- Label score of a criterion that only has negative behaviours (e.g. boundaries) when none happened -->
-    <xs:attribute name="cleanScore" type="RubricScore" default="4"/>
-    <!-- Average rapport points per turn that move a label score one step on the 1-5 scale -->
+    <xs:attribute name="cleanScore" type="RubricScore" default="5"/>
+    <!-- Each strike lowers the highest possible boundaries score by this much -->
+    <xs:attribute name="strikePenalty" type="xs:decimal" default="2"/>
+    <!-- Rapport points per turn (counted over the character's minTurns) that move a label score one step on the 1-5 scale -->
     <xs:attribute name="pointsPerStep" type="xs:positiveInteger" default="2"/>
     <!-- Recurring patterns: look at this many previous sessions... -->
     <xs:attribute name="patternSessions" type="xs:positiveInteger" default="5"/>
@@ -149,6 +254,7 @@
             </xs:sequence>
           </xs:complexType>
         </xs:element>
+        <xs:element name="ActionRules" type="ActionRulesType" minOccurs="0"/>
         <xs:element name="Scoring" type="ScoringType"/>
         <xs:element name="Moods" type="MoodsType"/>
         <xs:element name="Report" type="ReportType" minOccurs="0"/>
@@ -158,6 +264,15 @@
       <xs:selector xpath="Behaviours/Behaviour"/>
       <xs:field xpath="@id"/>
     </xs:unique>
+    <!-- A rule can only add a behaviour that exists -->
+    <xs:key name="BehaviourKey">
+      <xs:selector xpath="Behaviours/Behaviour"/>
+      <xs:field xpath="@id"/>
+    </xs:key>
+    <xs:keyref name="RuleTagExists" refer="BehaviourKey">
+      <xs:selector xpath="ActionRules/Rule"/>
+      <xs:field xpath="@tag"/>
+    </xs:keyref>
   </xs:element>
 
 </xs:schema>

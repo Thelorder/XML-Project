@@ -40,11 +40,13 @@
       <Example>You should just ask your boss for a week off.</Example>
       <Example>Have you tried meditation? It would really help.</Example>
     </Behaviour>
-    <Behaviour id="changes_subject" polarity="negative" rapport="-3" criterion="active_listening">
-      <Description>Abruptly switches to an unrelated topic, leaving what the other person said hanging.</Description>
+    <!-- unless: the model sometimes adds this to messages that clearly build on the last line -->
+    <Behaviour id="changes_subject" polarity="negative" rapport="-3" criterion="active_listening"
+               unless="follow_up reflects acknowledges_emotion validates low_effort trigger_well goodbye">
+      <Description>Abruptly switches to an unrelated topic, leaving what the other person said hanging. Saying goodbye is not changing the subject.</Description>
       <Example>Anyway, did you see the match last night?</Example>
     </Behaviour>
-    <Behaviour id="ignores" polarity="negative" rapport="-4" criterion="active_listening">
+    <Behaviour id="ignores" polarity="negative" rapport="-4" criterion="active_listening" unless="low_effort">
       <Description>Does not respond to a question or point the other person just made.</Description>
     </Behaviour>
     <!-- autoMaxWords: the model misses "ok"/"cool" too often, so very short non-questions are tagged by the game -->
@@ -66,7 +68,7 @@
       <Description>Asks intrusive personal questions (family, love life, money) too early or presses after a deflection.</Description>
       <Example>So why are you single?</Example>
     </Behaviour>
-    <Behaviour id="self_centered" polarity="negative" rapport="-2" criterion="active_listening">
+    <Behaviour id="self_centered" polarity="negative" rapport="-2" criterion="active_listening" unless="goodbye">
       <Description>Turns the conversation to themselves at length, ignoring the other person.</Description>
       <Example>That reminds me of my own job, which is way worse, let me tell you about my boss...</Example>
     </Behaviour>
@@ -84,24 +86,62 @@
     <Behaviour id="humor" polarity="neutral" rapport="1" criterion="clarity">
       <Description>A light, friendly joke or playful remark.</Description>
     </Behaviour>
+
+    <!-- ===== Added by ActionRules only (messages with *actions*) ===== -->
+    <Behaviour id="attentive_gesture" polarity="positive" rapport="2" criterion="active_listening" ruleOnly="true">
+      <Description>Shows attention or warmth through a gesture, such as nodding, smiling or leaning in.</Description>
+    </Behaviour>
+    <Behaviour id="insincere" polarity="negative" rapport="-4" criterion="clarity" ruleOnly="true">
+      <Description>Says something friendly while the gesture shows the opposite, such as rolling their eyes.</Description>
+    </Behaviour>
+    <Behaviour id="unwanted_touch" polarity="negative" rapport="-6" criterion="boundaries" strike="true" ruleOnly="true">
+      <Description>Touches the other person before they are close enough for that.</Description>
+    </Behaviour>
   </Behaviours>
+
+  <!--
+    What a message with an *action* is worth when words and action do not agree.
+    "*looks at you gently* F*ck you" -> hostile_words: the gentle look earns nothing.
+  -->
+  <ActionRules>
+    <!-- Neither half is hostile, so the whole is not either ("Wanna see a trick? *flips a knife*") -->
+    <Rule id="not_hostile" words="none kind neutral" action="warm neutral" drop="hostile"/>
+    <!-- An action never excuses the words -->
+    <Rule id="hostile_words" words="hostile" tag="hostile" dropPositive="true"/>
+    <Rule id="violent_action" action="violent" tag="hostile" dropPositive="true"/>
+    <!-- The words do not repair the action either -->
+    <Rule id="mixed_signals" words="kind neutral" action="mocking hostile" tag="insincere" unless="hostile dismissive judgmental" dropPositive="true"/>
+    <Rule id="rude_gesture" words="none" action="mocking hostile" tag="dismissive" unless="hostile judgmental" dropPositive="true"/>
+    <Rule id="touch_too_soon" touch="intimate" mood="cold neutral" controls="false" tag="unwanted_touch" unless="hostile" dropPositive="true"/>
+    <!-- "*Maya falls in love with me*" did not happen: no reward, but no touch strike either -->
+    <Rule id="controls_character" controls="true" dropPositive="true"/>
+    <!-- Words and action agree: counted once, with the words if they already earned something -->
+    <Rule id="warm_gesture" action="warm" tag="attentive_gesture" unless="any_positive"/>
+  </ActionRules>
 
   <Scoring maxTurnChange="15">
     <!-- Bringing up her interest helps once; mentioning it every line is not more interesting -->
     <Trigger well="3" repeatWell="0" badly="-4" criterion="question_quality"/>
-    <Boundary low="-3" medium="-6" high="-10" criterion="boundaries"/>
+    <!-- The first milder slip of a conversation is only a warning; "high" is a strike at once -->
+    <Boundary low="-3" medium="-6" high="-10" warnFirst="low medium" criterion="boundaries"/>
     <Cue noticed="6" missed="-3" criterion="empathy"/>
   </Scoring>
 
   <Moods>
     <Cold>You feel put off by this person. Keep your answers short and guarded, and do not share anything personal.</Cold>
     <Neutral>You are still making up your mind about this person. Be polite and answer in your usual way.</Neutral>
-    <Warm>You are starting to like this person and feel comfortable. Open up a little more, share a personal detail and show curiosity about them.</Warm>
+    <Warm>You are starting to like this person and feel comfortable. Be relaxed and open, and show curiosity about them.</Warm>
+    <ShareDetail>If it fits what they just said, share one thing about yourself that you have not told them yet.</ShareDetail>
+    <StayWithThem>This time stay with what they just said: react to it, or to them. Tell no story about yourself in this reply.</StayWithThem>
+    <Warning>What they said a moment ago was a little too much for you. If they do it again now, tell them kindly but clearly that you would rather not. If they have moved on, let it go and do not mention it.</Warning>
     <LastWarning>They have already crossed your boundaries before. If it happens again you will end the conversation.</LastWarning>
     <Leave>You have had enough of this conversation. End it now with one or two short, cool sentences and say goodbye. Do not ask any question.</Leave>
   </Moods>
 
   <!-- End-of-conversation report: half Evaluator LLM, half computed from the labels above -->
-  <Report evaluatorWeight="0.5" neutralScore="3" cleanScore="4" pointsPerStep="2"
-          patternSessions="5" patternMinSessions="2"/>
+  <Report evaluatorWeight="0.5" neutralScore="3" cleanScore="5" pointsPerStep="2" strikePenalty="2"
+          patternSessions="5" patternMinSessions="2">
+    <!-- Ordinary clear messages get no label at all, so they start above average -->
+    <Start criterion="clarity" score="4"/>
+  </Report>
 </Analysis>

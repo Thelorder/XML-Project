@@ -159,6 +159,13 @@
     </xs:sequence>
   </xs:complexType>
 
+  <!-- Phrases separated by commas, matched as whole words, ignoring case: "Cubs game, Wrigley Field" -->
+  <xs:simpleType name="SignList">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[^,]*[^,\s][^,]*(,[^,]*[^,\s][^,]*)*"/>
+    </xs:restriction>
+  </xs:simpleType>
+
   <!-- Emotional signals the character drops into the conversation;
        the Evaluator checks whether the player noticed them. -->
   <xs:complexType name="CueType">
@@ -166,6 +173,10 @@
       <xs:extension base="NonEmptyText">
         <xs:attribute name="id" type="IdType" use="required"/>
         <xs:attribute name="topic" type="xs:string"/>
+        <!-- Phrases in a reply that show the feeling has come up -->
+        <xs:attribute name="signs" type="SignList"/>
+        <!-- If it has not come up by this turn, the game asks the character to let it show -->
+        <xs:attribute name="byTurn" type="xs:positiveInteger"/>
       </xs:extension>
     </xs:simpleContent>
   </xs:complexType>
@@ -188,6 +199,9 @@
         <xs:attribute name="id" type="IdType" use="required"/>
         <xs:attribute name="level" type="DisclosureLevel" use="required"/>
         <xs:attribute name="topic" type="xs:string"/>
+        <!-- Phrases that show the character has told this; it is then removed from the prompt.
+             The first one is also its short name. Without signs the game compares the words. -->
+        <xs:attribute name="signs" type="SignList"/>
       </xs:extension>
     </xs:simpleContent>
   </xs:complexType>
@@ -203,6 +217,8 @@
     <xs:simpleContent>
       <xs:extension base="NonEmptyText">
         <xs:attribute name="level" type="DisclosureLevel" use="required"/>
+        <!-- Phrases in a question that show this has been asked -->
+        <xs:attribute name="signs" type="SignList"/>
       </xs:extension>
     </xs:simpleContent>
   </xs:complexType>
