@@ -489,7 +489,7 @@ namespace Dialog
             }
             if (t.Cue == "noticed") lines.Add($"<color={Hex(GoodColor)}>Noticed how {report.CharacterName} was feeling</color>");
             if (t.Cue == "missed") lines.Add($"<color={Hex(BadColor)}>Missed a hint about how {report.CharacterName} was feeling</color>");
-            if (t.Boundary != null) lines.Add($"<color={Hex(BadColor)}>Crossed a boundary: {Pretty(t.Boundary)}</color>");
+            if (t.Boundary != null) lines.Add($"<color={Hex(BadColor)}>Crossed a boundary: {Pretty(t.Boundary)}{(t.Strike ? "" : " (first time: a warning, no strike)")}</color>");
             foreach (TriggerHit h in t.Triggers)
                 lines.Add($"<color={Hex(h.HandledWell ? GoodColor : BadColor)}>Touched on {Pretty(h.Id)} ({(h.HandledWell ? "well" : "badly")})</color>");
             if (t.AnalysisFailed)

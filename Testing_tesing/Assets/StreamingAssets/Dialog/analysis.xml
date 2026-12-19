@@ -122,7 +122,8 @@
   <Scoring maxTurnChange="15">
     <!-- Bringing up her interest helps once; mentioning it every line is not more interesting -->
     <Trigger well="3" repeatWell="0" badly="-4" criterion="question_quality"/>
-    <Boundary low="-3" medium="-6" high="-10" criterion="boundaries"/>
+    <!-- The first milder slip of a conversation is only a warning; "high" is a strike at once -->
+    <Boundary low="-3" medium="-6" high="-10" warnFirst="low medium" criterion="boundaries"/>
     <Cue noticed="6" missed="-3" criterion="empathy"/>
   </Scoring>
 
@@ -132,6 +133,7 @@
     <Warm>You are starting to like this person and feel comfortable. Be relaxed and open, and show curiosity about them.</Warm>
     <ShareDetail>If it fits what they just said, share one thing about yourself that you have not told them yet.</ShareDetail>
     <StayWithThem>This time stay with what they just said: react to it, or to them. Tell no story about yourself in this reply.</StayWithThem>
+    <Warning>What they said a moment ago was a little too much for you. If they do it again now, tell them kindly but clearly that you would rather not. If they have moved on, let it go and do not mention it.</Warning>
     <LastWarning>They have already crossed your boundaries before. If it happens again you will end the conversation.</LastWarning>
     <Leave>You have had enough of this conversation. End it now with one or two short, cool sentences and say goodbye. Do not ask any question.</Leave>
   </Moods>

@@ -140,7 +140,7 @@ namespace Dialog
             foreach (TurnAnalysis t in turns)
             {
                 var notes = t.Behaviours.Select(b => b.Tag).ToList();
-                if (t.BoundaryCrossed != null) notes.Add("crossed boundary " + t.BoundaryCrossed);
+                if (t.BoundaryCrossed != null) notes.Add("crossed boundary " + t.BoundaryCrossed + (t.Warning ? " (a first small slip, not a serious one)" : ""));
                 if (t.Cue == "noticed") notes.Add("noticed a feeling");
                 if (t.Cue == "missed") notes.Add("missed a feeling");
                 notes.AddRange(t.Triggers.Select(h => $"{h.Id} topic handled {(h.HandledWell ? "well" : "badly")}"));

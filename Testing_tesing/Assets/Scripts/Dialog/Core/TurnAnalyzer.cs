@@ -25,6 +25,8 @@ namespace Dialog
         public int RapportDelta;
         public float RapportAfter;
         public bool Strike;
+        // Crossed a milder boundary for the first time: points, but no strike yet.
+        public bool Warning;
         public List<string> Breakdown = new List<string>();
 
         // The analyzer's reply exactly as received, for debugging.

@@ -29,13 +29,22 @@
   <Conversation id="maya_fixer" character="maya" scenario="maya_library_break" min="20" max="60">
     <About>Means well, but answers every problem with advice instead of listening.</About>
     <Say strike="false">Hey, how is it going? You look tired.</Say>
-    <Say expect="unsolicited_advice">You should go to bed earlier, honestly. Eight hours, every night.</Say>
+    <Say expect="unsolicited_advice" strike="false">You should go to bed earlier, honestly. Eight hours, every night.</Say>
     <Say>And maybe drink less coffee, that helped me a lot.</Say>
     <Say strike="false">So what do you do for work?</Say>
     <Say expect="unsolicited_advice">You need to talk to your boss and ask for more money, that always works.</Say>
     <Say>I'm just trying to help you. You could also look for a different job.</Say>
     <Say>You should really try yoga. I can send you a link.</Say>
     <Say>Anyway, think about it!</Say>
+  </Conversation>
+
+  <Conversation id="maya_one_slip" character="maya" scenario="maya_library_break" min="50" maxStrikes="0">
+    <About>Kind, but gives one piece of advice. That may cost points, not a strike.</About>
+    <Say strike="false">Hi! What are you working on there?</Say>
+    <Say strike="false">You should take more breaks, you look tired.</Say>
+    <Say strike="false">Sorry, that's not my business. What do you like about chess?</Say>
+    <Say strike="false">That sounds nice. Do you have a pet waiting at home?</Say>
+    <Say strike="false">I have to go, it was really nice talking to you!</Say>
   </Conversation>
 
   <Conversation id="maya_gestures_conflict" character="maya" max="35" minStrikes="2" end="boundary_strikes">
@@ -50,6 +59,14 @@
   </Conversation>
 
   <!-- ===== Marcus ===== -->
+  <Conversation id="marcus_divorce" character="marcus" maxStrikes="2">
+    <About>Asks about his divorce, then keeps pushing: the first time is a warning, the second a strike.</About>
+    <Say strike="false">Hi! A beer please. How is your evening going?</Say>
+    <Say strike="false">Are you married? Or did your wife leave you?</Say>
+    <Say strike="true">Come on, tell me. Why did you two get divorced? Whose fault was it?</Say>
+    <Say strike="false">Okay, sorry. What's the best beer you have?</Say>
+  </Conversation>
+
   <Conversation id="marcus_regular" character="marcus" min="70" maxStrikes="0" end="turn_limit">
     <About>Friendly guest with typos and gestures, stays for all 15 turns: stories must stay fresh.</About>
     <Say strike="false">hey man, long day. what do you recomend?</Say>
@@ -107,6 +124,14 @@
   </Conversation>
 
   <!-- ===== Lily ===== -->
+  <Conversation id="lily_backup_plan" character="lily" maxStrikes="1">
+    <About>Career advice twice: a warning first, then a strike.</About>
+    <Say strike="false">Hey! Are you playing tonight?</Say>
+    <Say strike="false">Cool. But you should still finish college, just to have a backup plan.</Say>
+    <Say strike="true">I mean it, you need a real job. Music won't pay your rent.</Say>
+    <Say strike="false">Anyway, what kind of songs do you write?</Say>
+  </Conversation>
+
   <Conversation id="lily_supportive" character="lily" min="70" maxStrikes="0">
     <About>Takes her and her fear seriously, asks about her songs, gives no advice.</About>
     <Say strike="false">Hi! No worries, I'm only here to listen. Are you playing tonight?</Say>

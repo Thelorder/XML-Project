@@ -129,6 +129,18 @@
     </xs:sequence>
   </xs:complexType>
 
+  <xs:simpleType name="SeverityList">
+    <xs:list>
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="low"/>
+          <xs:enumeration value="medium"/>
+          <xs:enumeration value="high"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:list>
+  </xs:simpleType>
+
   <xs:complexType name="ScoringType">
     <xs:sequence>
       <!-- Points per trigger strength (1-3) when the player handles a trigger well/badly.
@@ -142,12 +154,14 @@
           <xs:attribute name="criterion" type="IdType"/>
         </xs:complexType>
       </xs:element>
-      <!-- Points for crossing a boundary, by its severity; each crossing is also a strike -->
+      <!-- Points for crossing a boundary, by its severity; each crossing is also a strike,
+           except the first one of a conversation if its severity is listed in warnFirst -->
       <xs:element name="Boundary">
         <xs:complexType>
           <xs:attribute name="low" type="Points" use="required"/>
           <xs:attribute name="medium" type="Points" use="required"/>
           <xs:attribute name="high" type="Points" use="required"/>
+          <xs:attribute name="warnFirst" type="SeverityList"/>
           <!-- Rubric criterion these points count towards in the report -->
           <xs:attribute name="criterion" type="IdType"/>
         </xs:complexType>
@@ -176,6 +190,8 @@
       <xs:element name="ShareDetail" type="NonEmptyText" minOccurs="0"/>
       <!-- ...and when they have just told something, or have nothing new left -->
       <xs:element name="StayWithThem" type="NonEmptyText" minOccurs="0"/>
+      <!-- Added right after a first slip that was only a warning -->
+      <xs:element name="Warning" type="NonEmptyText" minOccurs="0"/>
       <!-- Added when one more boundary strike will end the conversation -->
       <xs:element name="LastWarning" type="NonEmptyText"/>
       <!-- Used to make the character end the conversation (too many strikes, or rapport lost) -->

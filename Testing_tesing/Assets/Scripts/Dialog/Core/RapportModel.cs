@@ -16,6 +16,8 @@ namespace Dialog
         public int Strikes { get; private set; }
         public int MaxStrikes => character.Rules.MaxBoundaryStrikes;
         public bool StruckOut => Strikes >= MaxStrikes;
+        // The one free slip of this conversation is used up.
+        public bool Warned { get; private set; }
         // Rapport fell so low the character won't continue.
         public bool Lost => Value <= character.Rapport.LeaveBelow;
 
@@ -29,6 +31,7 @@ namespace Dialog
         // Once the player has acknowledged how the character feels, later "missed" verdicts are
         // ignored: the analyzer tends to keep reporting the same old hint as missed.
         bool cueNoticed;
+        bool warnedLastTurn;
         // Gestures the player already used; repeating one earns nothing.
         readonly HashSet<string> seenGestures = new HashSet<string>();
 
@@ -74,10 +77,15 @@ namespace Dialog
             {
                 Boundary boundary = character.Boundaries.Find(b => b.Id == turn.BoundaryCrossed);
                 int points = BoundaryPoints(scoring, boundary.Severity);
-                turn.Breakdown.Add($"boundary {boundary.Id} {points:+0;-0} (strike)");
-                turn.Strike = true;
+                // Well-meant advice or one question too personal: the player gets to notice and
+                // do better. Insults and the like in the same message still make it a strike.
+                turn.Warning = !turn.Strike && !Warned && scoring.WarnFirst.Contains(boundary.Severity);
+                turn.Strike |= !turn.Warning;
+                turn.Breakdown.Add($"boundary {boundary.Id} {points:+0;-0} ({(turn.Warning ? "warning" : "strike")})");
                 delta += points;
             }
+            Warned |= turn.Warning;
+            warnedLastTurn = turn.Warning;
 
             // At most one strike per message, even if it is both hostile and crosses a boundary.
             if (turn.Strike)
@@ -130,6 +138,8 @@ namespace Dialog
         {
             MoodNotes moods = analysis.Moods;
             string note = Band == Cold ? moods.Cold : Band == Warm ? moods.Warm : moods.Neutral;
+            if (warnedLastTurn && !string.IsNullOrEmpty(moods.Warning))
+                note += " " + moods.Warning;
             if (Strikes > 0 && Strikes == MaxStrikes - 1)
                 note += " " + moods.LastWarning;
             return note;

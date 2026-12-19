@@ -52,6 +52,8 @@ namespace Dialog
         public int BoundaryLow;
         public int BoundaryMedium;
         public int BoundaryHigh;
+        // Severities whose first crossing in a conversation costs points but no strike.
+        public List<string> WarnFirst = new List<string>();
         public int CueNoticed;
         public int CueMissed;
         // Rubric criterion each kind of finding counts towards in the report (null = none).
@@ -83,6 +85,7 @@ namespace Dialog
         // Added to Warm: ShareDetail while there is something new to tell, otherwise StayWithThem.
         public string ShareDetail;
         public string StayWithThem;
+        public string Warning;
         public string LastWarning;
         public string Leave;
     }
