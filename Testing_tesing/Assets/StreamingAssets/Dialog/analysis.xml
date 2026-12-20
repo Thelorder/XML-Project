@@ -42,7 +42,7 @@
     </Behaviour>
     <!-- unless: the model sometimes adds this to messages that clearly build on the last line -->
     <Behaviour id="changes_subject" polarity="negative" rapport="-3" criterion="active_listening"
-               unless="follow_up reflects acknowledges_emotion validates low_effort trigger_well goodbye">
+               unless="follow_up reflects acknowledges_emotion validates low_effort remembers trigger_well goodbye">
       <Description>Abruptly switches to an unrelated topic, leaving what the other person said hanging. Saying goodbye is not changing the subject.</Description>
       <Example>Anyway, did you see the match last night?</Example>
     </Behaviour>
@@ -85,6 +85,12 @@
     </Behaviour>
     <Behaviour id="humor" polarity="neutral" rapport="1" criterion="clarity">
       <Description>A light, friendly joke or playful remark.</Description>
+    </Behaviour>
+
+    <!-- ===== Added by the game when the player has talked to this character before ===== -->
+    <Behaviour id="remembers" polarity="positive" rapport="5" criterion="active_listening" ruleOnly="true"
+               unless="hostile dismissive judgmental pushy_personal">
+      <Description>Remembers something the other person told them in an earlier conversation and brings it up.</Description>
     </Behaviour>
 
     <!-- ===== Added by ActionRules only (messages with *actions*) ===== -->
@@ -144,4 +150,20 @@
     <!-- Ordinary clear messages get no label at all, so they start above average -->
     <Start criterion="clarity" score="4"/>
   </Report>
+
+  <!--
+    What the characters remember of a player between conversations (memory/{player}/{character}.xml).
+    The model only names the kind of a fact; how much it matters is decided here. When there are more
+    than maxItems, the weakest go first, however new they are. keep="true" is never forgotten.
+    signs: words that always mean this kind. A sentence with a sign of a keep="true" kind is noted
+    even when the model overlooks it.
+  -->
+  <Memory maxMeetings="3" maxItems="12" promptItems="5" promiseImportance="7" fade="0.5" maxStartChange="10" startChangeDivisor="4">
+    <Kind id="care" importance="10" keep="true"
+          signs="allergic, allergy, allergies, lactose intolerant, gluten intolerant, diabetic, diabetes, asthma, epilepsy, celiac, vegan, vegetarian, sober, don't drink alcohol, quit drinking, pregnant, wheelchair, deaf, passed away, mother died, father died, mom died, dad died, brother died, sister died, wife died, husband died, son died, daughter died, grandmother died, grandfather died, grandma died, grandpa died, friend died, dog died, cat died, funeral, lost my mother, lost my father, lost my mom, lost my dad, lost my wife, lost my husband, lost my brother, lost my sister, lost my child">something it would hurt or harm them to forget: an allergy, an illness or disability, what they must not eat or drink, a fear, the death of someone close, a painful loss</Kind>
+    <Kind id="people" importance="7">people and pets who matter to them: partner, children, family, close friends, a dog</Kind>
+    <Kind id="life" importance="6">their life: job, studies, where they come from, a big change, a dream or plan, something they failed at</Kind>
+    <Kind id="passion" importance="5">what they love doing: music, a sport, a craft, a hobby they care about</Kind>
+    <Kind id="taste" importance="2">small preferences: a favourite drink, team, food, film or song</Kind>
+  </Memory>
 </Analysis>

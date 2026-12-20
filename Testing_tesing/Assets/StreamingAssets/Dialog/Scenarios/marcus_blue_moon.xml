@@ -8,4 +8,6 @@
   <PlayerBrief>You walk up to the bar of the Blue Moon. The bartender, a tall man in a denim shirt, is polishing glasses behind the counter.</PlayerBrief>
   <Greeting>Hey, welcome to the Blue Moon! Quiet night so far, so you've got my full attention. What can I get you?</Greeting>
   <ReturnGreeting>Hey, look who's back! Good to see you again. The usual, or are we trying something new tonight?</ReturnGreeting>
+  <ReturnGreeting feeling="cold">Oh. You again. Alright, what can I get you?</ReturnGreeting>
+  <ReturnGreeting feeling="warm">Hey, there you are! I was hoping you'd stop by again. Pull up a stool, what can I get you?</ReturnGreeting>
 </Scenario>

@@ -13,6 +13,8 @@ namespace Dialog
         public const string Warm = "warm";
 
         public float Value { get; private set; }
+        // How far the starting value differs from the character's usual one.
+        public int StartChange { get; }
         public int Strikes { get; private set; }
         public int MaxStrikes => character.Rules.MaxBoundaryStrikes;
         public bool StruckOut => Strikes >= MaxStrikes;
@@ -35,11 +37,13 @@ namespace Dialog
         // Gestures the player already used; repeating one earns nothing.
         readonly HashSet<string> seenGestures = new HashSet<string>();
 
-        public RapportModel(CharacterDefinition character, AnalysisDefinition analysis)
+        // startChange: what is left of the last conversation (MemoryRecall); the character starts warmer or cooler.
+        public RapportModel(CharacterDefinition character, AnalysisDefinition analysis, int startChange = 0)
         {
             this.character = character;
             this.analysis = analysis;
-            Value = character.Rapport.Start;
+            Value = Math.Max(character.Rapport.LeaveBelow + 5, Math.Min(100, character.Rapport.Start + startChange));
+            StartChange = (int)Value - character.Rapport.Start;
         }
 
         // Applies one analysed turn, fills its Delta/Breakdown fields and returns the delta.

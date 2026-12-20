@@ -42,6 +42,8 @@ namespace Dialog
     public class FinalEvaluator
     {
         public JObject Schema { get; }
+        // What happened before this conversation, or null.
+        public string Background { get; set; }
 
         readonly ILlmClient client;
         readonly ModelRole role;
@@ -132,6 +134,13 @@ namespace Dialog
         {
             string name = character.Name.ToUpperInvariant();
             var sb = new StringBuilder();
+            if (!string.IsNullOrEmpty(Background))
+            {
+                sb.AppendLine("## Before this conversation");
+                sb.AppendLine(Background);
+                sb.AppendLine();
+            }
+
             sb.AppendLine("## How it ended");
             sb.AppendLine(DescribeEnd(endReason));
             sb.AppendLine();

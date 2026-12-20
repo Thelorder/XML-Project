@@ -19,6 +19,10 @@ namespace Dialog
         public float FinalRapport;
         public int Strikes;
         public string PlayerId;
+        // How much warmer or cooler than usual the character started, because of last time.
+        public int StartChange;
+        // What the evaluator should know about earlier conversations, or null.
+        public string Background;
 
         public static ReportInput FromSession(ConversationSession s, string playerId)
         {
@@ -35,6 +39,9 @@ namespace Dialog
                 FinalRapport = s.Rapport.Value,
                 Strikes = s.Rapport.Strikes,
                 PlayerId = playerId,
+                StartChange = s.Rapport.StartChange,
+                Background = s.Memory == null ? null
+                    : $"{s.Character.Name} and the player have talked before. They parted on {(s.Memory.Feeling == RapportModel.Warm ? "good" : s.Memory.Feeling == RapportModel.Cold ? "bad" : "neutral")} terms, so {s.Character.Name} started this conversation {(s.Rapport.StartChange > 0 ? "a little warmer than with a stranger" : s.Rapport.StartChange < 0 ? "more reserved than with a stranger" : "as usual")}. Judge only what the player did this time.",
             };
         }
     }
@@ -64,7 +71,7 @@ namespace Dialog
             int? previousTotal = history?.LoadRecent(input.PlayerId, 1, input.Character.Id)
                 .Select(r => (int?)r.Total).FirstOrDefault();
 
-            var evaluator = new FinalEvaluator(client, data.Settings.Evaluator, input.Character, input.Scenario, analysis);
+            var evaluator = new FinalEvaluator(client, data.Settings.Evaluator, input.Character, input.Scenario, analysis) { Background = input.Background };
             var call = new RetryCall();
             void Evaluate(int attempt) => call.Current = evaluator.Evaluate(input.Transcript, input.Turns, input.EndReason, patterns, onProgress, result =>
             {
@@ -120,7 +127,8 @@ namespace Dialog
                 PlayerTurns = input.PlayerTurns,
                 MinTurns = c.Rules.MinTurns,
                 MaxTurns = c.Rules.MaxTurns,
-                StartRapport = c.Rapport.Start,
+                StartRapport = c.Rapport.Start + input.StartChange,
+                StartChange = input.StartChange,
                 FinalRapport = input.FinalRapport,
                 Strikes = input.Strikes,
                 MaxStrikes = c.Rules.MaxBoundaryStrikes,
@@ -154,7 +162,7 @@ namespace Dialog
         {
             AnalysisDefinition analysis = data.Analysis;
             var transcript = input.Transcript;
-            float rapport = input.Character.Rapport.Start;
+            float rapport = report.StartRapport;
             int number = 0;
 
             for (int i = 0; i < transcript.Count; i++)

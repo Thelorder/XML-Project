@@ -53,7 +53,8 @@
     <xs:attribute name="requiresQuestion" type="xs:boolean" default="false"/>
     <!-- true: this behaviour always counts as a strike, whatever the character's own boundaries -->
     <xs:attribute name="strike" type="xs:boolean" default="false"/>
-    <!-- true: only <ActionRules> can add this behaviour; the LLM is never offered it -->
+    <!-- true: only the game adds this behaviour (<ActionRules>, or "remembers" for returning
+         players); the LLM is never offered it -->
     <xs:attribute name="ruleOnly" type="xs:boolean" default="false"/>
     <!-- Dropped when the same message also got one of these behaviours, or "trigger_well"
          (a topic the character cares about, handled well) or "goodbye" (the player ended the
@@ -244,6 +245,48 @@
     <xs:attribute name="patternMinSessions" type="xs:positiveInteger" default="2"/>
   </xs:complexType>
 
+  <!-- What characters remember of a player between conversations, and what matters most -->
+  <xs:complexType name="MemoryType">
+    <xs:sequence>
+      <!-- A kind of fact; the text tells the model what belongs to it -->
+      <xs:element name="Kind" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:simpleContent>
+            <xs:extension base="NonEmptyText">
+              <xs:attribute name="id" type="IdType" use="required"/>
+              <xs:attribute name="importance" use="required">
+                <xs:simpleType>
+                  <xs:restriction base="xs:integer">
+                    <xs:minInclusive value="1"/>
+                    <xs:maxInclusive value="10"/>
+                  </xs:restriction>
+                </xs:simpleType>
+              </xs:attribute>
+              <!-- true: never forgotten, whatever else there is to remember -->
+              <xs:attribute name="keep" type="xs:boolean" default="false"/>
+              <!-- Comma separated words that always mean this kind -->
+              <xs:attribute name="signs" type="xs:string"/>
+            </xs:extension>
+          </xs:simpleContent>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <!-- Conversations remembered one by one -->
+    <xs:attribute name="maxMeetings" type="xs:positiveInteger" default="3"/>
+    <!-- Facts and promises kept in total; only kinds with keep="true" may go beyond it -->
+    <xs:attribute name="maxItems" type="xs:positiveInteger" default="12"/>
+    <!-- How many of them the character has in mind from the start, besides
+         the keep="true" ones; the rest comes back when mentioned -->
+    <xs:attribute name="promptItems" type="xs:positiveInteger" default="5"/>
+    <xs:attribute name="promiseImportance" type="xs:positiveInteger" default="7"/>
+    <!-- Importance lost per conversation in which it did not come up, never below half -->
+    <xs:attribute name="fade" type="xs:decimal" default="0.5"/>
+    <!-- The last conversation moves the starting rapport by one point for every startChangeDivisor
+         points won or lost, at most this much. If the character ended it, it is minus this much -->
+    <xs:attribute name="maxStartChange" type="xs:nonNegativeInteger" default="10"/>
+    <xs:attribute name="startChangeDivisor" type="xs:positiveInteger" default="4"/>
+  </xs:complexType>
+
   <xs:element name="Analysis">
     <xs:complexType>
       <xs:sequence>
@@ -258,8 +301,13 @@
         <xs:element name="Scoring" type="ScoringType"/>
         <xs:element name="Moods" type="MoodsType"/>
         <xs:element name="Report" type="ReportType" minOccurs="0"/>
+        <xs:element name="Memory" type="MemoryType" minOccurs="0"/>
       </xs:sequence>
     </xs:complexType>
+    <xs:unique name="UniqueMemoryKind">
+      <xs:selector xpath="Memory/Kind"/>
+      <xs:field xpath="@id"/>
+    </xs:unique>
     <xs:unique name="UniqueBehaviourId">
       <xs:selector xpath="Behaviours/Behaviour"/>
       <xs:field xpath="@id"/>

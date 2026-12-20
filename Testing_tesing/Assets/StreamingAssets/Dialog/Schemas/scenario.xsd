@@ -31,13 +31,34 @@
         <!-- Replaces the character's default greeting -->
         <xs:element name="Greeting" type="NonEmptyText" minOccurs="0"/>
         <!-- Used instead of Greeting when the player has talked to this character before
-             (NPC memory, <History npcMemory="true"/> in settings.xml) -->
-        <xs:element name="ReturnGreeting" type="NonEmptyText" minOccurs="0"/>
+             (NPC memory, <History npcMemory="true"/> in settings.xml). One per feeling the
+             character had when they parted; the one without a feeling covers the rest. -->
+        <xs:element name="ReturnGreeting" minOccurs="0" maxOccurs="4">
+          <xs:complexType>
+            <xs:simpleContent>
+              <xs:extension base="NonEmptyText">
+                <xs:attribute name="feeling">
+                  <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                      <xs:enumeration value="cold"/>
+                      <xs:enumeration value="neutral"/>
+                      <xs:enumeration value="warm"/>
+                    </xs:restriction>
+                  </xs:simpleType>
+                </xs:attribute>
+              </xs:extension>
+            </xs:simpleContent>
+          </xs:complexType>
+        </xs:element>
       </xs:sequence>
       <xs:attribute name="id" type="IdType" use="required"/>
       <!-- id of the character XML (checked by the game) -->
       <xs:attribute name="character" type="IdType" use="required"/>
     </xs:complexType>
+    <xs:unique name="OneGreetingPerFeeling">
+      <xs:selector xpath="ReturnGreeting"/>
+      <xs:field xpath="@feeling"/>
+    </xs:unique>
   </xs:element>
 
 </xs:schema>

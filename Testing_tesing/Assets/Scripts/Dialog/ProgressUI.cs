@@ -41,6 +41,8 @@ namespace Dialog
         GameData data;
         AnalysisDefinition analysis;
         Action onClosed;
+        // Erases what the characters remember; null = there is no memory to erase.
+        Action onForget;
         int shownFrame;
         // Character id of the open tab; null = "All".
         string selected;
@@ -67,9 +69,10 @@ namespace Dialog
         // ---------- Public API ----------
 
         // sessions: all saved sessions of this player, any order. data: for character names/difficulty.
-        public void Show(IReadOnlyList<SessionReport> sessions, GameData gameData, AnalysisDefinition analysisDefinition, Action closed)
+        public void Show(IReadOnlyList<SessionReport> sessions, GameData gameData, AnalysisDefinition analysisDefinition, Action closed, Action forget = null)
         {
             EnsureShell();
+            onForget = forget;
             all = sessions == null
                 ? new List<SessionReport>()
                 : sessions.Where(s => s != null).OrderBy(s => s.Started).ToList();
@@ -151,7 +154,10 @@ namespace Dialog
             Text note = Label("Note", content, 20, MutedColor);
             note.fontStyle = FontStyle.Italic;
             note.text = "Grey dots: conversations that ended before the minimum length.";
-            Anchor(note.rectTransform, new Vector2(0.03f, 0.03f), new Vector2(0.75f, 0.08f));
+            Anchor(note.rectTransform, new Vector2(0.03f, 0.03f), new Vector2(0.58f, 0.08f));
+
+            if (onForget != null && all.Count > 0)
+                BuildForgetButton();
 
             Image bg = Panel("Close", content, AccentColor);
             Anchor(bg.rectTransform, new Vector2(0.82f, 0.025f), new Vector2(0.97f, 0.08f));
@@ -163,6 +169,36 @@ namespace Dialog
             label.fontStyle = FontStyle.Bold;
             label.alignment = TextAnchor.MiddleCenter;
             Stretch(label.rectTransform, 0, 0);
+        }
+
+        // Cannot be undone, so it asks once more on the button itself.
+        void BuildForgetButton()
+        {
+            Image bg = Panel("Forget", content, RowColor);
+            Anchor(bg.rectTransform, new Vector2(0.6f, 0.025f), new Vector2(0.805f, 0.08f));
+            var button = bg.gameObject.AddComponent<Button>();
+            button.targetGraphic = bg;
+            Text label = Label("Label", bg.transform, 22, Color.white);
+            label.text = "Make them forget me";
+            label.alignment = TextAnchor.MiddleCenter;
+            Stretch(label.rectTransform, 0, 0);
+
+            bool asked = false;
+            button.onClick.AddListener(() =>
+            {
+                if (!asked)
+                {
+                    asked = true;
+                    label.text = "Sure? Click again";
+                    bg.color = BadColor;
+                    return;
+                }
+                button.interactable = false;
+                bg.color = RowColor;
+                label.color = MutedColor;
+                onForget();
+                label.text = "You are a stranger again";
+            });
         }
 
         void BuildTabs()

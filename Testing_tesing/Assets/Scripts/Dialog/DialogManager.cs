@@ -29,8 +29,12 @@ namespace Dialog
         ExitConfirmUI exitConfirm;
         ProgressUI progress;
         HistoryStore history;
+        // What the characters remember of the player; null when switched off in settings.xml.
+        MemoryKeeper memories;
         // Between the end of a conversation and closing its report.
         bool reporting;
+        // The models are still working on the report.
+        bool evaluating;
         ILlmCall reportCall;
         // Setup problems (F1). Characters in here, or every character while the models are
         // not ready, cannot be talked to.
@@ -84,6 +88,11 @@ namespace Dialog
             {
                 history = new HistoryStore(Path.Combine(Application.persistentDataPath, "history"),
                     Path.Combine(Application.streamingAssetsPath, "Dialog", "Schemas", "session.xsd"));
+                if (Settings.NpcMemory)
+                {
+                    memories = new MemoryKeeper(Data, client, history, new MemoryStore(Path.Combine(Application.persistentDataPath, "memory"),
+                        Path.Combine(Application.streamingAssetsPath, "Dialog", "Schemas", "memory.xsd")));
+                }
             }
 
             if (playerControls == null || playerControls.Length == 0)
@@ -135,6 +144,13 @@ namespace Dialog
             });
         }
 
+        // Nobody is talking and no report is being written: time to note what the last conversations were about.
+        void Update()
+        {
+            if (memories != null && modelsReady && current == null && !evaluating)
+                memories.WorkWhenIdle(AuthService.CurrentUserId, AuthService.CurrentUserName);
+        }
+
         // Why this NPC cannot be talked to right now, or null if it can.
         public string UnavailableReason(string characterId)
         {
@@ -147,6 +163,7 @@ namespace Dialog
 
         void OnDestroy()
         {
+            memories?.Pause();
             current?.Close("quit");
             reportCall?.Abort();
             if (Instance == this)
@@ -174,20 +191,20 @@ namespace Dialog
             npc.FaceTowards(Camera.main != null ? Camera.main.transform.position : npc.transform.position);
 
             ScenarioDefinition scenario = Data.FindScenario(npc.scenarioId, character.Id);
+            memories?.Pause();
             current = new ConversationSession(character, scenario, Data, client, RecallMemory(character));
             SetPlayerControls(false);
             UI.Open(current);
         }
 
         // What this character remembers of the logged-in player, or null (guest, first meeting, memory off).
-        string RecallMemory(CharacterDefinition character)
+        MemoryRecall RecallMemory(CharacterDefinition character)
         {
-            if (history == null || !Settings.NpcMemory || string.IsNullOrEmpty(AuthService.CurrentUserId))
+            if (memories == null || string.IsNullOrEmpty(AuthService.CurrentUserId))
                 return null;
-            List<SessionReport> previous = history.LoadRecent(AuthService.CurrentUserId, int.MaxValue, character.Id);
-            string memory = NpcMemory.Build(character, Data.Analysis, previous, System.DateTime.Now);
+            MemoryRecall memory = memories.Recall(AuthService.CurrentUserId, character);
             if (memory != null)
-                Debug.Log($"[Dialog] {character.Name} remembers {previous.Count} earlier conversation(s).");
+                Debug.Log($"[Dialog] {character.Name} remembers {memory.Memory.MeetingCount} earlier conversation(s) and {memory.Memory.Items.Count} thing(s), parted {memory.Feeling}, start {memory.StartChange:+0;-0;0}.");
             return memory;
         }
 
@@ -198,7 +215,7 @@ namespace Dialog
                 return;
             ConversationSession session = current;
             current = null;
-            reporting = true;
+            reporting = evaluating = true;
             UI.Close();
             StartCoroutine(FinishConversation(session, reason));
         }
@@ -222,6 +239,7 @@ namespace Dialog
             if (session.PlayerTurns == 0)
             {
                 report.Hide();
+                evaluating = false;
                 FinishReporting();
                 yield break;
             }
@@ -232,6 +250,7 @@ namespace Dialog
             reportCall = reporter.Run(ReportInput.FromSession(session, playerId), report.SetProgress, result =>
             {
                 reportCall = null;
+                evaluating = false;
                 Debug.Log($"[Report] {result.CharacterName}: {result.Total}/{result.MaxTotal} " +
                           $"({string.Join(", ", result.Criteria.Select(c => $"{c.Id} {c.Score:0.0} [llm {(c.EvaluatorScore.HasValue ? c.EvaluatorScore.Value.ToString("0") : "-")}, labels {c.LabelScore:0.0}]"))})");
                 if (history != null)
@@ -241,6 +260,8 @@ namespace Dialog
                         Debug.Log("[Report] Saved " + path);
                     else
                         Debug.LogWarning("[Report] Session not saved: " + error);
+                    if (path != null && playerId != HistoryStore.GuestId)
+                        memories?.Remember(playerId, session.Character);
                 }
                 report.Show(result, Data.Analysis, FinishReporting);
             });
@@ -299,7 +320,9 @@ namespace Dialog
             List<SessionReport> sessions = history.LoadRecent(AuthService.CurrentUserId, int.MaxValue);
             reporting = true;
             SetPlayerControls(false);
-            progress.Show(sessions, Data, Data.Analysis, FinishReporting);
+            string playerId = AuthService.CurrentUserId;
+            progress.Show(sessions, Data, Data.Analysis, FinishReporting,
+                memories == null ? (System.Action)null : () => memories.ForgetPlayer(playerId));
             return true;
         }
 

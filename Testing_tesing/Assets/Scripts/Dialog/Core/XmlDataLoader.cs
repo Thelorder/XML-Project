@@ -84,7 +84,8 @@ namespace Dialog
                     Situation = Text(root, "Situation"),
                     PlayerBrief = Text(root, "PlayerBrief"),
                     Greeting = Text(root, "Greeting"),
-                    ReturnGreeting = Text(root, "ReturnGreeting"),
+                    ReturnGreetings = root.Elements("ReturnGreeting")
+                        .GroupBy(e => (string)e.Attribute("feeling") ?? "").ToDictionary(g => g.Key, g => g.First().Value.Trim()),
                 };
                 if (scenarios.Any(s => s.Id == scenario.Id))
                 {
@@ -163,6 +164,7 @@ namespace Dialog
                     CueCriterion = (string)scoring.Element("Cue").Attribute("criterion"),
                 },
                 Report = ReadReportRules(root.Element("Report")),
+                Memory = ReadMemoryRules(root.Element("Memory")),
                 ActionRules = ReadActionRules(root.Element("ActionRules")),
                 Moods = new MoodNotes
                 {
@@ -176,6 +178,30 @@ namespace Dialog
                     Leave = Text(moods, "Leave"),
                 },
             };
+        }
+
+        // Without <Memory> there are no kinds of facts: characters then remember only how it went.
+        static MemoryRules ReadMemoryRules(XElement e)
+        {
+            var rules = new MemoryRules();
+            if (e == null)
+                return rules;
+            rules.MaxMeetings = (int?)e.Attribute("maxMeetings") ?? rules.MaxMeetings;
+            rules.MaxItems = (int?)e.Attribute("maxItems") ?? rules.MaxItems;
+            rules.PromptItems = (int?)e.Attribute("promptItems") ?? rules.PromptItems;
+            rules.PromiseImportance = (int?)e.Attribute("promiseImportance") ?? rules.PromiseImportance;
+            rules.Fade = (float?)e.Attribute("fade") ?? rules.Fade;
+            rules.MaxStartChange = (int?)e.Attribute("maxStartChange") ?? rules.MaxStartChange;
+            rules.StartChangeDivisor = (int?)e.Attribute("startChangeDivisor") ?? rules.StartChangeDivisor;
+            rules.Kinds = e.Elements("Kind").Select(k => new MemoryKind
+            {
+                Id = (string)k.Attribute("id"),
+                Importance = (int)k.Attribute("importance"),
+                Keep = (bool?)k.Attribute("keep") ?? false,
+                Signs = Signs(k),
+                Description = k.Value.Trim(),
+            }).ToList();
+            return rules;
         }
 
         public static List<CharacterDefinition> LoadCharacters(string dataRoot, List<string> errors)
