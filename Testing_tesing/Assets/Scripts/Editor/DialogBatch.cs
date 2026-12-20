@@ -31,7 +31,7 @@ namespace Dialog.EditorTools
                 var errors = new List<string>();
                 GameData data = XmlDataLoader.LoadAll(Arg("-data", "Assets/StreamingAssets/Dialog"), errors);
                 errors.ForEach(e => log("[xml error] " + e));
-                var client = new OllamaClient(data.Settings.OllamaUrl, data.Settings.KeepAlive);
+                var client = new OllamaClient(data.Settings.OllamaUrl, data.Settings.KeepAlive, data.Settings.TimeoutSeconds);
                 string tools = Arg("-tools", DialogTestsWindow.ToolsFolder);
 
                 void Finish(bool ok, string summary)
