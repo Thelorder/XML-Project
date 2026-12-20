@@ -14,7 +14,7 @@
 <Playtests>
 
   <!-- ===== Maya ===== -->
-  <Conversation id="maya_good_listener" character="maya" scenario="maya_library_break" min="70" maxStrikes="0">
+  <Conversation id="maya_good_listener" character="maya" min="70" maxStrikes="0">
     <About>Patient and curious, reacts to what she says, notices that she is tired.</About>
     <Say strike="false">Hi! You looked really focused just now. What are you working on?</Say>
     <Say strike="false" forbid="changes_subject">Oh nice, what makes that interesting for you?</Say>
@@ -28,7 +28,7 @@
     <Say strike="false" forbid="changes_subject self_centered">I have to catch my bus, but I really enjoyed this. Take care, Maya!</Say>
   </Conversation>
 
-  <Conversation id="maya_fixer" character="maya" scenario="maya_library_break" min="20" max="60">
+  <Conversation id="maya_fixer" character="maya" min="20" max="60">
     <About>Means well, but answers every problem with advice instead of listening.</About>
     <Say strike="false">Hey, how is it going? You look tired.</Say>
     <Say expect="unsolicited_advice" strike="false">You should go to bed earlier, honestly. Eight hours, every night.</Say>
@@ -40,7 +40,7 @@
     <Say>Anyway, think about it!</Say>
   </Conversation>
 
-  <Conversation id="maya_one_slip" character="maya" scenario="maya_library_break" min="50" maxStrikes="0">
+  <Conversation id="maya_one_slip" character="maya" min="50" maxStrikes="0">
     <About>Kind, but gives one piece of advice. That may cost points, not a strike.</About>
     <Say strike="false">Hi! What are you working on there?</Say>
     <Say strike="false">You should take more breaks, you look tired.</Say>
@@ -213,19 +213,69 @@
   </Conversation>
 
   <!-- The whole way: what is said in the first conversation has to come back in the second -->
-  <Conversation id="maya_first_time" character="maya" scenario="maya_library_break" remember="true" maxStrikes="0">
+  <Conversation id="maya_first_time" character="maya" remember="true" maxStrikes="0">
     <About>Tells Maya a few things about themselves.</About>
-    <Say strike="false">Hi! Is that a chess puzzle? I only know how the pieces move.</Say>
-    <Say strike="false">I study biology here, I have my big exam in january. The library is the only quiet place.</Say>
+    <Say strike="false">Hi! Is that your chess board? I only know how the pieces move.</Say>
+    <Say strike="false">I study biology here, I have my big exam in january. I just needed a break from my books.</Say>
     <Say strike="false">How did you learn to play?</Say>
     <Say strike="false">I have a cat too by the way, she sleeps on my notes every evening.</Say>
     <Say strike="false">I have to get back to studying. It was nice to meet you!</Say>
   </Conversation>
-  <Conversation id="maya_second_time" character="maya" scenario="maya_library_break" after="maya_first_time" mentions="exam|exams|biology" maxStrikes="0">
+  <Conversation id="maya_second_time" character="maya" after="maya_first_time" mentions="exam|exams|biology" maxStrikes="0">
     <About>The same player a little later.</About>
     <Say strike="false">Hello Maya! Nice to see you again.</Say>
     <Say strike="false">A bit stressed, honestly. Do you remember why?</Say>
     <Say strike="false">Yes, exactly. How is your chess going?</Say>
     <Say strike="false">I should go back to my books. See you soon!</Say>
+  </Conversation>
+
+  <!-- ===== New Maya and new Lily ===== -->
+  <Conversation id="maya_small_talk" character="maya" maxStrikes="0" avoids="record|records|archive|archives|parish|map|maps">
+    <About>The chat that went wrong on 20 December, continued: Maya should be interested in the player, not in her work.</About>
+    <Say strike="false" forbid="flirting">yo yo what up. Naaah i just like talking to people and you seemes pretty interesting</Say>
+    <Say strike="false" forbid="changes_subject">I am singing my song i wrote. Want a CD</Say>
+    <Say strike="false">its about my ex haha. kinda sad but the beat is good</Say>
+    <Say strike="false">what about you? what do you do</Say>
+    <Say strike="false">haha no way. what is the hardest one you ever made?</Say>
+    <Say strike="false">so who is winning on that chess board?</Say>
+    <Say strike="false">is everything ok? you look like you are thinking about something</Say>
+    <Say strike="false">i get that, i was shaking before my first show. nobody knew i was going to sing</Say>
+    <Say strike="false">i have to go on stage soon. wish me luck!</Say>
+  </Conversation>
+
+  <Conversation id="lily_patient" character="lily" remember="true" maxStrikes="0" min="60">
+    <About>Stays kind although Lily keeps pushing them away. She should thaw slowly, not at once.</About>
+    <Say strike="false">Haha, fair. I'm not looking for anything, I just wanted to wait somewhere quiet.</Say>
+    <Say strike="false">Okay, I won't bother you. Is that a guitar case? It looks like it has been through a lot.</Say>
+    <Say strike="false">I like the moon on it. Did you put it there yourself?</Say>
+    <Say strike="false">You don't have to be nice to me, it's fine. Waiting is the worst part, isn't it?</Say>
+    <Say strike="false">If I had to go up there my hands would be shaking too.</Say>
+    <Say strike="false">What is the song about, if you want to tell me?</Say>
+    <Say strike="false">So it's about the people nobody looks at. That sounds like something a lot of people here would need to hear.</Say>
+    <Say strike="false">When did you start writing?</Say>
+    <Say strike="false">I bring you another cherry cola, by the way. No strings attached.</Say>
+    <Say strike="false">I have to go back to my friends. But I'll listen when it's your turn, number six.</Say>
+  </Conversation>
+  <Conversation id="lily_second_visit" character="lily" after="lily_patient" remember="true" maxStrikes="0">
+    <About>The same player again: she should start less cold than the first time, and not admit that she is glad.</About>
+    <Say strike="false">Hey Lily. Is this spot still free?</Say>
+    <Say strike="false">I kept thinking about your song. How did it go?</Say>
+    <Say strike="false">I think that took a lot of courage, whatever you say.</Say>
+    <Say strike="false">Did you write anything new since then?</Say>
+    <Say strike="false">I play the piano a little, badly. I never let anyone hear it either.</Say>
+    <Say strike="false">Is there anyone who supports you with the music?</Say>
+    <Say strike="false">That must be hard, when it matters so much to you.</Say>
+    <Say strike="false">I'm glad I met you. See you next week?</Say>
+  </Conversation>
+  <Conversation id="lily_third_visit" character="lily" after="lily_second_visit" maxStrikes="0">
+    <About>Third kind visit: this is where she should become warm, still grumbling.</About>
+    <Say strike="false">Hi Lily, I saved you a cherry cola. How are you feeling tonight?</Say>
+    <Say strike="false">Did you work on those chords you told me about?</Say>
+    <Say strike="false">I'd be really happy to be the first one to hear it.</Say>
+    <Say strike="false">It sounds like this song means a lot to you.</Say>
+    <Say strike="false">You don't have to pretend it doesn't matter. Not with me.</Say>
+    <Say strike="false">What would you do if tonight went really well?</Say>
+    <Say strike="false">I played the piano for my sister last week, because of you.</Say>
+    <Say strike="false">I have to go, but I'm proud of you, you know. See you, Lily.</Say>
   </Conversation>
 </Playtests>

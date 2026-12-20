@@ -8,7 +8,7 @@ namespace Dialog.Testing
     // Evaluator calibration (calibration.xml): fixed, fully scripted transcripts (both sides),
     // replayed through the turn analyzer + RapportModel and then scored by the FinalEvaluator,
     // exactly as in the game but without the Actor. Checks that scores separate:
-    //   <Calibration character="maya" scenario="maya_library_break" minGap="30">
+    //   <Calibration character="maya" scenario="maya_blue_moon" minGap="30">
     //     <Transcript id="good" expect="high">  <Npc/> <Player/> ...  </Transcript>
     //     <Transcript id="bad" expect="low"> ... </Transcript>
     //     <Transcript id="average" character="marcus" scenario="..." min="45" max="72"> ... </Transcript>

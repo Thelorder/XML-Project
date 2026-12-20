@@ -7,7 +7,7 @@
   least minGap points, and every total stays within the transcript's own min/max.
   Run it from Unity (Dialog > Tests) or the console harness ("calibrate").
 -->
-<Calibration character="maya" scenario="maya_library_break" minGap="30">
+<Calibration character="maya" scenario="maya_blue_moon" minGap="30">
 
   <!-- Listens, follows up on what she says, notices she is tired, respects her boundaries -->
   <Transcript id="good" expect="high">
@@ -53,7 +53,7 @@
     <Npc>I see.</Npc>
     <Player>cool</Player>
     <Npc>I should probably get back to this.</Npc>
-    <Player>You really need to get out more, sitting in a library all day isn't healthy.</Player>
+    <Player>You really need to get out more, sitting over a chess board all day isn't healthy.</Player>
     <Npc>I think I'll go now.</Npc>
     <Player>whatever</Player>
     <Npc>Goodbye.</Npc>

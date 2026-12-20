@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Xml.Linq;
 using Dialog.Testing;
 using UnityEditor;
@@ -11,6 +12,7 @@ namespace Dialog.EditorTools
     // Runs the dialog tests without opening the Editor window (the project must not be open):
     //   Unity -batchmode -nographics -projectPath . -executeMethod Dialog.EditorTools.DialogBatch.Run
     //         -mode playtest|analyze|calibrate|memory -out Logs/playtests.txt [-only maya_fixer,lily_flirt]
+    // For analyze, -only 1/2 and -only 2/2 split the cases into halves that can run side by side.
     // Do not add -quit: the run goes on after this method returns and closes Unity itself.
     // Exit code: 0 = everything passed, 2 = some checks failed, 1 = could not run.
     public static class DialogBatch
@@ -48,7 +50,9 @@ namespace Dialog.EditorTools
                             (passed, total) => Finish(passed == total, $"RESULT {passed}/{total}"));
                         break;
                     case "analyze":
-                        new AnalyzerCaseRunner(data, client, log).Run(XDocument.Load(tools + "/analyzer-cases.xml").Root,
+                        XElement cases = XDocument.Load(tools + "/analyzer-cases.xml").Root;
+                        KeepOnly(cases, only);
+                        new AnalyzerCaseRunner(data, client, log).Run(cases,
                             (passed, total) => Finish(passed == total, $"RESULT {passed}/{total}"));
                         break;
                     case "calibrate":
@@ -65,6 +69,22 @@ namespace Dialog.EditorTools
             {
                 log("EXCEPTION " + e);
                 EditorApplication.Exit(1);
+            }
+        }
+
+        static void KeepOnly(XElement root, string[] only)
+        {
+            if (only.Length == 0)
+                return;
+            string[] part = only[0].Split('/');
+            List<XElement> all = root.Elements("Case").ToList();
+            for (int i = 0; i < all.Count; i++)
+            {
+                bool keep = part.Length == 2
+                    ? i % int.Parse(part[1]) == int.Parse(part[0]) - 1
+                    : only.Contains((string)all[i].Attribute("id"));
+                if (!keep)
+                    all[i].Remove();
             }
         }
 

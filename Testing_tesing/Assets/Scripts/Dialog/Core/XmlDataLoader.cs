@@ -374,6 +374,7 @@ namespace Dialog
             {
                 Id = (string)e.Attribute("id"),
                 Severity = (string)e.Attribute("severity") ?? "medium",
+                OnceIsFine = (bool?)e.Attribute("onceIsFine") ?? false,
                 Description = e.Value.Trim(),
             }).ToList();
 
@@ -443,7 +444,18 @@ namespace Dialog
                 LeaveBelow = (int?)rapport?.Attribute("leaveBelow") ?? 5,
                 ColdBelow = (int?)rapport?.Attribute("coldBelow") ?? 25,
                 WarmAbove = (int?)rapport?.Attribute("warmAbove") ?? 65,
+                Gain = (float?)rapport?.Attribute("gain") ?? 1f,
+                MaxReturnBonus = (int?)rapport?.Attribute("maxReturnBonus") ?? 0,
+                ReturnDivisor = (int?)rapport?.Attribute("returnDivisor") ?? 0,
             };
+
+            XElement moods = root.Element("Moods");
+            if (moods != null)
+                c.Moods = new MoodNotes { Cold = Text(moods, "Cold"), Neutral = Text(moods, "Neutral"), Warm = Text(moods, "Warm") };
+
+            if (root.Element("VoiceSamples") != null)
+                c.VoiceSamples = root.Element("VoiceSamples").Elements("Sample")
+                    .Select(v => new KeyValuePair<string, string>((string)v.Attribute("to"), v.Value.Trim())).ToList();
 
             XElement overrides = root.Element("BehaviourOverrides");
             if (overrides != null)

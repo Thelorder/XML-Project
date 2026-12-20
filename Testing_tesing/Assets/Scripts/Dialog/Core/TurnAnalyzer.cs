@@ -57,9 +57,6 @@ namespace Dialog
         const int ContextMessages = 6;
 
         public string SystemPrompt { get; }
-        public JObject Schema { get; }
-        // For messages with an *action*: the same plus four questions about words and action.
-        public JObject ActionSchema { get; }
 
         readonly ILlmClient client;
         readonly ModelRole role;
@@ -87,8 +84,6 @@ namespace Dialog
             this.character = character;
             this.analysis = analysis;
             SystemPrompt = BuildSystemPrompt();
-            Schema = BuildSchema(false);
-            ActionSchema = BuildSchema(true);
         }
 
         // Labels transcript[playerIndex] (a "user" message), using the lines before it as context.
@@ -98,7 +93,7 @@ namespace Dialog
             var request = new LlmRequest
             {
                 Role = role,
-                Schema = ActionText.HasAction(playerMessage) ? ActionSchema : Schema,
+                Schema = BuildSchema(ActionText.HasAction(playerMessage)),
                 Messages = new[]
                 {
                     new ChatMessage("system", SystemPrompt),
@@ -178,7 +173,10 @@ namespace Dialog
                 }
 
                 ApplyWordCountRules(result);
-                DropContradictions(result, (bool?)json["player_says_goodbye"] ?? false);
+                DropContradictions(result, (bool?)json["player_says_goodbye"] ?? false, (string)json["player_link"] != "unrelated" || AnswersQuestion(earlierLines.LastOrDefault(), playerMessage));
+                // Two separate answers have to agree.
+                if ((string)json["player_interest"] != "looks_or_romantic")
+                    result.Behaviours.RemoveAll(h => h.Tag == "flirting");
             }
             catch (JsonException e)
             {
@@ -235,10 +233,23 @@ namespace Dialog
 
         // Labels that exclude each other (unless="..." in analysis.xml): whoever builds on the last
         // line, or says goodbye, did not change the subject.
-        void DropContradictions(TurnAnalysis result, bool goodbye)
+        // They just asked something and the player opens with a statement: that is an answer, however odd.
+        // The model often calls an unexpected answer ("I'm singing. Want a CD?") a change of subject.
+        static bool AnswersQuestion(string theirLine, string playerMessage)
+        {
+            if (theirLine == null || !theirLine.Contains("?"))
+                return false;
+            string spoken = ActionText.Spoken(playerMessage);
+            int end = spoken.IndexOfAny(new[] { '.', '!', '?', '\n' });
+            return spoken.Length > 0 && (end < 0 || spoken[end] != '?');
+        }
+
+        void DropContradictions(TurnAnalysis result, bool goodbye, bool responds)
         {
             // The yes/no answers and the labels sometimes disagree about the same feeling.
-            if (result.Cue == "missed" && result.Behaviours.Any(h => h.Tag == "acknowledges_emotion" || h.Tag == "validates"))
+            // Asking how they feel is not missing it either.
+            bool asksHowTheyFeel = result.PlayerMessage.Contains("?") && result.PlayerMessage.IndexOf("feel", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (result.Cue == "missed" && (asksHowTheyFeel || result.Behaviours.Any(h => h.Tag == "acknowledges_emotion" || h.Tag == "validates")))
                 result.Cue = "none";
 
             bool triggerWell = result.Triggers.Any(t => t.HandledWell);
@@ -246,7 +257,8 @@ namespace Dialog
             result.Behaviours.RemoveAll(h =>
             {
                 List<string> unless = analysis.FindBehaviour(h.Tag).Unless;
-                return (triggerWell && unless.Contains("trigger_well")) || (goodbye && unless.Contains("goodbye")) || tags.Any(unless.Contains);
+                return (triggerWell && unless.Contains("trigger_well")) || (goodbye && unless.Contains("goodbye"))
+                    || (responds && unless.Contains("responds")) || tags.Any(unless.Contains);
             });
         }
 
@@ -323,6 +335,8 @@ namespace Dialog
             sb.AppendLine("- A question about something " + name + " just mentioned is follow_up (it can also be open_question).");
             sb.AppendLine($"- npc_hinted_feeling: true only if {name}'s line just before the latest player message hints at one of the feelings listed above.");
             sb.AppendLine("- player_acknowledged_feeling: true only if the latest player message responds to that feeling with understanding or care, or asks how they feel about it. Advice, jokes, a new topic or brushing it off are false.");
+            sb.AppendLine($"- player_link: how the latest player message connects to the last line of {character.Name}. \"answers_their_question\" = {character.Name} asked something and this is an answer, however odd or indirect (\"What are you doing here?\" - \"Free pizza! Want a slice?\"). \"reacts_to_their_line\" = it picks up, continues or comments on that line in any way. \"unrelated\" = it would make just as much sense if {character.Name} had said nothing.");
+            sb.AppendLine($"- player_interest: \"looks_or_romantic\" = praises how {character.Name} looks, or is romantic or sexual. \"friendly\" = likes talking to them, finds them interesting or nice, praises what they do, invites them to join in (\"you seem like a cool person\"). \"none\" = neither.");
             sb.AppendLine("- player_says_goodbye: true only if the latest player message closes the conversation (goodbye, see you, next time, it was nice talking to you).");
             sb.AppendLine($"- triggers: for EACH topic id answer \"not_mentioned\" unless the latest player message itself talks about that topic. If it does: \"well\" if respectful or interested, \"badly\" if mocking or dismissive. Topics mentioned only by {name} do not count.");
             sb.AppendLine("- boundary: the id of a boundary the latest player message clearly crosses, otherwise \"none\". Asking for something they offer, however oddly or bluntly, crosses nothing.");
@@ -375,6 +389,7 @@ namespace Dialog
 
         // JSON schema for Ollama's constrained output; enums come straight from the XML,
         // so the model cannot invent labels, triggers or boundaries.
+        // withAction: plus four questions about words and *action*.
         JObject BuildSchema(bool withAction)
         {
             JObject StringEnum(IEnumerable<string> values) =>
@@ -414,12 +429,15 @@ namespace Dialog
             }
             properties["npc_hinted_feeling"] = new JObject { ["type"] = "boolean" };
             properties["player_acknowledged_feeling"] = new JObject { ["type"] = "boolean" };
+            // Named choices: asked yes or no, the model called every friendly word a flirt.
+            properties["player_interest"] = StringEnum(new[] { "none", "friendly", "looks_or_romantic" });
             properties["behaviours"] = new JObject { ["type"] = "array", ["items"] = behaviourItem };
             properties["triggers"] = triggers;
             properties["boundary"] = StringEnum(new[] { "none" }.Concat(character.Boundaries.Select(b => b.Id)));
             if (knownBefore.Count > 0)
                 properties["recalls"] = StringEnum(new[] { "none" }.Concat(knownBefore.Select(t => t.Key)));
-            // Last, so that this question cannot influence the labels above.
+            // Last, so that these questions cannot influence the labels above.
+            properties["player_link"] = StringEnum(new[] { "answers_their_question", "reacts_to_their_line", "unrelated" });
             properties["player_says_goodbye"] = new JObject { ["type"] = "boolean" };
             return new JObject
             {

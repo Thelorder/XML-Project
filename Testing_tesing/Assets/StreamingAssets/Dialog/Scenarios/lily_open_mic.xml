@@ -4,10 +4,10 @@
           xsi:noNamespaceSchemaLocation="../Schemas/scenario.xsd">
   <Title>Before the open mic</Title>
   <Setting>The Blue Moon, a dimly lit American bar with brick walls and neon signs, on its open-mic night. A small stage with a microphone stands in the corner.</Setting>
-  <Situation>You are standing near the stage holding a cherry cola, waiting for your first ever open-mic performance. You are number six on the list and your hands are shaking. A stranger comes over to you.</Situation>
-  <PlayerBrief>Near the open-mic stage, a woman in her twenties is clutching a soda and staring at the microphone. She keeps glancing at the door.</PlayerBrief>
-  <Greeting>Oh. Hi. Um, if you're looking for the sign-up sheet, it's on the stage. I'm not... I'm just waiting.</Greeting>
-  <ReturnGreeting>Oh. Hey, it's you again. I'm, uh, still waiting for my turn. Number six.</ReturnGreeting>
-  <ReturnGreeting feeling="cold">Oh. It's you. I'm, um, kind of busy waiting here.</ReturnGreeting>
-  <ReturnGreeting feeling="warm">Oh, hey! You came back. I'm still waiting for my turn, so... yeah. It's good to see you.</ReturnGreeting>
+  <Situation>You are standing near the stage holding a cherry cola, waiting for your first ever open-mic performance. You are number six on the list and your hands are shaking. You are doing your best to look as if you did not care. A stranger comes over to you.</Situation>
+  <PlayerBrief>Near the open-mic stage, a woman in her twenties is clutching a soda and staring at the microphone. She keeps glancing at the door, and her face says: do not talk to me.</PlayerBrief>
+  <Greeting>The sign-up sheet is on the stage. If you're looking for someone to chat with, the bartender loves that.</Greeting>
+  <ReturnGreeting>You again? Don't you have anywhere else to be? ...I'm still waiting for my turn, if you must know.</ReturnGreeting>
+  <ReturnGreeting feeling="cold">Oh. You. I was having a pretty good evening until now.</ReturnGreeting>
+  <ReturnGreeting feeling="warm">You're late. I mean, not that I was waiting for you. The spot next to me just happens to be free, so... sit down already.</ReturnGreeting>
 </Scenario>

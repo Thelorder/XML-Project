@@ -52,7 +52,13 @@ namespace Dialog
             if (last.EndReason == ConversationSession.EndBoundaryStrikes || last.EndReason == ConversationSession.EndRapportLost)
                 return -max;
             float gained = last.FinalRapport - character.Rapport.Start;
-            return Math.Max(-max, Math.Min(max, (int)Math.Round(gained / Math.Max(1, rules.StartChangeDivisor))));
+            int divisor = rules.StartChangeDivisor;
+            // Some characters need several good conversations rather than one.
+            if (gained > 0 && character.Rapport.MaxReturnBonus > 0)
+                max = character.Rapport.MaxReturnBonus;
+            if (gained > 0 && character.Rapport.ReturnDivisor > 0)
+                divisor = character.Rapport.ReturnDivisor;
+            return Math.Max(-max, Math.Min(max, (int)Math.Round(gained / Math.Max(1, divisor))));
         }
 
         // ---------- from the start ----------

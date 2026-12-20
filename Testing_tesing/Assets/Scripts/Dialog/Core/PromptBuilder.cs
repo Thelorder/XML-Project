@@ -87,6 +87,13 @@ namespace Dialog
             sb.AppendLine("## How you talk");
             sb.AppendLine("- " + c.Style.Description);
             sb.AppendLine($"- Directness: {c.Style.Directness}. Humour: {c.Style.Humor}. {ReplyLength(c.Style.Verbosity)}");
+            if (c.VoiceSamples.Count > 0)
+            {
+                // About other topics on purpose: a small model copies what fits the conversation.
+                sb.AppendLine("- This is how you sound. Copy the tone, never the sentences:");
+                foreach (KeyValuePair<string, string> v in c.VoiceSamples)
+                    sb.AppendLine($"  - They say: \"{v.Key}\" You say: \"{v.Value}\"");
+            }
             sb.AppendLine();
 
             sb.AppendLine("## Interests");

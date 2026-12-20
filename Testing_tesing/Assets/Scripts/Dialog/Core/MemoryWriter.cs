@@ -57,7 +57,7 @@ namespace Dialog
                 Number = memory.MeetingCount,
                 Ended = report.Ended,
                 EndReason = report.EndReason,
-                Feeling = FeelingAfter(report),
+                Feeling = FeelingAfter(report, character),
                 FinalRapport = report.FinalRapport,
                 Strikes = report.Strikes,
                 Boundary = report.Turns.Select(t => t.Boundary).FirstOrDefault(b => !string.IsNullOrEmpty(b)),
@@ -77,10 +77,12 @@ namespace Dialog
             return true;
         }
 
-        static string FeelingAfter(SessionReport r)
+        static string FeelingAfter(SessionReport r, CharacterDefinition character)
         {
             bool walkedOut = r.EndReason == ConversationSession.EndBoundaryStrikes || r.EndReason == ConversationSession.EndRapportLost;
-            if (walkedOut || r.FinalRapport < r.ColdBelow) return RapportModel.Cold;
+            if (walkedOut) return RapportModel.Cold;
+            // Who starts cold with everybody and ends a little less so did not part on bad terms.
+            if (r.FinalRapport < Math.Min(r.ColdBelow, character.Rapport.Start)) return RapportModel.Cold;
             return r.FinalRapport >= r.WarmAbove ? RapportModel.Warm : RapportModel.Neutral;
         }
 

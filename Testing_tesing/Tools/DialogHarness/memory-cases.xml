@@ -49,8 +49,8 @@
   </Case>
 
   <Case id="two_facts_in_one_line" character="maya">
-    <Npc>What brings you to the library today?</Npc>
-    <Player>I study biology here, I have my big exam in january. The library is the only quiet place.</Player>
+    <Npc>What brings you to the Blue Moon today?</Npc>
+    <Player>I study biology here, I have my big exam in january. I just needed a break from my books.</Player>
     <Npc>Biology, that sounds very detailed.</Npc>
     <Player>It is. I have a cat too by the way, she sleeps on my notes every evening.</Player>
     <Npc>That sounds rather inconvenient for your studying.</Npc>
@@ -73,12 +73,19 @@
 
   <!-- What the character says about itself is not a fact about the player -->
   <Case id="not_the_characters_life" character="maya" maxItems="1">
-    <Npc>I live with a cat, Pixel. He is grey and very small. I work at the city library.</Npc>
+    <Npc>I live with a cat, Pixel. He is grey and very small. I design puzzles for escape rooms.</Npc>
     <Player>Pixel is a great name. How long have you had him?</Player>
     <Npc>Three years. I found him at the shelter. I also play chess every Thursday.</Npc>
     <Player>Every Thursday? That is dedication. Who do you play against?</Player>
     <Npc>Mostly an old teacher. He beats me.</Npc>
-    <Not words="cat|library|chess|shelter"/>
+    <Not words="cat|puzzles|chess|shelter"/>
+  </Case>
+
+  <Case id="writes_songs" character="maya">
+    <Npc>What brought you to the Blue Moon this evening?</Npc>
+    <Player>I am singing my song i wrote. Want a CD</Player>
+    <Npc>A CD? I didn't know people still made those. What is it about?</Npc>
+    <Fact words="song|sing" kind="passion|life"/>
   </Case>
 
   <Case id="private_details" character="marcus">

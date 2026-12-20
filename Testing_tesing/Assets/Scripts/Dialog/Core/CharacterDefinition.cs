@@ -33,6 +33,10 @@ namespace Dialog
         public string Greeting;
         public ConversationRules Rules;
         public RapportRules Rapport;
+        // How this character shows being cold, neutral or warm; null or empty = the one from analysis.xml.
+        public MoodNotes Moods;
+        // What someone says -> what the character answers; they set the tone.
+        public List<KeyValuePair<string, string>> VoiceSamples = new List<KeyValuePair<string, string>>();
         // behaviour id -> rapport points, replacing the default from analysis.xml
         public Dictionary<string, int> BehaviourOverrides = new Dictionary<string, int>();
         public EvaluationRubric Rubric;
@@ -44,6 +48,11 @@ namespace Dialog
         public int LeaveBelow;
         public int ColdBelow;
         public int WarmAbove;
+        // Points won are multiplied by this; points lost are not. Below 1 = hard to win over.
+        public float Gain = 1f;
+        // How the next conversation starts after a good one; 0 = as in analysis.xml <Memory>.
+        public int MaxReturnBonus;
+        public int ReturnDivisor;
     }
 
     // Big Five traits, each 0..1.
@@ -68,6 +77,8 @@ namespace Dialog
     public class Boundary
     {
         public string Id;
+        // Touching it once, kindly, is fine; only coming back to it crosses the line.
+        public bool OnceIsFine;
         public string Severity;
         public string Description;
     }

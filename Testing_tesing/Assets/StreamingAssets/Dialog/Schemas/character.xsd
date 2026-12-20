@@ -130,6 +130,8 @@
       <xs:extension base="NonEmptyText">
         <xs:attribute name="id" type="IdType" use="required"/>
         <xs:attribute name="severity" type="LowMediumHigh" default="medium"/>
+        <!-- Touching it once, kindly, is fine; only coming back to it crosses the line -->
+        <xs:attribute name="onceIsFine" type="xs:boolean" default="false"/>
       </xs:extension>
     </xs:simpleContent>
   </xs:complexType>
@@ -261,6 +263,45 @@
     <xs:attribute name="start" type="Percent" default="40"/>
     <xs:attribute name="coldBelow" type="Percent" default="25"/>
     <xs:attribute name="warmAbove" type="Percent" default="65"/>
+    <!-- Points won are multiplied by this, points lost are not: 0.6 = hard to win over -->
+    <xs:attribute name="gain" default="1">
+      <xs:simpleType>
+        <xs:restriction base="xs:decimal">
+          <xs:minInclusive value="0.1"/>
+          <xs:maxInclusive value="2"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <!-- After a good conversation the next one starts (points won / returnDivisor) higher, at most
+         maxReturnBonus. Left out: startChangeDivisor and maxStartChange from analysis.xml -->
+    <xs:attribute name="maxReturnBonus" type="Percent"/>
+    <xs:attribute name="returnDivisor" type="xs:positiveInteger"/>
+  </xs:complexType>
+
+  <!-- Short exchanges that show how the character sounds. Best about topics that will not come up in the
+       game: a small model copies whole sentences when they fit. -->
+  <xs:complexType name="VoiceSamplesType">
+    <xs:sequence>
+      <xs:element name="Sample" maxOccurs="8">
+        <xs:complexType>
+          <xs:simpleContent>
+            <xs:extension base="NonEmptyText">
+              <!-- What the other person says -->
+              <xs:attribute name="to" type="NonEmptyText" use="required"/>
+            </xs:extension>
+          </xs:simpleContent>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- How this character shows being cold, neutral or warm, instead of <Moods> in analysis.xml -->
+  <xs:complexType name="CharacterMoodsType">
+    <xs:sequence>
+      <xs:element name="Cold" type="NonEmptyText" minOccurs="0"/>
+      <xs:element name="Neutral" type="NonEmptyText" minOccurs="0"/>
+      <xs:element name="Warm" type="NonEmptyText" minOccurs="0"/>
+    </xs:sequence>
   </xs:complexType>
 
   <!-- Per-character points for behaviours from analysis.xml (ids are checked by the game) -->
@@ -310,6 +351,7 @@
         <xs:element name="Background" type="NonEmptyText"/>
         <xs:element name="Personality" type="PersonalityType"/>
         <xs:element name="CommunicationStyle" type="CommunicationStyleType"/>
+        <xs:element name="VoiceSamples" type="VoiceSamplesType" minOccurs="0"/>
         <xs:element name="Interests" type="InterestsType"/>
         <xs:element name="Boundaries" type="BoundariesType"/>
         <xs:element name="Triggers" type="TriggersType" minOccurs="0"/>
@@ -321,6 +363,7 @@
         <xs:element name="Greeting" type="NonEmptyText"/>
         <xs:element name="ConversationRules" type="ConversationRulesType"/>
         <xs:element name="RapportRules" type="RapportRulesType" minOccurs="0"/>
+        <xs:element name="Moods" type="CharacterMoodsType" minOccurs="0"/>
         <xs:element name="BehaviourOverrides" type="BehaviourOverridesType" minOccurs="0"/>
         <xs:element name="EvaluationRubric" type="EvaluationRubricType"/>
       </xs:sequence>

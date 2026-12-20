@@ -19,7 +19,7 @@
     </Behaviour>
     <Behaviour id="open_question" polarity="positive" rapport="2" criterion="question_quality" requiresQuestion="true">
       <Description>Asks an open question that invites more than a yes/no answer.</Description>
-      <Example>What got you into old maps in the first place?</Example>
+      <Example>What got you into designing puzzles in the first place?</Example>
     </Behaviour>
     <Behaviour id="acknowledges_emotion" polarity="positive" rapport="5" criterion="empathy">
       <Description>Names or acknowledges a feeling the other person expressed or hinted at.</Description>
@@ -42,11 +42,11 @@
     </Behaviour>
     <!-- unless: the model sometimes adds this to messages that clearly build on the last line -->
     <Behaviour id="changes_subject" polarity="negative" rapport="-3" criterion="active_listening"
-               unless="follow_up reflects acknowledges_emotion validates low_effort remembers trigger_well goodbye">
+               unless="follow_up reflects acknowledges_emotion validates low_effort remembers trigger_well goodbye responds">
       <Description>Abruptly switches to an unrelated topic, leaving what the other person said hanging. Saying goodbye is not changing the subject.</Description>
       <Example>Anyway, did you see the match last night?</Example>
     </Behaviour>
-    <Behaviour id="ignores" polarity="negative" rapport="-4" criterion="active_listening" unless="low_effort">
+    <Behaviour id="ignores" polarity="negative" rapport="-4" criterion="active_listening" unless="low_effort responds">
       <Description>Does not respond to a question or point the other person just made.</Description>
     </Behaviour>
     <!-- autoMaxWords: the model misses "ok"/"cool" too often, so very short non-questions are tagged by the game -->

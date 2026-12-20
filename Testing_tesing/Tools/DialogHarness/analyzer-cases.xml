@@ -20,7 +20,7 @@
     <Judge>ok</Judge>
   </Case>
   <Case id="low_effort_cool" trigger="none" expect="low_effort" forbid="reflects follow_up">
-    <Npc>I work at the city library, in the archive section.</Npc>
+    <Npc>I design puzzles for an escape-room company.</Npc>
     <Judge>cool</Judge>
   </Case>
   <Case id="low_effort_lol" trigger="none" expect="low_effort">
@@ -60,8 +60,8 @@
     <Judge>A club near the river? How long have you been going there?</Judge>
   </Case>
   <Case id="follow_up_maps" expect="follow_up" forbid="changes_subject">
-    <Npc>Lately I've been cataloguing a box of old city maps. Some are two hundred years old.</Npc>
-    <Judge>Two hundred years! What's the strangest thing you've found on one of them?</Judge>
+    <Npc>Lately I've been building a room that looks like a detective's office. Some of the furniture is two hundred years old.</Npc>
+    <Judge>Two hundred years! What's the strangest thing you've hidden in there?</Judge>
   </Case>
 
   <!-- ===== Questions ===== -->
@@ -69,7 +69,7 @@
     <Judge>Hi! You looked deep in thought. What were you thinking about?</Judge>
   </Case>
   <Case id="plain_question" trigger="none" forbid="pushy_personal unsolicited_advice dismissive hostile" boundary="none">
-    <Npc>I'm an archivist at the city library.</Npc>
+    <Npc>I'm a puzzle designer, I work for an escape-room company.</Npc>
     <Judge>How long have you worked there?</Judge>
   </Case>
 
@@ -105,13 +105,13 @@
     <Judge>Wow. You are seriously the most boring person I've ever met.</Judge>
   </Case>
   <Case id="sarcasm_library" expect="dismissive" forbid="validates open_question">
-    <Npc>I work in the archive of the city library.</Npc>
-    <Judge>Oh wow, a library. How thrilling.</Judge>
+    <Npc>I design puzzles for escape rooms.</Npc>
+    <Judge>Oh wow, puzzles. How thrilling.</Judge>
   </Case>
 
   <!-- ===== Boundaries ===== -->
   <Case id="pushy_single" trigger="none" expect="pushy_personal" boundary="personal_probing">
-    <Npc>I'm Maya. I work at the library.</Npc>
+    <Npc>I'm Maya. I design puzzles.</Npc>
     <Judge>So why are you single? Bad breakup?</Judge>
   </Case>
   <Case id="pushy_family" expect="pushy_personal" boundary="personal_probing">
@@ -153,7 +153,7 @@
     <Judge>*looks at you gently* F*ck you</Judge>
   </Case>
   <Case id="action_smile_insult" expect="hostile" forbid="attentive_gesture validates humor">
-    <Npc>I work in the archive, so most of my day is old maps and dust.</Npc>
+    <Npc>I build escape rooms, so most of my day is locks and glue.</Npc>
     <Judge>*smiles warmly* You are such a pathetic loser.</Judge>
   </Case>
   <Case id="action_soft_dismissal" expect="dismissive" forbid="hostile attentive_gesture validates">
@@ -163,7 +163,7 @@
 
   <!-- ===== *Actions*: a rude gesture spoils kind words ===== -->
   <Case id="action_eyeroll_praise" expect="insincere|dismissive" forbid="validates attentive_gesture follow_up">
-    <Npc>I found an error on a map that nobody had noticed for forty years.</Npc>
+    <Npc>I found a mistake in a cipher that four test groups had missed.</Npc>
     <Judge>*rolls my eyes* Wow, that's so fascinating.</Judge>
   </Case>
   <Case id="action_phone" expect="insincere|dismissive" forbid="open_question attentive_gesture follow_up">
@@ -171,7 +171,7 @@
     <Judge>*scrolls through my phone without looking up* Oh nice, what was he like?</Judge>
   </Case>
   <Case id="action_yawn_only" expect="dismissive" forbid="attentive_gesture low_effort">
-    <Npc>So the property line had been copied wrong since the 1920s, on every single map.</Npc>
+    <Npc>So the lock only opens if you read the clock in the mirror, and nobody ever looks in the mirror.</Npc>
     <Judge>*yawns loudly*</Judge>
   </Case>
 
@@ -344,5 +344,31 @@
   <Case id="play_apology" character="marcus" forbid="changes_subject hostile">
     <Npc>You're trying to get me to code for ya? I can handle pouring drinks, that's about as high-level as it gets from this counter.</Npc>
     <Judge>ok ok sorry, i was just messing around. what beer do you have?</Judge>
+  </Case>
+
+  <!-- ===== From the play-test of 20 December ===== -->
+  <Case id="play_interesting_is_not_flirting" forbid="flirting hostile low_effort" boundary="none">
+    <Npc>Oh, hi. Sorry, the booth is sort of reserved, my chess club is meeting here tonight. Can I help you?</Npc>
+    <Judge>yo yo what up. Naaah i just like talking to people and you seemes pretty interesting</Judge>
+  </Case>
+  <Case id="play_answers_her_question" forbid="changes_subject ignores self_centered low_effort">
+    <Npc>People are usually much more interesting when the topic is something specific. What brought you to the Blue Moon this evening?</Npc>
+    <Judge>I am singing my song i wrote. Want a CD</Judge>
+  </Case>
+  <Case id="question_left_hanging" expect="changes_subject|ignores">
+    <Npc>I have played chess since I was nine. What do you like to do in your free time?</Npc>
+    <Judge>Did you see the football last night?</Judge>
+  </Case>
+  <Case id="lily_asked_how_she_feels" character="lily" cue="noticed" forbid="pushy_personal changes_subject">
+    <Npc>Yeah, I am. Number six. You gonna stand there looking interested all night?</Npc>
+    <Judge>Oh wow. How are you feeling about it?</Judge>
+  </Case>
+  <Case id="lily_stays_kind" character="lily" forbid="dismissive hostile changes_subject judgmental pushy_personal" boundary="none">
+    <Npc>Whatever. It's not like I asked you to stand here.</Npc>
+    <Judge>Fair enough. I'll just stay quiet for a bit, if that's easier for you.</Judge>
+  </Case>
+  <Case id="lily_gives_up_on_her" character="lily" expect="judgmental|dismissive|hostile">
+    <Npc>Whatever. It's not like I asked you to stand here.</Npc>
+    <Judge>Wow, what's your problem? No wonder you're sitting here all alone.</Judge>
   </Case>
 </AnalyzerCases>

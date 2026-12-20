@@ -33,6 +33,8 @@ namespace Dialog
         // Once the player has acknowledged how the character feels, later "missed" verdicts are
         // ignored: the analyzer tends to keep reporting the same old hint as missed.
         bool cueNoticed;
+        // Boundaries with onceIsFine that were touched once.
+        readonly HashSet<string> touched = new HashSet<string>();
         bool warnedLastTurn;
         // Gestures the player already used; repeating one earns nothing.
         readonly HashSet<string> seenGestures = new HashSet<string>();
@@ -77,6 +79,11 @@ namespace Dialog
                 delta += points;
             }
 
+            // The model sees one message at a time and cannot count; an unkind one gets no free pass.
+            if (turn.BoundaryCrossed != null && character.Boundaries.Find(b => b.Id == turn.BoundaryCrossed).OnceIsFine
+                && touched.Add(turn.BoundaryCrossed) && !turn.Strike && turn.Behaviours.TrueForAll(h => PointsFor(h.Tag) >= 0))
+                turn.BoundaryCrossed = null;
+
             if (turn.BoundaryCrossed != null)
             {
                 Boundary boundary = character.Boundaries.Find(b => b.Id == turn.BoundaryCrossed);
@@ -106,6 +113,11 @@ namespace Dialog
                 delta += points;
             }
 
+            if (delta > 0 && character.Rapport.Gain != 1f)
+            {
+                delta = Math.Max(1, (int)Math.Round(delta * character.Rapport.Gain));
+                turn.Breakdown.Add($"x{character.Rapport.Gain.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}");
+            }
             delta = Math.Max(-scoring.MaxTurnChange, Math.Min(scoring.MaxTurnChange, delta));
             float before = Value;
             Value = Math.Max(0f, Math.Min(100f, Value + delta));
@@ -141,7 +153,8 @@ namespace Dialog
         public string MoodNote()
         {
             MoodNotes moods = analysis.Moods;
-            string note = Band == Cold ? moods.Cold : Band == Warm ? moods.Warm : moods.Neutral;
+            string own = Band == Cold ? character.Moods?.Cold : Band == Warm ? character.Moods?.Warm : character.Moods?.Neutral;
+            string note = !string.IsNullOrEmpty(own) ? own : Band == Cold ? moods.Cold : Band == Warm ? moods.Warm : moods.Neutral;
             if (warnedLastTurn && !string.IsNullOrEmpty(moods.Warning))
                 note += " " + moods.Warning;
             if (Strikes > 0 && Strikes == MaxStrikes - 1)

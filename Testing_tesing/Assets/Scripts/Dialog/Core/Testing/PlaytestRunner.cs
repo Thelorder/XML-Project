@@ -16,7 +16,7 @@ namespace Dialog.Testing
     //
     // Returning players: <Memory> (memory.xsd) is what the character remembers, or after="id" continues
     // from an earlier conversation of the same run that has remember="true". mentions="saxophone|jazz"
-    // = words the character has to bring up.
+    // = words the character has to bring up, avoids="archive|map" = words it must not say.
     //
     // The character's answers differ every time, so the checks are ranges and clear-cut labels.
     public class PlaytestRunner
@@ -232,6 +232,12 @@ namespace Dialog.Testing
                 string mentions = (string)script.Attribute("mentions");
                 if (mentions != null && session != null && !session.Transcript.Any(m => m.role == "assistant" && ToldTracker.Mentions(m.content, mentions.Split('|'), null)))
                     problems.Add($"never mentioned {mentions}");
+                string avoids = (string)script.Attribute("avoids");
+                foreach (string word in (avoids ?? "").Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (session != null && session.Transcript.Any(m => m.role == "assistant" && ToldTracker.Mentions(m.content, new[] { word }, null)))
+                        problems.Add($"talked about \"{word}\"");
+                }
                 if (r != null && ((bool?)script.Attribute("remember") ?? false))
                     Remember(r, PrintChecks);
                 else

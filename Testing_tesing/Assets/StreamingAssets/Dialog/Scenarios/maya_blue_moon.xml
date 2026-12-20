@@ -4,10 +4,10 @@
           xsi:noNamespaceSchemaLocation="../Schemas/scenario.xsd">
   <Title>Chess night at the Blue Moon</Title>
   <Setting>The Blue Moon, a dimly lit American bar with brick walls, a long wooden counter and neon signs, on a Thursday evening.</Setting>
-  <Situation>The room above the bakery where your chess club meets is being renovated, so this week the club is meeting in the corner booth of the Blue Moon. You arrived early, set up your wooden board and ordered a tea. Loud bars are not your thing and you feel a little out of place. A stranger walks up to your booth.</Situation>
-  <PlayerBrief>You stop by the Blue Moon after work. In the quiet corner booth, a woman sits alone with a cup of tea and a chess board, looking a bit out of place.</PlayerBrief>
-  <Greeting>Oh, hi. Sorry, the booth is sort of reserved, my chess club is meeting here tonight. Can I help you?</Greeting>
-  <ReturnGreeting>Oh, hello again. Of all the places to run into you. My chess club is meeting here tonight, the usual room is being renovated.</ReturnGreeting>
+  <Situation>The room above the bakery where your chess club meets is being renovated, so this week the club is meeting in the corner booth of the Blue Moon. You arrived early, set up your wooden board and ordered a tea. Loud bars are not your thing, so you have been passing the time by guessing who the other guests are. A stranger walks up to your booth.</Situation>
+  <PlayerBrief>You stop by the Blue Moon after work. In the quiet corner booth, a woman sits alone with a cup of tea and a chess board, watching the room as if it were a puzzle.</PlayerBrief>
+  <Greeting>Oh, hi. The booth is sort of reserved for my chess club, but they're late, as always. You don't look like you came for the chess, though. Am I right?</Greeting>
+  <ReturnGreeting>Oh, hello again. Of all the places to run into you. The others are late, so you have a few minutes before someone explains the Sicilian to you.</ReturnGreeting>
   <ReturnGreeting feeling="cold">Oh. Hello. The booth is taken tonight, my chess club is meeting here.</ReturnGreeting>
-  <ReturnGreeting feeling="warm">Oh, hello! What a nice surprise. My chess club is meeting here tonight, the usual room is being renovated.</ReturnGreeting>
+  <ReturnGreeting feeling="warm">Oh, hello! I was just guessing who would walk in next, and I got it wrong, which is nice for once. Sit down, the club is late anyway.</ReturnGreeting>
 </Scenario>
