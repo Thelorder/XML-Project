@@ -9,12 +9,12 @@ using UnityEngine;
 
 namespace Dialog.EditorTools
 {
-    // Dialog > Tests: runs the analyzer cases and the evaluator calibration against the local
+    // Dialog > Tests: runs the analyzer cases, the evaluator calibration and the play-tests against the local
     // Ollama model from inside the Editor (no Play mode, no console harness needed).
     // Test data lives in Tools/DialogHarness next to the console harness, which runs the same code.
     public class DialogTestsWindow : EditorWindow
     {
-        const string ToolsFolder = "Tools/DialogHarness";
+        public const string ToolsFolder = "Tools/DialogHarness";
 
         readonly StringBuilder output = new StringBuilder();
         Vector2 scroll;
@@ -39,6 +39,8 @@ namespace Dialog.EditorTools
                         RunAnalyzerCases();
                     if (GUILayout.Button("Run evaluator calibration"))
                         RunCalibration();
+                    if (GUILayout.Button("Run play-tests"))
+                        RunPlaytests();
                 }
                 using (new EditorGUI.DisabledScope(output.Length == 0))
                 {
@@ -81,6 +83,15 @@ namespace Dialog.EditorTools
             Begin("Running evaluator calibration...");
             new CalibrationRunner(data, client, Log).Run(root, ok =>
                 Finish(ok ? "Calibration PASSED" : "Calibration FAILED"));
+        }
+
+        void RunPlaytests()
+        {
+            if (!Prepare("playtests.xml", out GameData data, out OllamaClient client, out XElement root))
+                return;
+            Begin("Playing whole conversations (about 15 minutes)...");
+            new PlaytestRunner(data, client, Log).Run(root, null, (passed, total) =>
+                Finish($"Play-tests without problems: {passed}/{total}"));
         }
 
         bool Prepare(string file, out GameData data, out OllamaClient client, out XElement root)

@@ -53,6 +53,8 @@
             <xs:attribute name="enabled" type="xs:boolean" default="true"/>
             <!-- false = keep only scores and labels, not what was said -->
             <xs:attribute name="storeTranscripts" type="xs:boolean" default="true"/>
+            <!-- true = characters remember earlier conversations with the same player -->
+            <xs:attribute name="npcMemory" type="xs:boolean" default="true"/>
           </xs:complexType>
         </xs:element>
       </xs:sequence>

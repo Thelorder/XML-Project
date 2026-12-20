@@ -13,6 +13,8 @@ namespace Dialog
         public bool HistoryEnabled = true;
         // false = session files keep scores and labels but not what was said.
         public bool StoreTranscripts = true;
+        // Characters remember earlier conversations with the same player (NpcMemory).
+        public bool NpcMemory = true;
     }
 
     public class ModelRole

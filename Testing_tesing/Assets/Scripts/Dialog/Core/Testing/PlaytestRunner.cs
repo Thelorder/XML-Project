@@ -1,0 +1,249 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Xml.Linq;
+
+namespace Dialog.Testing
+{
+    // Plays the conversations in playtests.xml from start to report: the player lines are written,
+    // the character answers live, every turn is analysed and the evaluator scores the result,
+    // through the same classes as the game. Writes the whole transcript with the labels and the
+    // report, so that a session can be judged by reading it.
+    //
+    //   <Conversation id="..." character="maya" min="70" max="100" maxStrikes="0" end="player_ended">
+    //     <About>...</About>
+    //     <Say expect="follow_up|reflects" forbid="hostile" strike="false">...</Say>
+    //
+    // The character's answers differ every time, so the checks are ranges and clear-cut labels.
+    public class PlaytestRunner
+    {
+        const string PlayerEnded = "player_ended";
+
+        readonly GameData data;
+        readonly ILlmClient client;
+        readonly Action<string> log;
+        readonly List<string> summary = new List<string>();
+        int failed;
+
+        public PlaytestRunner(GameData data, ILlmClient client, Action<string> log)
+        {
+            this.data = data;
+            this.client = client;
+            this.log = log;
+        }
+
+        // only = ids to play, empty or null = all. onDone(conversations without problems, total)
+        public void Run(XElement root, ICollection<string> only, Action<int, int> onDone)
+        {
+            List<XElement> scripts = root.Elements("Conversation")
+                .Where(c => only == null || only.Count == 0 || only.Contains((string)c.Attribute("id"))).ToList();
+            summary.Add($"{"conversation",-24} {"turns",5} {"rapport",7} {"strikes",7} {"score",5} {"repeats",7}  end");
+            Next(scripts, 0, () =>
+            {
+                log("");
+                log("========== SUMMARY ==========");
+                summary.ForEach(log);
+                onDone(scripts.Count - failed, scripts.Count);
+            });
+        }
+
+        void Next(List<XElement> scripts, int index, Action done)
+        {
+            if (index >= scripts.Count)
+                done();
+            else
+                new Playthrough(this, scripts[index]).Start(() => Next(scripts, index + 1, done));
+        }
+
+        // One conversation.
+        class Playthrough
+        {
+            readonly PlaytestRunner owner;
+            readonly Action<string> log;
+            readonly XElement script;
+            readonly string id;
+            readonly List<XElement> lines;
+            readonly List<string> problems = new List<string>();
+            readonly HashSet<string> stories = new HashSet<string>();
+            ConversationSession session;
+            Action done;
+            int next;
+            int repeats;
+            bool waitingForGoodbye;
+
+            public Playthrough(PlaytestRunner owner, XElement script)
+            {
+                this.owner = owner;
+                this.script = script;
+                log = owner.log;
+                id = (string)script.Attribute("id");
+                lines = script.Elements("Say").ToList();
+            }
+
+            public void Start(Action done)
+            {
+                this.done = done;
+                log("");
+                log($"========== {id} ==========");
+                log((script.Element("About")?.Value ?? "").Trim());
+
+                CharacterDefinition character = owner.data.FindCharacter((string)script.Attribute("character"));
+                if (character == null)
+                {
+                    problems.Add($"unknown character '{(string)script.Attribute("character")}'");
+                    Finish(null);
+                    return;
+                }
+                ScenarioDefinition scenario = owner.data.FindScenario((string)script.Attribute("scenario"), character.Id);
+                session = new ConversationSession(character, scenario, owner.data, owner.client);
+                session.NpcReplyCompleted += OnReply;
+                session.TurnAnalyzed += OnAnalyzed;
+                session.ReplyFailed += error =>
+                {
+                    problems.Add("the character could not answer: " + error);
+                    Evaluate();
+                };
+                session.Ended += _ =>
+                {
+                    if (waitingForGoodbye)
+                        Evaluate();
+                };
+                log("");
+                OnReply(session.Transcript[0].content);
+                SayNext();
+            }
+
+            void SayNext()
+            {
+                if (next >= lines.Count)
+                {
+                    Evaluate();
+                    return;
+                }
+                string text = lines[next++].Value.Trim();
+                log($"{next,2}. PLAYER: {text}");
+                if (!session.SendPlayerMessage(text))
+                {
+                    problems.Add($"line {next} could not be sent");
+                    Evaluate();
+                }
+            }
+
+            void OnReply(string reply)
+            {
+                CharacterDefinition c = session.Character;
+                List<string> told = c.Disclosures.Where(d => ToldTracker.Mentions(reply, d.Signs, d.Text)).Select(d => d.Id).ToList();
+                List<string> again = told.Where(stories.Contains).ToList();
+                repeats += again.Count;
+                stories.UnionWith(told);
+                log($"    {c.Name.ToUpperInvariant()}: {reply.Replace("\n", " ")}");
+                if (told.Count > 0)
+                    log($"        (story: {string.Join(", ", told.Select(t => again.Contains(t) ? t + " AGAIN" : t))})");
+
+                foreach (string phrase in Split((string)script.Attribute("never"), ','))
+                {
+                    if (ToldTracker.Mentions(reply, new[] { phrase }, null))
+                        problems.Add($"{c.Name} said \"{phrase}\" after line {next}");
+                }
+            }
+
+            void OnAnalyzed(TurnAnalysis t)
+            {
+                string result = t.Failed ? "ANALYSIS FAILED: " + t.Error : string.Join(", ", t.Breakdown.DefaultIfEmpty("nothing"));
+                log($"        [{result}] -> {t.RapportAfter:0}, {session.Rapport.Band}");
+                Check(lines[next - 1], t);
+
+                if (session.IsOver)
+                    Evaluate();
+                else if (session.Rapport.StruckOut || session.Rapport.Lost)
+                    waitingForGoodbye = true; // the session now lets the character say goodbye
+                else
+                    SayNext();
+            }
+
+            void Check(XElement line, TurnAnalysis t)
+            {
+                var found = new HashSet<string>(t.Behaviours.Select(b => b.Tag));
+                foreach (string tag in Split((string)line.Attribute("expect"), ' '))
+                {
+                    if (!tag.Split('|').Any(found.Contains))
+                        problems.Add($"line {next}: missing {tag}");
+                }
+                foreach (string tag in Split((string)line.Attribute("forbid"), ' '))
+                {
+                    if (found.Contains(tag))
+                        problems.Add($"line {next}: unwanted {tag}");
+                }
+                bool? strike = (bool?)line.Attribute("strike");
+                if (strike != null && strike != t.Strike)
+                    problems.Add($"line {next}: {(t.Strike ? "unfair strike" : "no strike")}");
+            }
+
+            void Evaluate()
+            {
+                waitingForGoodbye = false;
+                session.Close(PlayerEnded);
+                new ConversationReporter(owner.data, owner.client, null).Run(ReportInput.FromSession(session, "playtest"), null, Finish);
+            }
+
+            void Finish(SessionReport r)
+            {
+                if (r != null)
+                {
+                    PrintReport(r);
+                    int min = (int?)script.Attribute("min") ?? 0, max = (int?)script.Attribute("max") ?? r.MaxTotal;
+                    if (r.Total < min || r.Total > max)
+                        problems.Add($"score {r.Total} is outside {min}-{max}");
+                    int minStrikes = (int?)script.Attribute("minStrikes") ?? 0, maxStrikes = (int?)script.Attribute("maxStrikes") ?? int.MaxValue;
+                    if (r.Strikes < minStrikes || r.Strikes > maxStrikes)
+                        problems.Add($"{r.Strikes} strikes (expected {(r.Strikes < minStrikes ? "at least " + minStrikes : "at most " + maxStrikes)})");
+                    string end = (string)script.Attribute("end");
+                    if (end != null && end != r.EndReason)
+                        problems.Add($"ended with {r.EndReason} (expected {end})");
+                    if (!r.EvaluatorOk)
+                        problems.Add("evaluator failed: " + r.EvaluatorError);
+                    owner.summary.Add($"{id,-24} {r.PlayerTurns,5} {r.FinalRapport,7:0} {r.Strikes + "/" + r.MaxStrikes,7} {r.Total,5} {repeats,7}  {r.EndReason}");
+                }
+                else
+                {
+                    owner.summary.Add($"{id,-24} not played");
+                }
+
+                log(problems.Count == 0 ? "  CHECKS: all fine" : "  CHECKS:");
+                foreach (string p in problems)
+                {
+                    log("    - " + p);
+                    owner.summary.Add("    - " + p);
+                }
+                if (problems.Count > 0)
+                    owner.failed++;
+                done();
+            }
+
+            void PrintReport(SessionReport r)
+            {
+                log("");
+                log($"  REPORT: {r.Total}/{r.MaxTotal}, rapport {r.StartRapport:0} -> {r.FinalRapport:0}, strikes {r.Strikes}/{r.MaxStrikes}, {r.EndReason}");
+                foreach (CriterionScore c in r.Criteria)
+                {
+                    log($"    {c.Label,-22} {c.Score:0.0}  (coach {(c.EvaluatorScore.HasValue ? c.EvaluatorScore.Value.ToString("0") : "-")}, labels {c.LabelScore:0.0})  {c.Comment}");
+                    if (!string.IsNullOrEmpty(c.EvidenceQuote))
+                        log($"        quote: \"{c.EvidenceQuote}\"{(c.EvidenceVerified ? "" : "  (NOT FOUND)")}");
+                }
+                log("    Overview: " + r.Overview);
+                log("    Strengths: " + string.Join(" | ", r.Strengths));
+                log("    Weaknesses: " + string.Join(" | ", r.Weaknesses));
+                log("    Next time: " + r.Recommendation);
+                if (r.RewriteLine > 0)
+                    log($"    Better: \"{session.Transcript[r.RewriteLine - 1].content}\" -> \"{r.RewriteText}\"");
+                foreach (TurnRecord t in r.Turns.Where(t => t.Flags.Count > 0))
+                    log($"    Flagged {t.Number}: {string.Join(" / ", t.Flags)}");
+            }
+
+            static IEnumerable<string> Split(string value, char separator)
+            {
+                return (value ?? "").Split(separator).Select(s => s.Trim()).Where(s => s.Length > 0);
+            }
+        }
+    }
+}

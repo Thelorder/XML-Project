@@ -13,5 +13,7 @@ namespace Dialog
         public string PlayerBrief;
         // null = use the character's own greeting
         public string Greeting;
+        // null = Greeting is used for returning players too
+        public string ReturnGreeting;
     }
 }

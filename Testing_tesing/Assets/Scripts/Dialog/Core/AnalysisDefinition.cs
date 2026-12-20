@@ -11,9 +11,11 @@ namespace Dialog
         public AnalysisScoring Scoring;
         public MoodNotes Moods;
         public ReportRules Report = new ReportRules();
+        // How spoken words and *actions* combine, in order (see ActionRules).
+        public List<ActionRule> ActionRules = new List<ActionRule>();
 
-        // Behaviours the LLM may choose; word-count ones are decided by the game alone.
-        public IEnumerable<BehaviourDefinition> LlmBehaviours => Behaviours.Where(b => b.AutoMaxWords <= 0);
+        // Behaviours the LLM may choose; word-count and rule-only ones are decided by the game alone.
+        public IEnumerable<BehaviourDefinition> LlmBehaviours => Behaviours.Where(b => b.AutoMaxWords <= 0 && !b.RuleOnly);
 
         public BehaviourDefinition FindBehaviour(string id)
         {
@@ -31,6 +33,10 @@ namespace Dialog
         public int AutoMaxWords;
         // Dropped by the game when the message has no question mark.
         public bool RequiresQuestion;
+        // Dropped when one of these was found in the same message (also "trigger_well", "goodbye").
+        public List<string> Unless = new List<string>();
+        // Only added by <ActionRules>, never offered to the LLM.
+        public bool RuleOnly;
         // Always counts as a strike, whatever the character's boundaries.
         public bool Strike;
         public string Description;
@@ -46,6 +52,8 @@ namespace Dialog
         public int BoundaryLow;
         public int BoundaryMedium;
         public int BoundaryHigh;
+        // Severities whose first crossing in a conversation costs points but no strike.
+        public List<string> WarnFirst = new List<string>();
         public int CueNoticed;
         public int CueMissed;
         // Rubric criterion each kind of finding counts towards in the report (null = none).
@@ -59,8 +67,12 @@ namespace Dialog
     {
         public float EvaluatorWeight = 0.5f;
         public float NeutralScore = 3f;
-        public float CleanScore = 4f;
+        public float CleanScore = 5f;
+        // criterion -> starting label score, replacing neutralScore/cleanScore
+        public Dictionary<string, float> StartScores = new Dictionary<string, float>();
         public int PointsPerStep = 2;
+        // How much each strike lowers the best boundaries score the evaluator may give.
+        public float StrikePenalty = 2f;
         public int PatternSessions = 5;
         public int PatternMinSessions = 2;
     }
@@ -70,6 +82,10 @@ namespace Dialog
         public string Cold;
         public string Neutral;
         public string Warm;
+        // Added to Warm: ShareDetail while there is something new to tell, otherwise StayWithThem.
+        public string ShareDetail;
+        public string StayWithThem;
+        public string Warning;
         public string LastWarning;
         public string Leave;
     }

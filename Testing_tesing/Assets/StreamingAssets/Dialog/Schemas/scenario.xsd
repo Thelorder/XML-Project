@@ -30,6 +30,9 @@
         <xs:element name="PlayerBrief" type="NonEmptyText"/>
         <!-- Replaces the character's default greeting -->
         <xs:element name="Greeting" type="NonEmptyText" minOccurs="0"/>
+        <!-- Used instead of Greeting when the player has talked to this character before
+             (NPC memory, <History npcMemory="true"/> in settings.xml) -->
+        <xs:element name="ReturnGreeting" type="NonEmptyText" minOccurs="0"/>
       </xs:sequence>
       <xs:attribute name="id" type="IdType" use="required"/>
       <!-- id of the character XML (checked by the game) -->

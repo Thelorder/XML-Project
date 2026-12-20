@@ -84,6 +84,7 @@ namespace Dialog
                     Situation = Text(root, "Situation"),
                     PlayerBrief = Text(root, "PlayerBrief"),
                     Greeting = Text(root, "Greeting"),
+                    ReturnGreeting = Text(root, "ReturnGreeting"),
                 };
                 if (scenarios.Any(s => s.Id == scenario.Id))
                 {
@@ -115,6 +116,7 @@ namespace Dialog
                 Evaluator = ReadModelRole(root.Element("Evaluator")),
                 HistoryEnabled = (bool?)history?.Attribute("enabled") ?? true,
                 StoreTranscripts = (bool?)history?.Attribute("storeTranscripts") ?? true,
+                NpcMemory = (bool?)history?.Attribute("npcMemory") ?? true,
             };
         }
 
@@ -139,6 +141,8 @@ namespace Dialog
                     AutoMaxWords = (int?)e.Attribute("autoMaxWords") ?? 0,
                     RequiresQuestion = (bool?)e.Attribute("requiresQuestion") ?? false,
                     Strike = (bool?)e.Attribute("strike") ?? false,
+                    RuleOnly = (bool?)e.Attribute("ruleOnly") ?? false,
+                    Unless = Tokens(e, "unless"),
                     Description = Text(e, "Description"),
                     Examples = e.Elements("Example").Select(x => x.Value.Trim()).ToList(),
                 }).ToList(),
@@ -151,6 +155,7 @@ namespace Dialog
                     BoundaryLow = (int)scoring.Element("Boundary").Attribute("low"),
                     BoundaryMedium = (int)scoring.Element("Boundary").Attribute("medium"),
                     BoundaryHigh = (int)scoring.Element("Boundary").Attribute("high"),
+                    WarnFirst = Tokens(scoring.Element("Boundary"), "warnFirst"),
                     CueNoticed = (int)scoring.Element("Cue").Attribute("noticed"),
                     CueMissed = (int)scoring.Element("Cue").Attribute("missed"),
                     TriggerCriterion = (string)scoring.Element("Trigger").Attribute("criterion"),
@@ -158,11 +163,15 @@ namespace Dialog
                     CueCriterion = (string)scoring.Element("Cue").Attribute("criterion"),
                 },
                 Report = ReadReportRules(root.Element("Report")),
+                ActionRules = ReadActionRules(root.Element("ActionRules")),
                 Moods = new MoodNotes
                 {
                     Cold = Text(moods, "Cold"),
                     Neutral = Text(moods, "Neutral"),
                     Warm = Text(moods, "Warm"),
+                    ShareDetail = Text(moods, "ShareDetail"),
+                    StayWithThem = Text(moods, "StayWithThem"),
+                    Warning = Text(moods, "Warning"),
                     LastWarning = Text(moods, "LastWarning"),
                     Leave = Text(moods, "Leave"),
                 },
@@ -364,6 +373,8 @@ namespace Dialog
                     Id = (string)e.Attribute("id"),
                     Topic = (string)e.Attribute("topic"),
                     Description = e.Value.Trim(),
+                    Signs = Signs(e),
+                    ByTurn = (int?)e.Attribute("byTurn") ?? 0,
                 }).ToList();
             }
 
@@ -376,6 +387,7 @@ namespace Dialog
                     Level = (string)e.Attribute("level"),
                     Topic = (string)e.Attribute("topic") ?? "",
                     Text = e.Value.Trim(),
+                    Signs = Signs(e),
                 }).ToList();
             }
 
@@ -386,6 +398,7 @@ namespace Dialog
                 {
                     Level = (string)e.Attribute("level"),
                     Text = e.Value.Trim(),
+                    Signs = Signs(e),
                 }).ToList();
             }
 
@@ -430,6 +443,39 @@ namespace Dialog
             return c;
         }
 
+        // <ActionRules> is optional: without it, messages with *actions* are scored like any other.
+        // That each tag exists is checked by the XSD (xs:keyref).
+        // Attribute with several words: unless="hostile dismissive".
+        static List<string> Tokens(XElement e, string attribute)
+        {
+            return ((string)e.Attribute(attribute) ?? "").Split((char[])null, StringSplitOptions.RemoveEmptyEntries).ToList();
+        }
+
+        // Comma-separated phrases: signs="Cubs game, Wrigley Field".
+        static List<string> Signs(XElement e)
+        {
+            return ((string)e.Attribute("signs") ?? "").Split(',').Select(s => s.Trim()).Where(s => s.Length > 0).ToList();
+        }
+
+        static List<ActionRule> ReadActionRules(XElement e)
+        {
+            if (e == null)
+                return new List<ActionRule>();
+            return e.Elements("Rule").Select(r => new ActionRule
+            {
+                Id = (string)r.Attribute("id"),
+                Words = Tokens(r, "words"),
+                Action = Tokens(r, "action"),
+                Touch = Tokens(r, "touch"),
+                Mood = Tokens(r, "mood"),
+                Controls = (bool?)r.Attribute("controls"),
+                Tag = (string)r.Attribute("tag"),
+                Unless = Tokens(r, "unless"),
+                Drop = Tokens(r, "drop"),
+                DropPositive = (bool?)r.Attribute("dropPositive") ?? false,
+            }).ToList();
+        }
+
         // <Report> is optional; missing attributes keep the defaults from the XSD.
         static ReportRules ReadReportRules(XElement e)
         {
@@ -439,6 +485,9 @@ namespace Dialog
             if (e.Attribute("evaluatorWeight") != null) rules.EvaluatorWeight = Float(e, "evaluatorWeight");
             if (e.Attribute("neutralScore") != null) rules.NeutralScore = Float(e, "neutralScore");
             if (e.Attribute("cleanScore") != null) rules.CleanScore = Float(e, "cleanScore");
+            if (e.Attribute("strikePenalty") != null) rules.StrikePenalty = Float(e, "strikePenalty");
+            foreach (XElement start in e.Elements("Start"))
+                rules.StartScores[(string)start.Attribute("criterion")] = Float(start, "score");
             rules.PointsPerStep = (int?)e.Attribute("pointsPerStep") ?? rules.PointsPerStep;
             rules.PatternSessions = (int?)e.Attribute("patternSessions") ?? rules.PatternSessions;
             rules.PatternMinSessions = (int?)e.Attribute("patternMinSessions") ?? rules.PatternMinSessions;

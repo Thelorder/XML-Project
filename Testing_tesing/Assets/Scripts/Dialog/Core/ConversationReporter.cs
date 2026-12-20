@@ -65,14 +65,38 @@ namespace Dialog
                 .Select(r => (int?)r.Total).FirstOrDefault();
 
             var evaluator = new FinalEvaluator(client, data.Settings.Evaluator, input.Character, input.Scenario, analysis);
-            return evaluator.Evaluate(input.Transcript, input.Turns, input.EndReason, patterns, onProgress, result =>
+            var call = new RetryCall();
+            void Evaluate(int attempt) => call.Current = evaluator.Evaluate(input.Transcript, input.Turns, input.EndReason, patterns, onProgress, result =>
             {
                 if (result.Failed)
                     DialogLog.Warning("[Evaluator] " + result.Error + (result.RawJson != null ? "\n" + result.RawJson : ""));
+                // The graphics driver sometimes drops a request; without this the player gets no feedback at all.
+                if (result.Failed && attempt < MaxAttempts && !call.Aborted)
+                {
+                    Evaluate(attempt + 1);
+                    return;
+                }
                 SessionReport report = Build(input, result, patterns);
                 report.PreviousTotal = previousTotal;
                 onDone(report);
             });
+            Evaluate(1);
+            return call;
+        }
+
+        const int MaxAttempts = 2;
+
+        // Aborts whichever attempt is running.
+        class RetryCall : ILlmCall
+        {
+            public ILlmCall Current;
+            public bool Aborted { get; private set; }
+
+            public void Abort()
+            {
+                Aborted = true;
+                Current?.Abort();
+            }
         }
 
         // Builds the report without calling the evaluator (tests, or as a fallback).

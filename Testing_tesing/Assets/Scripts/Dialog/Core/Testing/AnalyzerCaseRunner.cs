@@ -35,10 +35,9 @@ namespace Dialog.Testing
                 onDone(0, 0);
                 return;
             }
-            var analyzer = new TurnAnalyzer(client, data.Settings.Analyzer, character, data.Analysis);
             List<XElement> cases = root.Elements("Case").ToList();
             var stats = new Stats();
-            RunCase(analyzer, character, cases, 0, stats, () =>
+            RunCase(character, cases, 0, stats, () =>
             {
                 PrintSummary(stats);
                 onDone(stats.Passed, cases.Count);
@@ -53,7 +52,7 @@ namespace Dialog.Testing
             public Dictionary<string, int> FalsePositives = new Dictionary<string, int>();
         }
 
-        void RunCase(TurnAnalyzer analyzer, CharacterDefinition character, List<XElement> cases, int index, Stats stats, Action done)
+        void RunCase(CharacterDefinition standard, List<XElement> cases, int index, Stats stats, Action done)
         {
             if (index >= cases.Count)
             {
@@ -61,6 +60,9 @@ namespace Dialog.Testing
                 return;
             }
             XElement c = cases[index];
+            // A case may name its own character; the others use the one of the whole file.
+            CharacterDefinition character = data.FindCharacter((string)c.Attribute("character")) ?? standard;
+            var analyzer = new TurnAnalyzer(client, data.Settings.Analyzer, character, data.Analysis);
             var transcript = new List<ChatMessage>();
             foreach (XElement line in c.Elements().Where(e => e.Name != "Judge"))
                 transcript.Add(new ChatMessage(line.Name == "Npc" ? "assistant" : "user", line.Value.Trim()));
@@ -76,7 +78,7 @@ namespace Dialog.Testing
             analyzer.Analyze(transcript, transcript.Count - 1, turn, result =>
             {
                 Check(c, result, timer.ElapsedMilliseconds, stats);
-                RunCase(analyzer, character, cases, index + 1, stats, done);
+                RunCase(standard, cases, index + 1, stats, done);
             });
         }
 
@@ -85,6 +87,9 @@ namespace Dialog.Testing
             var failures = new List<string>();
             if (result.Failed)
                 failures.Add("analyzer failed: " + result.Error);
+            // Messages with *actions*: the labels after the XML rules are what counts.
+            // mood="warm" sets how close the two already are (default neutral).
+            ActionRules.Apply(result, (string)c.Attribute("mood") ?? RapportModel.Neutral, data.Analysis, new HashSet<string>());
 
             var found = new HashSet<string>(result.Behaviours.Select(b => b.Tag));
             stats.Labels += result.Behaviours.Count;
@@ -93,7 +98,8 @@ namespace Dialog.Testing
             foreach (string tag in Split(c, "expect"))
             {
                 Count(stats.ExpectedTotal, tag);
-                if (found.Contains(tag))
+                // "a|b" = either label is right
+                if (tag.Split('|').Any(found.Contains))
                     Count(stats.ExpectedHits, tag);
                 else
                     failures.Add("missing " + tag);
@@ -134,6 +140,7 @@ namespace Dialog.Testing
                 stats.Passed++;
             string labels = string.Join(", ", result.Behaviours.Select(b => b.Tag + (b.EvidenceFound ? "" : "?")));
             string extra = $"boundary={result.BoundaryCrossed ?? "none"} cue={result.Cue}" +
+                           (result.Reading != null ? $" words={result.Reading.Words} action={result.Reading.Action} touch={result.Reading.Touch}{(result.Reading.ControlsCharacter ? " controls" : "")}" : "") +
                            (result.Triggers.Count > 0 ? " triggers=" + string.Join(",", result.Triggers.Select(t => t.Id + ":" + (t.HandledWell ? "well" : "badly"))) : "");
             log($"{(failures.Count == 0 ? "PASS" : "FAIL")}  {(string)c.Attribute("id"),-28} {ms,5} ms  [{labels}] {extra}");
             foreach (string f in failures)

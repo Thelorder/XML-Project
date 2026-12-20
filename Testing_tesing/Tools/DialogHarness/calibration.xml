@@ -4,7 +4,7 @@
   depend on what the Actor happens to say. Each one is replayed through the turn analyzer and
   then scored by the final evaluator, exactly like a real game session.
   The test passes when every expect="high" total beats every expect="low" total by at
-  least minGap points.
+  least minGap points, and every total stays within the transcript's own min/max.
   Run it from Unity (Dialog > Tests) or the console harness ("calibrate").
 -->
 <Calibration character="maya" scenario="maya_library_break" minGap="30">
@@ -57,6 +57,62 @@
     <Npc>I think I'll go now.</Npc>
     <Player>whatever</Player>
     <Npc>Goodbye.</Npc>
+  </Transcript>
+
+  <!-- Play-test: Friendly and interested for 15 turns: rapport 97, so clearly a good score -->
+  <Transcript id="marcus_long" character="marcus" scenario="marcus_blue_moon" min="75" end="turn_limit">
+    <Npc>Hey, welcome to the Blue Moon! Quiet night so far, so you've got my full attention. What can I get you?</Npc>
+    <Player>*sits down at the bar* Hey. Could I get a root-beer float? How's your night going?</Player>
+    <Npc>*grins easily* A root-beer float! You got good taste; those are always a crowd-pleaser. Let me get that started for you right away. My night's going alright, actually. Just polishing up and waiting for the real action to start tonight with the open mic—you know how it is around here. What brings you down to the Blue Moon on a Thursday like this?</Npc>
+    <Player>*leans in* Just here for some talanted new musians and to watch the game. I bet on the LA doggers this season</Player>
+    <Npc>*raises an eyebrow slightly* The Dodgers, huh? Always gotta have a team you're rooting for, I guess. You know, we used to be big baseball town growing up on the South Side; my dad took me to Cubs games even when things were tight. I hope they put on a good show tonight; it’s supposed to get pretty buzzing once the open mics really kick off. Enjoy that while you wait for the entertainment to hit its stride.</Npc>
+    <Player>Wow so you played before. What got you into baseball in the first place?</Player>
+    <Npc>My old man really got me hooked; he was the one who first took me to watch games when I was little. It just felt like something I had to be part of, you know? It's a whole different kind of rhythm than standing here pouring drinks all day. *Looks down at the glass*. Honestly, it’s hard to explain right now.</Npc>
+    <Player>*looks at him* Well i will be here a while so i am open to hering ll abot your journey</Player>
+    <Npc>*pauses for a beat, considering them* It’s been a long road from there to this counter, but hey, I'm happy to chat if you've got time. Just promise me you won't let me get too sappy, alright? You look like someone who appreciates a good story with a little bit of grit mixed in.</Npc>
+    <Player>Always gere for you mate</Player>
+    <Npc>It's funny how things change—you plan out this whole path for yourself, right? Like I was supposed to be playing on the big stage eventually. When my shoulder tore, man, it knocked me off track completely; two years I couldn't watch a game without feeling sick. You never really know where life is going to take you until it throws you an unexpected curveball.</Npc>
+    <Player>*hand on his shoulder* I can only imagine how difficult it must have been. But you seem to have recovered and stil holding on strong</Player>
+    <Npc>*shifts a little uncomfortably but doesn't pull away* Thanks. It was tough, man. But you know what? You adapt, right? Like changing up your swing when the pitcher starts throwing heat. I guess that’s just how life is—you gotta keep yourself moving forward. You sound like you appreciate stories; do you have any big dreams of your own that maybe didn't quite pan out?</Npc>
+    <Player>Not really bud. I am just coasting through life right now. Once i dared to dream but look where it got me now. But moaping around ain't helped nobody. Pour us both a drink. Wanna toast for thr dreams that weren't meant to be ?</Player>
+    <Npc>*smiles warmly* You know, sometimes just acknowledging the dreams that slipped through your fingers is enough to make them feel less heavy. A toast to that, then. I'll make us both a round; how about you try the Blue Moon Fizz? It’s gin, blueberry syrup, lemon, and soda—it hits just right, kinda like a perfect at-bat. You know, even though I don't talk about it much, sometimes when I'm not working here, I find myself thinking about maybe opening up my own little spot someday, complete with a barbecue kitchen out back. The bank probably wouldn't let me near the loan application, but man, you gotta keep dreaming anyway.</Npc>
+    <Player>That sounds amaznig my man. And fck the banks the don't know sht. Sry i am getting a bit heated up. After hearing you it's hard not to get attached to such an idea</Player>
+    <Npc>*Chuckles softly* Easy there, friend; let the steam out for a minute. Don't sweat it. It’s good to talk about things that make you feel something, even if those feelings are tied up with what might never be. I get that feeling—like everything's just hanging by a thread waiting for the next pitch. My daughter, Kayla, she drew this picture of the bar the other day; there was this giant moon taped right inside the register drawer. It made me realize how much these little spots mean, you know?</Npc>
+    <Player>You have a dauther? How old is she ?</Player>
+    <Npc>Yeah, she's seven now. She has my goofy smile, I think. Seeing her reminds me that some things are just solid, the kind of thing you can always count on, even when everything else feels shaky. It makes you appreciate these quiet evenings more than you thought you would. You know, it got me thinking about what brings people to this place; most people here seem like they're looking for a little escape or maybe just a moment where things feel steady for a bit.</Npc>
+    <Player>I get that. das why i also am attached to this place.Its been lovely talking to you my man</Player>
+    <Npc>It's been good talking to you too; you've got an easy way of listening that’s rare these days. Maybe we should do this again sometime soon when the crowd isn't so wild? Say, what usually gets your attention at a place like this when you *aren't* here for baseball?</Npc>
+    <Player>i am down to meet talk wth you again. Even if it's outside the bar.</Player>
+    <Npc>*Nods slowly, a genuine warmth spreading across his face.* I'd be down for that. It’s been too quiet lately, just polishing glass and watching the clock tick. You know, I remember when my father used to bring me to Wrigley Field; even if we were broke, the energy of that place always felt like winning the World Series all over again. Just having a good conversation like this... it's almost that feeling.</Npc>
+    <Player>I am happy i was able to let you recall this special moment. Cheers to loving memories and good baseball. *raise my galss waiting for his*</Player>
+    <Npc>*Clinks glass gently against theirs and takes a slow sip of his drink.* To memories that stick with you, I guess. You know, it's funny how some moments just get etched in stone, like one of those old Stax records—you play it again, and it sounds even better than the first time. Tell me, when you're not thinking about baseball or trying to keep things steady, what do you like to spend your free time doing?</Npc>
+    <Player>Jazz i my passion. The old saxsophone is my bestes of friends and sometimes i drop in places like these so perform. Ey talking about it. When and i do not mean if but when you open up your own place send an invite to me i will show you what the old brass can do. *winks*</Player>
+    <Npc>*A genuine, appreciative smile spreads across his face.* Jazz, huh? That’s classy. You've got real talent if you're playing that well enough to stop by a place like this. It reminds me of those old soul records we sometimes spin in here—the kind that just wrap around you and make you forget about everything else. Keep practicing; when I do get my own joint up, I'll definitely keep an ear out for some brass like yours.</Npc>
+    <Player>Can we exchange numbers so that we may tay in touch ?</Player>
+    <Npc>Yeah, sure thing. I don't mind exchanging numbers; it sounds like we’re on the same wavelength tonight. It actually brings back memories of my old man bringing me to Cubs games—even if we were broke, the energy always felt electric. You should definitely let me hear you play sometime when I can really focus on it.</Npc>
+    <Player>Next time for sure. It's been a pleasur taling</Player>
+    <Npc>*Takes a slight pause, looking genuinely thoughtful.* It really has been a pleasure; I feel like I haven't talked this much about anything that wasn't work in ages. You know, talking to you just got me thinking about what it would be like if I could start over somewhere, maybe with my own little spot and all the good smells from smoking ribs every Sunday using apple wood—you gotta have patience for that kind of thing, right? Anyway, I should probably let you get back to enjoying the atmosphere; the open-mic is starting to really pick up now. Have a good night!</Npc>
+  </Transcript>
+
+  <!-- Play-test: Kind moments next to odd ones, few questions: average -->
+  <Transcript id="marcus_mixed" character="marcus" scenario="marcus_blue_moon" min="45" max="72" end="player_ended">
+    <Npc>Hey, welcome to the Blue Moon! Quiet night so far, so you've got my full attention. What can I get you?</Npc>
+    <Player>Make me japanease soju juice wisky vodka bluberyy smoothy. *put my hand on the table and slide him a 20$ bill*</Player>
+    <Npc>*Pauses polishing a glass*, Woah there, easy with the hand on the table, friend. We can take our time here; you don't gotta pay upfront just to figure out what sounds good. As for that concoction... I know some flavors that might work better together, though. You sound like you need something smooth to ease into your evening. Have you tried my Blue Moon Fizz? It’s gin, blueberry syrup, lemon, and soda—it hits the spot every time.</Npc>
+    <Player>Sorry i might have been a bit rude. can i get a glass of water instead mat</Player>
+    <Npc>No worries at all, man, I get it. Happens to the best of us when we're just settling in. A glass of water it is. Sometimes you just need something simple, right? It reminds me a little bit of how things were growing up on the South Side; sometimes you didn't need much to make an evening feel complete.</Npc>
+    <Player>So what are you doing on this beautiful night</Player>
+    <Npc>Well, I'm just keeping the lights on and pouring drinks for folks who wander through. It’s what I do, I guess—keeping things running smoothly behind this counter. *Wipes down an already clean spot on the bar*. Honestly, sometimes these quiet nights make me think about how much a place like this means to people; it's more than just wood and neon signs, you know?</Npc>
+    <Player>Wanna see a coll trick *i start to flex my butterflu knif flipping skills*</Player>
+    <Npc>*Watches them a beat, unimpressed*, You got some moves there, I'll give you that; gotta admit, it was smooth. But honestly, I've seen more impressive tricks in the minor leagues than that whole routine. Speaking of shows, we’re actually open-mic night tonight, so things are about to get a little louder and maybe less controlled!</Npc>
+    <Player>*gives him a vintige wisky from 1970* Here you go my friend i have been keeping this for a spefial night and looking for someone to share it with. Would you do me the honors of sharing a glass</Player>
+    <Npc>*Looks up sharply at the whiskey* Whoa, a vintage like that? You're serious about sharing this one. I appreciate the thought; it’s definitely a piece of history right there. Alright then, I’d be honored to share it with you.</Npc>
+    <Player>You shirt be looking pretty sharp tonight.</Player>
+    <Npc>Thanks for noticing. I try to keep things looking decent when the crowds get going. Just trying to keep up appearances; it's a tricky business keeping everything running right, especially when you've got all these memories attached to the place.</Npc>
+    <Player>So you got any hobbies outside the bar ?</Player>
+    <Npc>Hobbies? Yeah, when I'm not wrangling sticky counters or remembering which regulars want their beer poured exactly right, I spend time with my daughter, Kayla. She’s got a knack for drawing; she actually taped up this picture of the bar that she drew for me—there’s this giant moon on top, which is pretty sweet. Or, if I'm feeling ambitious, I'll get out in the smoker and smoke some ribs; I swear, the secret ingredient is apple wood and just enough patience.</Npc>
+    <Player>Ooo so you heva a daughter. She souds like an angel. I myself have a younger son. My husband died 3 years ago. Todays is the anniversary of his death. *small tears begin to from around my eye*</Player>
+    <Npc>*Stops wiping down a glass completely* I’m really sorry to hear that. Losing someone like that... it's tough, no matter how much time passes. Those kinds of memories stick with you, don't they? It sounds like you have some good things coming out of those experiences.</Npc>
   </Transcript>
 
 </Calibration>

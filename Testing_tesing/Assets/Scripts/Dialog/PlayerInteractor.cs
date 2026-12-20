@@ -15,6 +15,9 @@ namespace Dialog
             if (manager == null || manager.IsInConversation || manager.IsExitPromptOpen)
                 return;
 
+            if (Keyboard.current != null && Keyboard.current.pKey.wasPressedThisFrame && manager.ShowProgress())
+                return;
+
             NpcInteractable target = null;
             if (Physics.Raycast(transform.position, transform.forward, out RaycastHit hit, range))
                 target = hit.collider.GetComponentInParent<NpcInteractable>();
@@ -36,7 +39,8 @@ namespace Dialog
 
             CharacterDefinition character = manager.FindCharacter(target.characterId);
             string name = character != null ? character.Name : target.characterId;
-            manager.UI.SetInteractPrompt($"[E]  Talk to {name}");
+            string problem = manager.UnavailableReason(target.characterId);
+            manager.UI.SetInteractPrompt(problem == null ? $"[E]  Talk to {name}" : $"{name}: {problem}");
 
             if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
                 manager.StartConversation(target);

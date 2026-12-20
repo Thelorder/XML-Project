@@ -27,10 +27,18 @@ namespace Dialog
         ConversationSession current;
         ReportUI report;
         ExitConfirmUI exitConfirm;
+        ProgressUI progress;
         HistoryStore history;
         // Between the end of a conversation and closing its report.
         bool reporting;
         ILlmCall reportCall;
+        // Setup problems (F1). Characters in here, or every character while the models are
+        // not ready, cannot be talked to.
+        StartupUI startup;
+        List<string> loadErrors;
+        readonly HashSet<string> unavailable = new HashSet<string>();
+        bool modelsReady;
+        string modelsProblem = "Still checking Ollama...";
 
         void Awake()
         {
@@ -42,15 +50,21 @@ namespace Dialog
             DialogLog.Info = message => Debug.Log("[Dialog] " + message);
             DialogLog.Warning = message => Debug.LogWarning("[Dialog] " + message);
 
-            var errors = new List<string>();
-            Data = XmlDataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Dialog"), errors);
-            foreach (string error in errors)
+            startup = GetComponent<StartupUI>();
+            if (startup == null)
+                startup = gameObject.AddComponent<StartupUI>();
+
+            loadErrors = new List<string>();
+            Data = XmlDataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Dialog"), loadErrors);
+            foreach (string error in loadErrors)
                 Debug.LogError("[Dialog] " + error);
             Debug.Log($"[Dialog] Loaded {Data.Characters.Count} character(s): {string.Join(", ", Data.Characters.Select(c => c.Id))}");
 
             if (Data.Settings == null || Data.Analysis == null)
             {
-                UI.ShowNotice("settings.xml or analysis.xml is missing or invalid - see the Console.");
+                var fatal = StartupChecks.CheckData(Data, loadErrors, new NpcPlacement[0], unavailable);
+                fatal.Add(new StartupIssue(IssueLevel.Error, "settings.xml or analysis.xml is missing or invalid, so no conversation can start. Fix the file above and restart."));
+                startup.Add(fatal, true);
                 enabled = false;
                 return;
             }
@@ -63,6 +77,9 @@ namespace Dialog
             exitConfirm = GetComponent<ExitConfirmUI>();
             if (exitConfirm == null)
                 exitConfirm = gameObject.AddComponent<ExitConfirmUI>();
+            progress = GetComponent<ProgressUI>();
+            if (progress == null)
+                progress = gameObject.AddComponent<ProgressUI>();
             if (Settings.HistoryEnabled)
             {
                 history = new HistoryStore(Path.Combine(Application.persistentDataPath, "history"),
@@ -84,9 +101,48 @@ namespace Dialog
         {
             if (client == null)
                 return;
-            UI.ShowNotice($"Loading {Settings.Actor.Model}...");
-            client.Warmup(Settings.Actor, ok =>
-                UI.ShowNotice(ok ? null : $"Could not reach Ollama at {Settings.OllamaUrl}. Is it running?"));
+            NpcPlacement[] npcs = FindObjectsByType<NpcInteractable>(FindObjectsSortMode.None)
+                .Select(n => new NpcPlacement { ObjectName = n.name, CharacterId = n.characterId, ScenarioId = n.scenarioId })
+                .ToArray();
+            startup.Add(StartupChecks.CheckData(Data, loadErrors, npcs, unavailable), false);
+
+            UI.ShowNotice("Checking Ollama...");
+            client.ListModels((installed, error) =>
+            {
+                if (this == null)
+                    return;
+                List<StartupIssue> modelIssues = StartupChecks.CheckModels(Settings, installed, error);
+                bool ok = !StartupChecks.HasErrors(modelIssues);
+                if (ok)
+                    modelIssues.Add(new StartupIssue(IssueLevel.Info, $"Ollama is running; models: {string.Join(", ", new[] { Settings.Actor.Model, Settings.Analyzer.Model, Settings.Evaluator.Model }.Distinct())}."));
+                startup.Add(modelIssues, true);
+                if (!ok)
+                {
+                    modelsProblem = installed == null ? "Ollama is not running (F1 for details)." : "A model is not installed (F1 for details).";
+                    UI.ShowNotice(modelsProblem);
+                    return;
+                }
+
+                UI.ShowNotice($"Loading {Settings.Actor.Model}...");
+                client.Warmup(Settings.Actor, warmed =>
+                {
+                    if (this == null)
+                        return;
+                    modelsReady = warmed;
+                    modelsProblem = warmed ? null : $"Could not load {Settings.Actor.Model} in Ollama (see the Console).";
+                    UI.ShowNotice(modelsProblem);
+                });
+            });
+        }
+
+        // Why this NPC cannot be talked to right now, or null if it can.
+        public string UnavailableReason(string characterId)
+        {
+            if (client == null)
+                return "The game data failed to load (F1 for details).";
+            if (unavailable.Contains(characterId) || FindCharacter(characterId) == null)
+                return "Setup problem with this character (F1 for details).";
+            return modelsReady ? null : modelsProblem;
         }
 
         void OnDestroy()
@@ -107,19 +163,32 @@ namespace Dialog
             if (IsInConversation || IsExitPromptOpen || client == null)
                 return;
 
-            CharacterDefinition character = FindCharacter(npc.characterId);
-            if (character == null)
+            string problem = UnavailableReason(npc.characterId);
+            if (problem != null)
             {
-                UI.ShowNotice($"No valid character XML with id '{npc.characterId}'.");
+                UI.ShowNotice(problem);
                 return;
             }
+            CharacterDefinition character = FindCharacter(npc.characterId);
 
             npc.FaceTowards(Camera.main != null ? Camera.main.transform.position : npc.transform.position);
 
             ScenarioDefinition scenario = Data.FindScenario(npc.scenarioId, character.Id);
-            current = new ConversationSession(character, scenario, Data, client);
+            current = new ConversationSession(character, scenario, Data, client, RecallMemory(character));
             SetPlayerControls(false);
             UI.Open(current);
+        }
+
+        // What this character remembers of the logged-in player, or null (guest, first meeting, memory off).
+        string RecallMemory(CharacterDefinition character)
+        {
+            if (history == null || !Settings.NpcMemory || string.IsNullOrEmpty(AuthService.CurrentUserId))
+                return null;
+            List<SessionReport> previous = history.LoadRecent(AuthService.CurrentUserId, int.MaxValue, character.Id);
+            string memory = NpcMemory.Build(character, Data.Analysis, previous, System.DateTime.Now);
+            if (memory != null)
+                Debug.Log($"[Dialog] {character.Name} remembers {previous.Count} earlier conversation(s).");
+            return memory;
         }
 
         // Called by ChatUI when the player closes the conversation window.
@@ -219,6 +288,19 @@ namespace Dialog
 #else
             Application.Quit();
 #endif
+        }
+
+        // Progress over all saved sessions (P during free play). Logged-in players only, like
+        // ShowLastReport: guests have no lasting history.
+        public bool ShowProgress()
+        {
+            if (history == null || IsInConversation || IsExitPromptOpen || string.IsNullOrEmpty(AuthService.CurrentUserId))
+                return false;
+            List<SessionReport> sessions = history.LoadRecent(AuthService.CurrentUserId, int.MaxValue);
+            reporting = true;
+            SetPlayerControls(false);
+            progress.Show(sessions, Data, Data.Analysis, FinishReporting);
+            return true;
         }
 
         void FinishReporting()

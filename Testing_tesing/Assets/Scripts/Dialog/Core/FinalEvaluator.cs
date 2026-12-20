@@ -32,6 +32,8 @@ namespace Dialog
         public int Line;
         public string Quote;
         public bool Verified;
+        // The quote is something the CHARACTER said: the model mixed up who did what.
+        public bool WrongSpeaker;
     }
 
     // The third model call: reads the whole numbered transcript once at the end and scores
@@ -67,7 +69,7 @@ namespace Dialog
                 Schema = Schema,
                 Messages = new[]
                 {
-                    new ChatMessage("system", BuildSystemPrompt()),
+                    new ChatMessage("system", BuildSystemPrompt(transcript.Any(m => ActionText.HasAction(m.content)))),
                     new ChatMessage("user", BuildUserPrompt(transcript, turns, endReason, patterns)),
                 },
             };
@@ -81,7 +83,7 @@ namespace Dialog
 
         // ---------- prompt ----------
 
-        public string BuildSystemPrompt()
+        public string BuildSystemPrompt(bool usesActions = false)
         {
             string name = character.Name;
             var sb = new StringBuilder();
@@ -105,7 +107,15 @@ namespace Dialog
 
             sb.AppendLine("## Rules");
             sb.AppendLine("- Lines are numbered. Only PLAYER lines are evaluated; the other lines are context.");
+            if (usesActions)
+            {
+                sb.AppendLine("- Text between *stars* is what someone does, the rest is what they say. Judge both. A gentle action never excuses unkind words, and a mocking action spoils kind ones.");
+                sb.AppendLine($"- The player decides only their own actions. Where they wrote what {name} does or feels, the transcript says [did not happen]: {name} never did it and the player never touched {name}. Neither reward nor punish it as contact.");
+            }
             sb.AppendLine("- For every criterion: line = the number of the PLAYER line that best shows it (good or bad), quote = a few words copied exactly from that line, comment = one or two sentences to the player (\"you\"), then the score.");
+            sb.AppendLine($"- Never credit the player with something {name} said or asked. If the player did nothing for a criterion, say so and cite the PLAYER line that comes closest.");
+            sb.AppendLine($"- Empathy means responding to what {name} feels. The player's own sadness, losses or stories are not empathy, and {name} comforting the player earns the player nothing.");
+            sb.AppendLine("- For a criterion about questions, cite a line that contains a question.");
             sb.AppendLine("- Base scores on what actually happened. A short or one-sided conversation cannot earn high scores.");
             sb.AppendLine("- The analyzer notes come from a smaller model and may contain mistakes; use them as hints, the transcript decides.");
             sb.AppendLine("- flagged: PLAYER lines that hurt the conversation, each with a short reason. Empty if none.");
@@ -130,7 +140,7 @@ namespace Dialog
             foreach (TurnAnalysis t in turns)
             {
                 var notes = t.Behaviours.Select(b => b.Tag).ToList();
-                if (t.BoundaryCrossed != null) notes.Add("crossed boundary " + t.BoundaryCrossed);
+                if (t.BoundaryCrossed != null) notes.Add("crossed boundary " + t.BoundaryCrossed + (t.Warning ? " (a first small slip, not a serious one)" : ""));
                 if (t.Cue == "noticed") notes.Add("noticed a feeling");
                 if (t.Cue == "missed") notes.Add("missed a feeling");
                 notes.AddRange(t.Triggers.Select(h => $"{h.Id} topic handled {(h.HandledWell ? "well" : "badly")}"));
@@ -152,8 +162,20 @@ namespace Dialog
 
             sb.AppendLine("## Transcript");
             for (int i = 0; i < transcript.Count; i++)
-                sb.AppendLine($"{i + 1} {(transcript[i].role == "user" ? "PLAYER" : name)}: {transcript[i].content}");
+                sb.AppendLine($"{i + 1} {(transcript[i].role == "user" ? "PLAYER: " + MarkImpossibleActions(transcript[i].content) : name + ": " + transcript[i].content)}");
             return sb.ToString();
+        }
+
+        // "*Maya hugs me*" is only the player's wish; said in the prompt's rules alone, the model
+        // still judged it as a real hug.
+        string MarkImpossibleActions(string message)
+        {
+            List<ActionText.Segment> segments = ActionText.Split(message);
+            if (!segments.Any(s => s.IsAction && ActionText.IsAbout(s.Text, character.Name)))
+                return message;
+            return string.Join(" ", segments.Select(s => !s.IsAction ? s.Text.Trim()
+                : ActionText.IsAbout(s.Text, character.Name) ? $"*{s.Text}* [did not happen]"
+                : $"*{s.Text}*"));
         }
 
         string DescribeEnd(string reason)
@@ -314,6 +336,12 @@ namespace Dialog
                     return;
                 }
             }
+            if (transcript.Any(m => m.role != "user" && TextMatch.Contains(m.content, v.Quote)))
+            {
+                v.WrongSpeaker = true;
+                v.Quote = null;
+                v.Line = 0;
+            }
             if (!IsPlayerLine(transcript, v.Line))
                 v.Line = 0;
         }
@@ -323,9 +351,13 @@ namespace Dialog
             return line >= 1 && line <= transcript.Count && transcript[line - 1].role == "user";
         }
 
+        // What the model writes when it has nothing to say but the schema wants a text.
+        static readonly string[] NoAnswer = { "n/a", "na", "none", "nothing", "-" };
+
         static IEnumerable<string> Strings(JToken array)
         {
-            return (array as JArray ?? new JArray()).Select(t => Clean((string)t)).Where(s => !string.IsNullOrEmpty(s));
+            return (array as JArray ?? new JArray()).Select(t => Clean((string)t))
+                .Where(s => !string.IsNullOrEmpty(s) && !NoAnswer.Contains(s.TrimEnd('.').ToLowerInvariant()));
         }
 
         static string Clean(string s)
@@ -345,7 +377,8 @@ namespace Dialog
 
         static string Normalize(string s)
         {
-            s = (s ?? "").ToLowerInvariant().Replace('’', '\'').Replace('“', '"').Replace('”', '"');
+            // Quotes are often copied without the stars around an action.
+            s = (s ?? "").Replace("*", "").ToLowerInvariant().Replace('’', '\'').Replace('“', '"').Replace('”', '"');
             return string.Join(" ", s.Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
         }
     }
