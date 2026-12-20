@@ -12,11 +12,13 @@ namespace Dialog
     {
         readonly string baseUrl;
         readonly string keepAlive;
+        readonly int timeoutSeconds;
 
-        public OllamaClient(string baseUrl, string keepAlive)
+        public OllamaClient(string baseUrl, string keepAlive, int timeoutSeconds)
         {
             this.baseUrl = baseUrl;
             this.keepAlive = keepAlive;
+            this.timeoutSeconds = timeoutSeconds;
         }
 
         // Loads the model into VRAM ahead of time; the first load can take 30+ seconds.
@@ -73,7 +75,8 @@ namespace Dialog
             {
                 uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json)),
                 downloadHandler = download,
-                timeout = 180,
+                // Covers the whole request, not just the wait for the first token.
+                timeout = timeoutSeconds,
             };
             web.SetRequestHeader("Content-Type", "application/json");
             return web;

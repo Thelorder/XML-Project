@@ -18,6 +18,7 @@ namespace Dialog
         public GameData Data { get; private set; }
         public GameSettings Settings => Data.Settings;
         public bool IsInConversation => current != null || reporting;
+        public bool IsExitPromptOpen => exitConfirm != null && exitConfirm.IsOpen;
 
         // Disabled while a conversation is open.
         [SerializeField] private Behaviour[] playerControls;
@@ -25,6 +26,7 @@ namespace Dialog
         OllamaClient client;
         ConversationSession current;
         ReportUI report;
+        ExitConfirmUI exitConfirm;
         HistoryStore history;
         // Between the end of a conversation and closing its report.
         bool reporting;
@@ -53,11 +55,14 @@ namespace Dialog
                 return;
             }
 
-            client = new OllamaClient(Settings.OllamaUrl, Settings.KeepAlive);
+            client = new OllamaClient(Settings.OllamaUrl, Settings.KeepAlive, Settings.TimeoutSeconds);
             // Not ?? : Unity objects compare to null in their own way.
             report = GetComponent<ReportUI>();
             if (report == null)
                 report = gameObject.AddComponent<ReportUI>();
+            exitConfirm = GetComponent<ExitConfirmUI>();
+            if (exitConfirm == null)
+                exitConfirm = gameObject.AddComponent<ExitConfirmUI>();
             if (Settings.HistoryEnabled)
             {
                 history = new HistoryStore(Path.Combine(Application.persistentDataPath, "history"),
@@ -99,7 +104,7 @@ namespace Dialog
 
         public void StartConversation(NpcInteractable npc)
         {
-            if (IsInConversation || client == null)
+            if (IsInConversation || IsExitPromptOpen || client == null)
                 return;
 
             CharacterDefinition character = FindCharacter(npc.characterId);
@@ -177,7 +182,7 @@ namespace Dialog
         public bool ShowLastReport()
         {
             // Logged in only: closing the report re-enables the player, which must not skip the login.
-            if (history == null || IsInConversation || string.IsNullOrEmpty(AuthService.CurrentUserId))
+            if (history == null || IsInConversation || IsExitPromptOpen || string.IsNullOrEmpty(AuthService.CurrentUserId))
                 return false;
             string playerId = AuthService.CurrentUserId;
             SessionReport last = history.LoadRecent(playerId, 1).FirstOrDefault();
@@ -189,6 +194,31 @@ namespace Dialog
             SetPlayerControls(false);
             report.Show(last, Data.Analysis, FinishReporting);
             return true;
+        }
+
+        public void OpenExitConfirm()
+        {
+            if (IsInConversation || IsExitPromptOpen || exitConfirm == null)
+                return;
+            UI.SetInteractPrompt(null);
+            SetPlayerControls(false);
+            exitConfirm.Show(QuitGame, CloseExitConfirm);
+        }
+
+        void CloseExitConfirm()
+        {
+            // Wait a frame so the Esc that closed the prompt isn't also seen by PlayerInteractor/MouseLook.
+            StartCoroutine(EnableControlsNextFrame());
+        }
+
+        static void QuitGame()
+        {
+            Debug.Log("[Dialog] Leaving the game from the bar door.");
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
 
         void FinishReporting()

@@ -5,6 +5,8 @@ namespace Dialog
     {
         public string OllamaUrl;
         public string KeepAlive;
+        // Upper bound for one whole request, including a streamed reply.
+        public int TimeoutSeconds = 180;
         public ModelRole Actor;
         public ModelRole Analyzer;
         public ModelRole Evaluator;

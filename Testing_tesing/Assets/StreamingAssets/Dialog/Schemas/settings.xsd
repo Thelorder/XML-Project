@@ -35,6 +35,9 @@
             <xs:attribute name="url" type="xs:anyURI" use="required"/>
             <!-- How long Ollama keeps the model in VRAM after the last request, e.g. "30m" -->
             <xs:attribute name="keepAlive" type="xs:string" default="30m"/>
+            <!-- Seconds the game waits for one whole request before giving up. A large model on a
+                 small GPU needs more: the final evaluation alone can take a few minutes. -->
+            <xs:attribute name="timeoutSeconds" type="xs:positiveInteger" default="180"/>
           </xs:complexType>
         </xs:element>
         <!-- Plays the character -->

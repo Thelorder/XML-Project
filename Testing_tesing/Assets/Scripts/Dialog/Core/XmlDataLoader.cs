@@ -109,6 +109,7 @@ namespace Dialog
             {
                 OllamaUrl = ((string)ollama.Attribute("url")).TrimEnd('/'),
                 KeepAlive = (string)ollama.Attribute("keepAlive") ?? "30m",
+                TimeoutSeconds = (int?)ollama.Attribute("timeoutSeconds") ?? 180,
                 Actor = ReadModelRole(root.Element("Actor")),
                 Analyzer = ReadModelRole(root.Element("Analyzer")),
                 Evaluator = ReadModelRole(root.Element("Evaluator")),

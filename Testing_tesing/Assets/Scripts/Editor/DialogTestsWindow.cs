@@ -109,7 +109,7 @@ namespace Dialog.EditorTools
                 return false;
             }
             root = XDocument.Load(path).Root;
-            client = new OllamaClient(data.Settings.OllamaUrl, data.Settings.KeepAlive);
+            client = new OllamaClient(data.Settings.OllamaUrl, data.Settings.KeepAlive, data.Settings.TimeoutSeconds);
             return true;
         }
 

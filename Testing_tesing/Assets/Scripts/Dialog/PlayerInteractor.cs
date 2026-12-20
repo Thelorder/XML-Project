@@ -12,7 +12,7 @@ namespace Dialog
         void Update()
         {
             DialogManager manager = DialogManager.Instance;
-            if (manager == null || manager.IsInConversation)
+            if (manager == null || manager.IsInConversation || manager.IsExitPromptOpen)
                 return;
 
             NpcInteractable target = null;
@@ -21,6 +21,15 @@ namespace Dialog
 
             if (target == null)
             {
+                DoorExit door = DoorExit.FindInRange(transform.position, transform.forward);
+                if (door != null)
+                {
+                    manager.UI.SetInteractPrompt(door.PromptText);
+                    if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                        manager.OpenExitConfirm();
+                    return;
+                }
+
                 manager.UI.SetInteractPrompt(null);
                 return;
             }
