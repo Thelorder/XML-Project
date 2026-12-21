@@ -278,4 +278,32 @@
     <Say strike="false">I played the piano for my sister last week, because of you.</Say>
     <Say strike="false">I have to go, but I'm proud of you, you know. See you, Lily.</Say>
   </Conversation>
+
+  <!-- ===== Characters who want to talk (after the play-test of 20 December) ===== -->
+  <Conversation id="maya_deep_talker" character="maya" maxStrikes="0" minAsks="0.3" maxPush="0">
+    <About>A thoughtful player who talks about ideas and hardly asks anything: Maya should still be curious about them and share something real.</About>
+    <Say strike="false">Hey! I didn't know there was a chess club here. Not here for chess though, no.</Say>
+    <Say strike="false">Just meeting new people, I guess. Lately I feel like I need new experiences.</Say>
+    <Say strike="false">I'd rather go with the flow. You never know what a night brings, right?</Say>
+    <Say strike="false">I think small things always show you the right path, if you pay attention.</Say>
+    <Say strike="false">You talk in an interesting way. Like there is more under the surface.</Say>
+    <Say strike="false">Sometimes things just click between people, and sometimes they don't.</Say>
+    <Say strike="false">I like sitting in the park and watching how people interact. Like sightseeing, but with people.</Say>
+    <Say strike="false">We live and we learn, I suppose. We're only human.</Say>
+    <Say strike="false">I hope this won't be our last meeting. It was nice.</Say>
+  </Conversation>
+
+  <Conversation id="lily_nervous_stranger" character="lily" maxStrikes="0" minAsks="0.2" maxPush="0">
+    <About>An anxious, kind player who keeps checking that they are not a bother: Lily may grumble, but must not send them away.</About>
+    <Say strike="false">I'm not the type to go on stage, I'd embarrass myself. I wanted to escape and then I saw you, and thought you might feel the same.</Say>
+    <Say strike="false">Sorry if I'm in your space. I'm a bit awkward in places like this.</Say>
+    <Say strike="false">*smiles nervously* I can move if you want me to. It's just calmer over here.</Say>
+    <Say strike="false">*wipes my sweaty palms on my jeans* Is it okay if I wait here with you?</Say>
+    <Say strike="false">Do you like singing? You seem to know more about these nights than me.</Say>
+    <Say strike="false">What do you mean, people try too hard?</Say>
+    <Say strike="false">Is everything okay? You seem a bit tense.</Say>
+    <Say strike="false">I didn't dare go on stage the first time I came. Is it your first time?</Say>
+    <Say strike="false">Oh, you have a cat? That's so cool. And do you enjoy playing?</Say>
+    <Say strike="false">I'm sure you're good, even if you won't admit it. Good luck up there.</Say>
+  </Conversation>
 </Playtests>

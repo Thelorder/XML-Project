@@ -239,7 +239,11 @@
 
   <xs:complexType name="GoalsType">
     <xs:sequence>
+      <!-- What would win the character over; something they notice, not a test -->
       <xs:element name="SecretGoal" type="NonEmptyText"/>
+      <!-- Why the character is glad of this conversation, never said aloud: it makes them
+           interested in the player instead of only answering -->
+      <xs:element name="Incentive" type="NonEmptyText" minOccurs="0"/>
     </xs:sequence>
   </xs:complexType>
 

@@ -30,6 +30,8 @@ namespace Dialog
         public List<CuriosityAsk> Curiosity = new List<CuriosityAsk>();
 
         public string SecretGoal;
+        // Why the character is glad of this conversation; null = not given.
+        public string Incentive;
         public string Greeting;
         public ConversationRules Rules;
         public RapportRules Rapport;

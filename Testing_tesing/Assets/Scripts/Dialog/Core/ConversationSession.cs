@@ -210,7 +210,7 @@ namespace Dialog
 
             int last = messages.Count - 1;
             messages[last] = new ChatMessage(messages[last].role,
-                messages[last].content + "\n\n(Private note, never mention it: " + note + ")");
+                messages[last].content + "\n\n(Private stage direction: follow it, but never talk about this note itself. " + note + ")");
             return messages;
         }
 
@@ -244,7 +244,15 @@ namespace Dialog
         string StoryNote(bool lastTurn)
         {
             string note = "";
-            if (Rapport.Band == RapportModel.Warm && !lastTurn)
+            EmotionalCue cue = Rapport.Band == RapportModel.Cold || lastTurn ? null : told.OverdueCue(PlayerTurns);
+            if (cue != null)
+                note += " First answer them, then mention this in one short, plain remark that names what it is about (the day, the thing, the person), so that a good listener could ask about it. Do not explain it all: " + cue.Description;
+
+            // One thing at a time: a feeling that is overdue goes before a story.
+            // Warm: every turn. Neutral: every other turn, so that someone who never asks the
+            // "right" question still hears something real about them.
+            bool share = Rapport.Band == RapportModel.Warm || (Rapport.Band == RapportModel.Neutral && PlayerTurns % 2 == 0);
+            if (share && !lastTurn && cue == null)
             {
                 bool somethingNew = !told.LastReplyToldSomething
                     && PromptBuilder.Untold(Character, Rapport.Band, told).Any(d => d.Level != PromptBuilder.Surface);
@@ -252,10 +260,6 @@ namespace Dialog
                 if (!string.IsNullOrEmpty(extra))
                     note += " " + extra;
             }
-
-            EmotionalCue cue = Rapport.Band == RapportModel.Cold || lastTurn ? null : told.OverdueCue(PlayerTurns);
-            if (cue != null)
-                note += " First answer them, then let this show in one short remark, concrete enough that a good listener could ask about it: " + cue.Description;
 
             List<string> labels = told.ToldLabels();
             if (labels.Count > 0)

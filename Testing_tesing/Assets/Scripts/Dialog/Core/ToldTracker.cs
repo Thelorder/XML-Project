@@ -14,7 +14,7 @@ namespace Dialog
     {
         const int MinSharedWords = 3;
         const float MinSharedPart = 0.35f;
-        const int MaxCueRequests = 2;
+        const int MaxCueRequests = 3;
 
         readonly CharacterDefinition character;
         readonly HashSet<string> before;

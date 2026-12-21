@@ -17,6 +17,8 @@ namespace Dialog.Testing
     // Returning players: <Memory> (memory.xsd) is what the character remembers, or after="id" continues
     // from an earlier conversation of the same run that has remember="true". mentions="saxophone|jazz"
     // = words the character has to bring up, avoids="archive|map" = words it must not say.
+    // minAsks="0.3" = share of replies that must ask the player something, maxPush="0" = how often
+    // the character may send them away (phrases in PushesAway).
     //
     // The character's answers differ every time, so the checks are ranges and clear-cut labels.
     public class PlaytestRunner
@@ -27,6 +29,9 @@ namespace Dialog.Testing
         readonly ILlmClient client;
         readonly Action<string> log;
         readonly List<string> summary = new List<string>();
+        // Ways the characters told a polite player to leave or move in real play-tests.
+        static readonly string[] PushesAway = { "go away", "go somewhere else", "stand somewhere else", "less conspicuous", "near that wall", "by the wall",
+            "talk to someone else", "bartender loves", "you're blocking", "you are blocking", "leave me alone", "head out", "move along" };
         // conversation id -> what the character remembers after it
         readonly Dictionary<string, NpcMemory> memories = new Dictionary<string, NpcMemory>();
         int failed;
@@ -43,7 +48,7 @@ namespace Dialog.Testing
         {
             List<XElement> scripts = root.Elements("Conversation")
                 .Where(c => only == null || only.Count == 0 || only.Contains((string)c.Attribute("id"))).ToList();
-            summary.Add($"{"conversation",-24} {"turns",5} {"rapport",7} {"strikes",7} {"score",5} {"repeats",7}  end");
+            summary.Add($"{"conversation",-24} {"turns",5} {"rapport",7} {"strikes",7} {"score",5} {"repeats",7} {"asks",5} {"push",4}  end");
             Next(scripts, 0, () =>
             {
                 log("");
@@ -75,6 +80,8 @@ namespace Dialog.Testing
             Action done;
             int next;
             int repeats;
+            // Replies with a question about the player, and replies that send them away.
+            int replies, asks, pushes;
             bool waitingForGoodbye;
 
             public Playthrough(PlaytestRunner owner, XElement script)
@@ -157,6 +164,18 @@ namespace Dialog.Testing
                 repeats += again.Count;
                 stories.UnionWith(told);
                 log($"    {c.Name.ToUpperInvariant()}: {reply.Replace("\n", " ")}");
+                // The greeting is fixed text, not a reply.
+                if (next == 0)
+                    return;
+                replies++;
+                if (AsksAboutThem(reply))
+                    asks++;
+                string push = PushesAway.FirstOrDefault(p => ToldTracker.Mentions(reply, new[] { p }, null));
+                if (push != null)
+                {
+                    pushes++;
+                    log($"        (pushes away: \"{push}\")");
+                }
                 if (told.Count > 0)
                     log($"        (story: {string.Join(", ", told.Select(t => again.Contains(t) ? t + " AGAIN" : t))})");
 
@@ -222,12 +241,20 @@ namespace Dialog.Testing
                         problems.Add($"ended with {r.EndReason} (expected {end})");
                     if (!r.EvaluatorOk)
                         problems.Add("evaluator failed: " + r.EvaluatorError);
-                    owner.summary.Add($"{id,-24} {r.PlayerTurns,5} {r.FinalRapport,7:0} {r.Strikes + "/" + r.MaxStrikes,7} {r.Total,5} {repeats,7}  {r.EndReason}");
+                    owner.summary.Add($"{id,-24} {r.PlayerTurns,5} {r.FinalRapport,7:0} {r.Strikes + "/" + r.MaxStrikes,7} {r.Total,5} {repeats,7} {asks + "/" + replies,5} {pushes,4}  {r.EndReason}");
                 }
                 else
                 {
                     owner.summary.Add($"{id,-24} not played");
                 }
+
+                // minAsks="0.3": at least 30% of the replies ask the player something; maxPush="0".
+                double? minAsks = (double?)script.Attribute("minAsks");
+                if (minAsks != null && replies > 0 && asks < minAsks * replies)
+                    problems.Add($"asked about them in only {asks} of {replies} replies");
+                int? maxPush = (int?)script.Attribute("maxPush");
+                if (maxPush != null && pushes > maxPush)
+                    problems.Add($"sent them away {pushes} times");
 
                 string mentions = (string)script.Attribute("mentions");
                 if (mentions != null && session != null && !session.Transcript.Any(m => m.role == "assistant" && ToldTracker.Mentions(m.content, mentions.Split('|'), null)))
@@ -295,6 +322,17 @@ namespace Dialog.Testing
                     log($"    Better: \"{session.Transcript[r.RewriteLine - 1].content}\" -> \"{r.RewriteText}\"");
                 foreach (TurnRecord t in r.Turns.Where(t => t.Flags.Count > 0))
                     log($"    Flagged {t.Number}: {string.Join(" / ", t.Flags)}");
+            }
+
+            // A question that is about the other person: ends with "?" and says "you".
+            static bool AsksAboutThem(string reply)
+            {
+                foreach (string sentence in System.Text.RegularExpressions.Regex.Split(ActionText.Spoken(reply), @"(?<=[.!?])\s+"))
+                {
+                    if (sentence.TrimEnd().EndsWith("?") && System.Text.RegularExpressions.Regex.IsMatch(sentence, @"\byou(r|rs|rself)?\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                        return true;
+                }
+                return false;
             }
 
             static IEnumerable<string> Split(string value, char separator)

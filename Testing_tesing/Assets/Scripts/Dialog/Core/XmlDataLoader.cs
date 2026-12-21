@@ -341,6 +341,7 @@ namespace Dialog
                 Occupation = Text(root, "Occupation"),
                 Background = Text(root, "Background"),
                 SecretGoal = Text(root.Element("Goals"), "SecretGoal"),
+                Incentive = Text(root.Element("Goals"), "Incentive"),
                 Greeting = Text(root, "Greeting"),
             };
 
