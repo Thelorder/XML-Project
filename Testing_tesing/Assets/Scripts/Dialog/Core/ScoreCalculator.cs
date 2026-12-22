@@ -86,6 +86,7 @@ namespace Dialog
         {
             AnalysisScoring scoring = analysis.Scoring;
             var rewardedTriggers = new HashSet<string>();
+            var paidOnce = new HashSet<string>();
             float points = 0;
             foreach (TurnAnalysis t in turns)
             {
@@ -93,7 +94,7 @@ namespace Dialog
                     continue;
                 foreach (BehaviourHit hit in t.Behaviours)
                 {
-                    if (analysis.FindBehaviour(hit.Tag)?.Criterion == criterionId)
+                    if (analysis.FindBehaviour(hit.Tag)?.Criterion == criterionId && RapportModel.PaysAgain(analysis, paidOnce, hit.Tag))
                         points += RapportModel.PointsFor(character, analysis, hit.Tag);
                 }
                 if (scoring.TriggerCriterion == criterionId)

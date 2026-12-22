@@ -140,11 +140,14 @@ namespace Dialog
                     Rapport = (int)e.Attribute("rapport"),
                     Criterion = (string)e.Attribute("criterion"),
                     AutoMaxWords = (int?)e.Attribute("autoMaxWords") ?? 0,
+                    AutoMinQuestions = (int?)e.Attribute("autoMinQuestions") ?? 0,
+                    Once = (bool?)e.Attribute("once") ?? false,
                     RequiresQuestion = (bool?)e.Attribute("requiresQuestion") ?? false,
                     Strike = (bool?)e.Attribute("strike") ?? false,
                     RuleOnly = (bool?)e.Attribute("ruleOnly") ?? false,
                     Unless = Tokens(e, "unless"),
                     Description = Text(e, "Description"),
+                    Explain = Text(e, "Explain"),
                     Examples = e.Elements("Example").Select(x => x.Value.Trim()).ToList(),
                 }).ToList(),
                 Scoring = new AnalysisScoring
@@ -173,6 +176,12 @@ namespace Dialog
                     Warm = Text(moods, "Warm"),
                     ShareDetail = Text(moods, "ShareDetail"),
                     StayWithThem = Text(moods, "StayWithThem"),
+                    StrongChange = (int?)moods.Attribute("strongChange") ?? 5,
+                    Hurt = Text(moods, "Hurt"),
+                    Touched = Text(moods, "Touched"),
+                    TellToday = Text(moods, "TellToday"),
+                    ShowFeeling = Text(moods, "ShowFeeling"),
+                    TakeInitiative = Text(moods, "TakeInitiative"),
                     Warning = Text(moods, "Warning"),
                     LastWarning = Text(moods, "LastWarning"),
                     Leave = Text(moods, "Leave"),
@@ -419,6 +428,20 @@ namespace Dialog
                 }).ToList();
             }
 
+            if (root.Element("Today") != null)
+                c.Today = root.Element("Today").Elements("Event").Select(e => new Disclosure
+                {
+                    Id = (string)e.Attribute("id"),
+                    Level = PromptBuilder.Surface,
+                    Topic = "today",
+                    Text = e.Value.Trim(),
+                    Signs = Signs(e),
+                    IsToday = true,
+                }).ToList();
+            if (root.Element("Initiative") != null)
+                c.Initiative = root.Element("Initiative").Elements("Move")
+                    .Select(e => new InitiativeMove { Text = e.Value.Trim(), Asks = (bool?)e.Attribute("asks") ?? false }).ToList();
+
             XElement curiosity = root.Element("Curiosity");
             if (curiosity != null)
             {
@@ -452,7 +475,8 @@ namespace Dialog
 
             XElement moods = root.Element("Moods");
             if (moods != null)
-                c.Moods = new MoodNotes { Cold = Text(moods, "Cold"), Neutral = Text(moods, "Neutral"), Warm = Text(moods, "Warm") };
+                c.Moods = new MoodNotes { Cold = Text(moods, "Cold"), Neutral = Text(moods, "Neutral"), Warm = Text(moods, "Warm"),
+                    Hurt = Text(moods, "Hurt"), Touched = Text(moods, "Touched") };
 
             if (root.Element("VoiceSamples") != null)
                 c.VoiceSamples = root.Element("VoiceSamples").Elements("Sample")

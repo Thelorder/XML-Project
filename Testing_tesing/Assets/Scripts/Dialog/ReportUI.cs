@@ -37,6 +37,7 @@ namespace Dialog
         // Rebuilt on every Show.
         RectTransform content;
         Text detailText;
+        RectTransform detailList;
         // Drawn after layout, when its size is known.
         RectTransform rapportChart;
         AnalysisDefinition analysis;
@@ -374,10 +375,11 @@ namespace Dialog
             Image detailBg = Panel("Details", column, RowColor);
             detailBg.gameObject.AddComponent<LayoutElement>().preferredHeight = 210;
             detailBg.gameObject.AddComponent<RectMask2D>();
-            detailText = Label("Text", detailBg.transform, 19, Color.white);
+            // Scrolls: a line with several labels has more to explain than fits.
+            detailList = ScrollList(detailBg.transform as RectTransform, flexible: false);
+            Stretch((RectTransform)detailList.parent, 14, 10);
+            detailText = Label("Text", detailList, 19, Color.white);
             detailText.supportRichText = true;
-            detailText.verticalOverflow = VerticalWrapMode.Truncate;
-            Stretch(detailText.rectTransform, 14, 10);
             detailText.alignment = TextAnchor.UpperLeft;
 
             TurnRecord first = report.Turns.FirstOrDefault(t => t.Flagged) ?? report.Turns.FirstOrDefault();
@@ -493,7 +495,7 @@ namespace Dialog
             foreach (string tag in t.Tags)
             {
                 BehaviourDefinition b = analysis.FindBehaviour(tag);
-                lines.Add($"<color={Hex(PolarityColor(tag))}>{Pretty(tag)}</color>: {Escape(b?.Description ?? "")}");
+                lines.Add($"<color={Hex(PolarityColor(tag))}>{Pretty(tag)}</color>: {Escape(!string.IsNullOrEmpty(b?.Explain) ? b.Explain : b?.Description ?? "")}");
             }
             if (t.Cue == "noticed") lines.Add($"<color={Hex(GoodColor)}>Noticed how {report.CharacterName} was feeling</color>");
             if (t.Cue == "missed") lines.Add($"<color={Hex(BadColor)}>Missed a hint about how {report.CharacterName} was feeling</color>");
@@ -502,7 +504,7 @@ namespace Dialog
                 lines.Add($"<color={Hex(h.HandledWell ? GoodColor : BadColor)}>Touched on {Pretty(h.Id)} ({(h.HandledWell ? "well" : "badly")})</color>");
             if (t.AnalysisFailed)
                 lines.Add("<color=#999999>This message could not be analysed.</color>");
-            detailText.text = string.Join("\n", lines);
+            SetDetail(lines);
         }
 
         void ShowCriterionDetail(CriterionScore c)
@@ -517,7 +519,13 @@ namespace Dialog
                 string where = turn != null ? $"message {turn.Number}" : $"line {c.EvidenceLine}";
                 lines.Add($"<color=#999999>Evidence ({where}{(c.EvidenceVerified ? "" : ", not found word for word")}):</color> \"{Escape(c.EvidenceQuote)}\"");
             }
+            SetDetail(lines);
+        }
+
+        void SetDetail(List<string> lines)
+        {
             detailText.text = string.Join("\n", lines);
+            detailList.anchoredPosition = Vector2.zero; // back to the top
         }
 
         // ---------- Right: feedback ----------

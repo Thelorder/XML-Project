@@ -33,9 +33,14 @@ namespace Dialog
         // Once the player has acknowledged how the character feels, later "missed" verdicts are
         // ignored: the analyzer tends to keep reporting the same old hint as missed.
         bool cueNoticed;
+        // Behaviours with once="true" that already had their effect.
+        readonly HashSet<string> paidOnce = new HashSet<string>();
         // Boundaries with onceIsFine that were touched once.
         readonly HashSet<string> touched = new HashSet<string>();
         bool warnedLastTurn;
+        // The latest line hurt them, or showed them real understanding.
+        public bool Hurt { get; private set; }
+        public bool Touched { get; private set; }
         // Gestures the player already used; repeating one earns nothing.
         readonly HashSet<string> seenGestures = new HashSet<string>();
 
@@ -54,15 +59,18 @@ namespace Dialog
             AnalysisScoring scoring = analysis.Scoring;
             int delta = 0;
             ActionRules.Apply(turn, Band, analysis, seenGestures);
+            int empathy = 0;
 
             foreach (BehaviourHit hit in turn.Behaviours)
             {
-                int points = PointsFor(hit.Tag);
+                int points = PaysAgain(analysis, paidOnce, hit.Tag) ? PointsFor(hit.Tag) : 0;
                 bool strike = analysis.FindBehaviour(hit.Tag)?.Strike ?? false;
                 if (points != 0 || strike)
                     turn.Breakdown.Add($"{hit.Tag} {points:+0;-0}{(strike ? " (strike)" : "")}");
                 turn.Strike |= strike;
                 delta += points;
+                if (scoring.CueCriterion != null && analysis.FindBehaviour(hit.Tag)?.Criterion == scoring.CueCriterion)
+                    empathy += points;
             }
 
             foreach (TriggerHit hit in turn.Triggers)
@@ -113,6 +121,9 @@ namespace Dialog
                 delta += points;
             }
 
+            Hurt = delta <= -analysis.Moods.StrongChange;
+            Touched = delta > 0 && (turn.Cue == "noticed" || empathy >= analysis.Moods.StrongChange);
+
             if (delta > 0 && character.Rapport.Gain != 1f)
             {
                 delta = Math.Max(1, (int)Math.Round(delta * character.Rapport.Gain));
@@ -132,6 +143,12 @@ namespace Dialog
             return PointsFor(character, analysis, behaviourId);
         }
 
+        // false when a once="true" behaviour was already counted in this conversation.
+        public static bool PaysAgain(AnalysisDefinition analysis, HashSet<string> paidOnce, string behaviourId)
+        {
+            return !(analysis.FindBehaviour(behaviourId)?.Once ?? false) || paidOnce.Add(behaviourId);
+        }
+
         // The character's override if it has one, otherwise the default from analysis.xml.
         public static int PointsFor(CharacterDefinition character, AnalysisDefinition analysis, string behaviourId)
         {
@@ -149,12 +166,18 @@ namespace Dialog
                 : scoring.BoundaryMedium;
         }
 
+        static string Own(string own, string general) => string.IsNullOrEmpty(own) ? general : own;
+
         // Hidden note for the Actor LLM describing how the character feels right now.
         public string MoodNote()
         {
             MoodNotes moods = analysis.Moods;
             string own = Band == Cold ? character.Moods?.Cold : Band == Warm ? character.Moods?.Warm : character.Moods?.Neutral;
             string note = !string.IsNullOrEmpty(own) ? own : Band == Cold ? moods.Cold : Band == Warm ? moods.Warm : moods.Neutral;
+            // A strong moment shows at once, whatever the mood in general.
+            string strong = Hurt && !warnedLastTurn ? Own(character.Moods?.Hurt, moods.Hurt) : Touched ? Own(character.Moods?.Touched, moods.Touched) : null;
+            if (!string.IsNullOrEmpty(strong))
+                note += " " + strong;
             if (warnedLastTurn && !string.IsNullOrEmpty(moods.Warning))
                 note += " " + moods.Warning;
             if (Strikes > 0 && Strikes == MaxStrikes - 1)

@@ -125,7 +125,7 @@ namespace Dialog
                     if (definition == null || result.Behaviours.Any(h => h.Tag == tag))
                         continue;
                     // Word-count behaviours belong to the game; question-only ones need a question.
-                    if (definition.AutoMaxWords > 0 || definition.RuleOnly || (definition.RequiresQuestion && !playerMessage.Contains("?")))
+                    if (definition.GameDecides || (definition.RequiresQuestion && !playerMessage.Contains("?")))
                         continue;
                     string evidence = (string)b["evidence"] ?? "";
                     // "evidence": "none" means the model went through the whole list and did NOT find it.
@@ -173,6 +173,7 @@ namespace Dialog
                 }
 
                 ApplyWordCountRules(result);
+                ApplyQuestionCountRules(result);
                 DropContradictions(result, (bool?)json["player_says_goodbye"] ?? false, (string)json["player_link"] != "unrelated" || AnswersQuestion(earlierLines.LastOrDefault(), playerMessage));
                 // Two separate answers have to agree.
                 if ((string)json["player_interest"] != "looks_or_romantic")
@@ -231,6 +232,17 @@ namespace Dialog
                 result.Triggers.RemoveAll(t => t.HandledWell);
         }
 
+        // Behaviours with autoMinQuestions: "Where are you from? What do you do? Do you like it?"
+        void ApplyQuestionCountRules(TurnAnalysis result)
+        {
+            // "Really? Why?" is a reaction, not an interview.
+            int questions = ActionText.Spoken(result.PlayerMessage).Split('?').Reverse().Skip(1)
+                .Count(q => q.Substring(q.LastIndexOfAny(new[] { '.', '!', '\n' }) + 1)
+                    .Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Length >= 3);
+            foreach (BehaviourDefinition b in analysis.Behaviours.Where(b => b.AutoMinQuestions > 0 && questions >= b.AutoMinQuestions))
+                result.Behaviours.Add(new BehaviourHit { Tag = b.Id, Evidence = result.PlayerMessage, EvidenceFound = true });
+        }
+
         // Labels that exclude each other (unless="..." in analysis.xml): whoever builds on the last
         // line, or says goodbye, did not change the subject.
         // They just asked something and the player opens with a statement: that is an answer, however odd.
@@ -249,7 +261,7 @@ namespace Dialog
             // The yes/no answers and the labels sometimes disagree about the same feeling.
             // Asking how they feel is not missing it either.
             bool asksHowTheyFeel = result.PlayerMessage.Contains("?") && result.PlayerMessage.IndexOf("feel", StringComparison.OrdinalIgnoreCase) >= 0;
-            if (result.Cue == "missed" && (asksHowTheyFeel || result.Behaviours.Any(h => h.Tag == "acknowledges_emotion" || h.Tag == "validates")))
+            if (result.Cue == "missed" && (asksHowTheyFeel || result.Behaviours.Any(h => h.Tag == "acknowledges_emotion" || h.Tag == "validates" || h.Tag == "offers_support" || h.Tag == "gives_space")))
                 result.Cue = "none";
 
             bool triggerWell = result.Triggers.Any(t => t.HandledWell);

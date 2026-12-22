@@ -20,6 +20,9 @@ namespace Dialog.Testing
     // minAsks="0.3" = share of replies that must ask the player something, maxPush="0" = how often
     // the character may send them away (phrases in PushesAway).
     //
+    // about="goal|match" on a <Say> = words that show the answer stays on that topic; maxOffTopic = how
+    // many of those answers may miss it.
+    //
     // The character's answers differ every time, so the checks are ranges and clear-cut labels.
     public class PlaytestRunner
     {
@@ -81,7 +84,7 @@ namespace Dialog.Testing
             int next;
             int repeats;
             // Replies with a question about the player, and replies that send them away.
-            int replies, asks, pushes;
+            int replies, asks, pushes, offTopic;
             bool waitingForGoodbye;
 
             public Playthrough(PlaytestRunner owner, XElement script)
@@ -124,6 +127,7 @@ namespace Dialog.Testing
                     if (waitingForGoodbye)
                         Evaluate();
                 };
+                log($"(today: {session.Character.Disclosures.Find(d => d.IsToday)?.Id ?? "-"})");
                 log("");
                 OnReply(session.Transcript[0].content);
                 SayNext();
@@ -168,6 +172,14 @@ namespace Dialog.Testing
                 if (next == 0)
                     return;
                 replies++;
+                if (session.Prompted != null)
+                    log($"        (prompted: {session.Prompted})");
+                string about = (string)lines[next - 1].Attribute("about");
+                if (about != null && !ToldTracker.Mentions(reply, about.Split('|'), null))
+                {
+                    offTopic++;
+                    log("        (OFF TOPIC)");
+                }
                 if (AsksAboutThem(reply))
                     asks++;
                 string push = PushesAway.FirstOrDefault(p => ToldTracker.Mentions(reply, new[] { p }, null));
@@ -255,6 +267,9 @@ namespace Dialog.Testing
                 int? maxPush = (int?)script.Attribute("maxPush");
                 if (maxPush != null && pushes > maxPush)
                     problems.Add($"sent them away {pushes} times");
+                int? maxOffTopic = (int?)script.Attribute("maxOffTopic");
+                if (maxOffTopic != null && offTopic > maxOffTopic)
+                    problems.Add($"left the player's topic {offTopic} times");
 
                 string mentions = (string)script.Attribute("mentions");
                 if (mentions != null && session != null && !session.Transcript.Any(m => m.role == "assistant" && ToldTracker.Mentions(m.content, mentions.Split('|'), null)))

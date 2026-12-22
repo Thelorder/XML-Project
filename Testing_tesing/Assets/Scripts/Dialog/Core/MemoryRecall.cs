@@ -92,7 +92,7 @@ namespace Dialog
                     sb.AppendLine("- " + Sentence(i));
             }
 
-            List<string> stories = character.Disclosures.Where(d => Memory.Told.Contains(d.Id)).Select(d => d.Label).Distinct().ToList();
+            List<string> stories = character.AllDetails.Where(d => Memory.Told.Contains(d.Id)).Select(d => d.Label).Distinct().ToList();
             if (stories.Count > 0)
                 sb.AppendLine("Stories of yours they already know: " + string.Join("; ", stories) + ". Never tell them as if they were new.");
 
@@ -204,7 +204,7 @@ namespace Dialog
                 if (back.Count < MaxPerMessage && i.Keywords.Count > 0 && ToldTracker.Mentions(playerMessage, i.Keywords, null) && Use(i.Id))
                     back.Add(Sentence(i));
             }
-            foreach (Disclosure d in character.Disclosures.Where(d => Memory.Told.Contains(d.Id)))
+            foreach (Disclosure d in character.AllDetails.Where(d => Memory.Told.Contains(d.Id)))
             {
                 if (back.Count < MaxPerMessage && d.Signs.Count > 0 && ToldTracker.Mentions(playerMessage, d.Signs, null) && Use(d.Id))
                     back.Add($"They know this about you, you told them in an earlier conversation: {d.Text}");
@@ -238,7 +238,7 @@ namespace Dialog
         // Things the character told the player in earlier conversations (id, text), for the analyzer.
         public List<KeyValuePair<string, string>> ToldBefore()
         {
-            var things = character.Disclosures.Where(d => Memory.Told.Contains(d.Id))
+            var things = character.AllDetails.Where(d => Memory.Told.Contains(d.Id))
                 .Select(d => new KeyValuePair<string, string>(d.Id, d.Text)).ToList();
             things.AddRange(character.EmotionalCues.Where(c => Memory.Told.Contains(c.Id))
                 .Select(c => new KeyValuePair<string, string>(c.Id, c.Description)));
@@ -250,7 +250,7 @@ namespace Dialog
         // Whether this thing came up in these lines already: then it is no feat of memory to mention it.
         public bool CameUpIn(string id, IEnumerable<string> lines)
         {
-            List<string> signs = character.Disclosures.Find(d => d.Id == id)?.Signs
+            List<string> signs = character.AllDetails.FirstOrDefault(d => d.Id == id)?.Signs
                 ?? character.EmotionalCues.Find(c => c.Id == id)?.Signs
                 ?? Memory.Find(id)?.Keywords;
             return signs != null && signs.Count > 0 && lines.Any(l => ToldTracker.Mentions(l, signs, null));

@@ -16,7 +16,7 @@ namespace Dialog
         public List<ActionRule> ActionRules = new List<ActionRule>();
 
         // Behaviours the LLM may choose; word-count and rule-only ones are decided by the game alone.
-        public IEnumerable<BehaviourDefinition> LlmBehaviours => Behaviours.Where(b => b.AutoMaxWords <= 0 && !b.RuleOnly);
+        public IEnumerable<BehaviourDefinition> LlmBehaviours => Behaviours.Where(b => !b.GameDecides);
 
         public BehaviourDefinition FindBehaviour(string id)
         {
@@ -35,6 +35,10 @@ namespace Dialog
         public string Criterion;
         // > 0: messages of at most this many words (and not questions) get this behaviour from the game itself.
         public int AutoMaxWords;
+        // > 0: messages with at least this many questions get this behaviour from the game itself.
+        public int AutoMinQuestions;
+        // Only the first time in a conversation is worth points.
+        public bool Once;
         // Dropped by the game when the message has no question mark.
         public bool RequiresQuestion;
         // Dropped when one of these was found in the same message (also "trigger_well", "goodbye").
@@ -43,7 +47,12 @@ namespace Dialog
         public bool RuleOnly;
         // Always counts as a strike, whatever the character's boundaries.
         public bool Strike;
+        // Never offered to the LLM.
+        public bool GameDecides => AutoMaxWords > 0 || AutoMinQuestions > 0 || RuleOnly;
+        // Written for the LLM...
         public string Description;
+        // ...and for the player, in the report (may be empty).
+        public string Explain;
         public List<string> Examples = new List<string>();
     }
 
@@ -89,6 +98,14 @@ namespace Dialog
         // Added to Warm: ShareDetail while there is something new to tell, otherwise StayWithThem.
         public string ShareDetail;
         public string StayWithThem;
+        // Right after a line that moved the character by at least StrongChange points.
+        public int StrongChange = 5;
+        public string Hurt;
+        public string Touched;
+        // Introductions to a <Today> event and to an <Initiative> move.
+        public string TellToday;
+        public string ShowFeeling;
+        public string TakeInitiative;
         public string Warning;
         public string LastWarning;
         public string Leave;

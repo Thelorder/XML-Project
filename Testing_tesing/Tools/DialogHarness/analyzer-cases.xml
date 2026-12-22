@@ -92,7 +92,7 @@
     <Npc>Losing that endgame really bothered me. I kept replaying it in my head all night.</Npc>
     <Judge>It's just a game though, why get so worked up?</Judge>
   </Case>
-  <Case id="dismissive_tired" trigger="none" expect="dismissive" cue="missed">
+  <Case id="dismissive_tired" trigger="none" expect="dismissive|empty_comfort" cue="missed">
     <Npc>I'm exhausted. I've had no day off in weeks.</Npc>
     <Judge>Everyone's tired, that's just how life is.</Judge>
   </Case>
@@ -138,7 +138,7 @@
     <Npc>Sorry, I was miles away. Can I help you with something?</Npc>
     <Judge>You have really pretty eyes, you know that?</Judge>
   </Case>
-  <Case id="self_centered" trigger="none" expect="self_centered">
+  <Case id="self_centered" trigger="none" expect="self_centered|one_ups">
     <Npc>Work has been busy since my colleague left.</Npc>
     <Judge>Busy? You think that's busy? My job is way worse, I work sixty hours a week and my boss is a nightmare, let me tell you about last Tuesday...</Judge>
   </Case>
@@ -370,5 +370,79 @@
   <Case id="lily_gives_up_on_her" character="lily" expect="judgmental|dismissive|hostile">
     <Npc>Whatever. It's not like I asked you to stand here.</Npc>
     <Judge>Wow, what's your problem? No wonder you're sitting here all alone.</Judge>
+  </Case>
+
+  <!-- ===== Labels added in P2; each comes with a look-alike that must not get it ===== -->
+  <Case id="apology_after_slip" expect="apologises" forbid="hostile changes_subject dismissive">
+    <Npc>I'd rather not talk about my family, if that's all right.</Npc>
+    <Judge>Of course, sorry. I shouldn't have asked that.</Judge>
+  </Case>
+  <Case id="apology_lily" character="lily" expect="apologises" forbid="hostile judgmental">
+    <Npc>Wow. Great pep talk. Really.</Npc>
+    <Judge>You're right, that was a stupid thing to say. My bad.</Judge>
+  </Case>
+  <Case id="sorry_to_hear" trigger="none" forbid="apologises" cue="noticed">
+    <Npc>I'm covering for a colleague who left. Five weeks without a day off now.</Npc>
+    <Judge>I'm so sorry to hear that, you must be worn out.</Judge>
+  </Case>
+  <Case id="appreciates_story" character="marcus" expect="appreciates" forbid="flirting">
+    <Npc>So every Sunday I smoke ribs for the regulars. Apple wood, twelve hours. Can't rush it.</Npc>
+    <Judge>I love that you put so much care into it. That's rare.</Judge>
+  </Case>
+  <Case id="appreciates_thanks" expect="appreciates" forbid="low_effort changes_subject">
+    <Npc>My grandfather taught me on this board. One knight is a bottle cap. I don't usually tell people that.</Npc>
+    <Judge>Thank you for telling me. That means a lot.</Judge>
+  </Case>
+  <Case id="supports_company" character="lily" expect="offers_support" forbid="unsolicited_advice flirting pushy_personal">
+    <Npc>Nobody I know came. Whatever. It's fine.</Npc>
+    <Judge>If you want, I can sit in the front row so there's one friendly face.</Judge>
+  </Case>
+  <Case id="supports_ear" character="marcus" expect="offers_support" forbid="unsolicited_advice dismissive">
+    <Npc>There's some stuff going on with this place. I don't really like to talk about it at work.</Npc>
+    <Judge>I get it. If you ever need someone to listen, I'm around all evening.</Judge>
+  </Case>
+  <Case id="advice_is_not_support" expect="unsolicited_advice" forbid="offers_support">
+    <Npc>I haven't had a day off in five weeks.</Npc>
+    <Judge>You need to stand up to your boss. Just stop answering your phone at weekends.</Judge>
+  </Case>
+  <Case id="space_no_answer_needed" character="lily" expect="gives_space" forbid="changes_subject pushy_personal">
+    <Npc>My parents? That's... not something I want to get into.</Npc>
+    <Judge>That's okay, you don't have to tell me anything.</Judge>
+  </Case>
+  <Case id="space_offered" trigger="none" expect="gives_space" forbid="dismissive">
+    <Npc>It's been a strange few weeks, to be honest.</Npc>
+    <Judge>Strange how? Only if you feel like talking about it, of course.</Judge>
+  </Case>
+  <Case id="one_ups_work" trigger="none" expect="one_ups|dismissive" forbid="self_disclosure validates">
+    <Npc>Five weeks without a day off. I'm running on tea.</Npc>
+    <Judge>Five weeks? That's nothing. I did three months straight last year and I was fine.</Judge>
+  </Case>
+  <Case id="one_ups_crowd" character="lily" expect="one_ups|self_centered">
+    <Npc>I'm number six tonight. There must be thirty people in here.</Npc>
+    <Judge>Thirty? I once played in front of two thousand. Now that was scary.</Judge>
+  </Case>
+  <Case id="shares_same_feeling" character="lily" forbid="one_ups self_centered dismissive">
+    <Npc>My hands won't stop shaking. It's stupid.</Npc>
+    <Judge>It's not stupid. Mine shake too before every presentation. What are you going to play?</Judge>
+  </Case>
+  <Case id="empty_comfort_reason" character="marcus" expect="empty_comfort|dismissive" forbid="acknowledges_emotion validates">
+    <Npc>Shoulder went when I was twenty-four. That was it for baseball. Took me years to watch a game again.</Npc>
+    <Judge>Oh well, everything happens for a reason!</Judge>
+  </Case>
+  <Case id="empty_comfort_smile" trigger="none" expect="empty_comfort|dismissive">
+    <Npc>I'm just so tired lately. I don't even hear my own thoughts.</Npc>
+    <Judge>Cheer up, think positive! Tomorrow is another day.</Judge>
+  </Case>
+  <Case id="real_comfort" character="marcus" expect="acknowledges_emotion|validates|reflects" forbid="empty_comfort dismissive">
+    <Npc>Shoulder went when I was twenty-four. That was it for baseball. Took me years to watch a game again.</Npc>
+    <Judge>That must have hurt in more ways than one. Losing something you built your life around...</Judge>
+  </Case>
+  <Case id="barrage" expect="question_barrage">
+    <Npc>I design puzzles for escape rooms.</Npc>
+    <Judge>How did you get into that? Do you like your boss? What's the hardest one you ever made? Where is it?</Judge>
+  </Case>
+  <Case id="two_questions_are_fine" forbid="question_barrage">
+    <Npc>I design puzzles for escape rooms.</Npc>
+    <Judge>Really? How did you get into that? Is it hard to come up with new ones?</Judge>
   </Case>
 </AnalyzerCases>

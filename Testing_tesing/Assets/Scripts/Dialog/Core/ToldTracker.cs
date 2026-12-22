@@ -91,6 +91,12 @@ namespace Dialog
             return cue;
         }
 
+        // What happened to them today, as long as it has not come up; null if there is nothing.
+        public Disclosure UntoldToday()
+        {
+            return character.Disclosures.FirstOrDefault(d => d.IsToday && !IsTold(d));
+        }
+
         int Requests(EmotionalCue c)
         {
             return cueRequests.TryGetValue(c, out int n) ? n : 0;

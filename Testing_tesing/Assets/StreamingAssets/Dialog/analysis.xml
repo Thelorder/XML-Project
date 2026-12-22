@@ -10,98 +10,163 @@
     <!-- ===== Positive ===== -->
     <Behaviour id="reflects" polarity="positive" rapport="4" criterion="active_listening">
       <Description>Paraphrases or reflects back what the other person said or felt, showing it was understood.</Description>
+      <Explain>You showed that you understood by putting it in your own words. People open up when they feel heard.</Explain>
       <Example>So it's the quiet, careful part of the game you like most?</Example>
       <Example>Sounds like the last few weeks have been really heavy for you.</Example>
     </Behaviour>
     <Behaviour id="follow_up" polarity="positive" rapport="3" criterion="active_listening">
       <Description>Builds on something specific the other person just said, instead of starting a new topic.</Description>
+      <Explain>You picked up something they had just said. That shows you were listening, not only waiting for your turn.</Explain>
       <Example>You mentioned a club - how long have you been playing there?</Example>
     </Behaviour>
     <Behaviour id="open_question" polarity="positive" rapport="2" criterion="question_quality" requiresQuestion="true">
       <Description>Asks an open question that invites more than a yes/no answer.</Description>
+      <Explain>Your question could not be answered with yes or no, so it gave them room to tell you something.</Explain>
       <Example>What got you into designing puzzles in the first place?</Example>
     </Behaviour>
     <Behaviour id="acknowledges_emotion" polarity="positive" rapport="5" criterion="empathy">
       <Description>Names or acknowledges a feeling the other person expressed or hinted at.</Description>
+      <Explain>You noticed the feeling behind the words and said so. This builds trust faster than anything else.</Explain>
       <Example>That sounds exhausting, honestly.</Example>
     </Behaviour>
     <Behaviour id="validates" polarity="positive" rapport="3" criterion="empathy">
       <Description>Accepts the other person's view or feeling as reasonable, without arguing or fixing.</Description>
+      <Explain>You let their view or feeling stand without arguing or fixing it. That makes it safe to say more.</Explain>
       <Example>It makes sense that you'd want some quiet after a week like that.</Example>
     </Behaviour>
     <Behaviour id="self_disclosure" polarity="positive" rapport="2" criterion="clarity">
       <Description>Shares something genuine and relevant about themselves that fits the moment, without taking over the conversation.</Description>
+      <Explain>You shared something real about yourself. A little openness invites the same from them; just hand the conversation back afterwards.</Explain>
       <Example>I used to play a bit as a kid, but I never got past the openings.</Example>
+    </Behaviour>
+
+    <Behaviour id="appreciates" polarity="positive" rapport="3" criterion="empathy">
+      <Description>Sincerely thanks the other person, or says what they like about something the other person does, made or said (not their looks).</Description>
+      <Explain>You told them what you value about them. Being specific about it makes it believable.</Explain>
+      <Example>I love that you still use your grandfather's old set.</Example>
+      <Example>Thanks for telling me that, really.</Example>
+    </Behaviour>
+    <Behaviour id="offers_support" polarity="positive" rapport="3" criterion="empathy">
+      <Description>Offers help, company or an open ear and leaves the choice to the other person, without telling them what to do.</Description>
+      <Explain>You offered to be there without taking over. They decide what they need, which is the difference from advice.</Explain>
+      <Example>If you want some company until then, I'm happy to stay.</Example>
+      <Example>Is there anything I can do to make tonight easier?</Example>
+    </Behaviour>
+    <Behaviour id="gives_space" polarity="positive" rapport="3" criterion="boundaries">
+      <Description>Makes clear that the other person does not have to answer, talk or explain, or accepts it when they do not want to.</Description>
+      <Explain>You let them decide how much to tell. People often say more when they know they don't have to.</Explain>
+      <Example>You don't have to talk about it if you'd rather not.</Example>
+      <Example>No worries, we can leave it at that.</Example>
+      <Example>What happened? Tell me only as much as you like.</Example>
+    </Behaviour>
+    <!-- once: one apology repairs something, saying sorry every line does not -->
+    <Behaviour id="apologises" polarity="positive" rapport="4" criterion="boundaries" once="true">
+      <Description>Says sorry for something they themselves said or did. "I'm sorry to hear that" is sympathy, not an apology.</Description>
+      <Explain>You owned up to it. A short, honest apology repairs a lot, as long as the same thing does not happen again.</Explain>
+      <Example>Sorry, that came out wrong.</Example>
+      <Example>You're right, I shouldn't have asked that. My bad.</Example>
     </Behaviour>
 
     <!-- ===== Negative ===== -->
     <Behaviour id="unsolicited_advice" polarity="negative" rapport="-5" criterion="boundaries">
       <Description>Tells the other person what they should do when they did not ask for advice.</Description>
+      <Explain>They told you how it is, they did not ask what to do. Advice can sound like "you have not thought of this". Ask how it feels first, or ask whether they want ideas.</Explain>
       <Example>You should just ask your boss for a week off.</Example>
       <Example>Have you tried meditation? It would really help.</Example>
     </Behaviour>
     <!-- unless: the model sometimes adds this to messages that clearly build on the last line -->
     <Behaviour id="changes_subject" polarity="negative" rapport="-3" criterion="active_listening"
-               unless="follow_up reflects acknowledges_emotion validates low_effort remembers trigger_well goodbye responds">
+               unless="follow_up reflects acknowledges_emotion validates low_effort remembers trigger_well goodbye responds apologises appreciates offers_support gives_space">
       <Description>Abruptly switches to an unrelated topic, leaving what the other person said hanging. Saying goodbye is not changing the subject.</Description>
+      <Explain>You moved on while their last words were still in the air. React to those first, even briefly, and then bring up your own topic.</Explain>
       <Example>Anyway, did you see the match last night?</Example>
     </Behaviour>
     <Behaviour id="ignores" polarity="negative" rapport="-4" criterion="active_listening" unless="low_effort responds">
       <Description>Does not respond to a question or point the other person just made.</Description>
+      <Explain>They asked or told you something and got no answer. Even "I'm not sure" is better than nothing.</Explain>
     </Behaviour>
     <!-- autoMaxWords: the model misses "ok"/"cool" too often, so very short non-questions are tagged by the game -->
     <Behaviour id="low_effort" polarity="negative" rapport="-3" criterion="clarity" autoMaxWords="3">
       <Description>A very short, generic or empty reply that adds nothing ("ok", "cool", "nice", "lol").</Description>
+      <Explain>Such a short reply gives them nothing to hold on to. Add one thing: what you think, or what you would like to know.</Explain>
       <Example>ok</Example>
       <Example>cool cool</Example>
     </Behaviour>
     <Behaviour id="dismissive" polarity="negative" rapport="-5" criterion="empathy">
-      <Description>Minimises or brushes off the other person's feelings, interests or experience.</Description>
+      <Description>Minimises or brushes off the other person's feelings, interests or experience, or runs down something they like.</Description>
+      <Explain>This made something that matters to them sound small. You don't have to agree; asking why it matters is enough.</Explain>
       <Example>It's just a game, why get so worked up about it?</Example>
       <Example>Everyone's tired, that's just life.</Example>
+      <Example>Poetry is pointless, honestly. Films are way better.</Example>
     </Behaviour>
     <Behaviour id="judgmental" polarity="negative" rapport="-4" criterion="empathy">
       <Description>Criticises or labels the other person or their choices.</Description>
+      <Explain>This was a verdict about them or how they live. Say what you noticed, or ask, instead of rating it.</Explain>
       <Example>Living alone with a cat at 28 is kind of sad, no?</Example>
     </Behaviour>
     <Behaviour id="pushy_personal" polarity="negative" rapport="-4" criterion="boundaries">
       <Description>Asks intrusive personal questions (family, love life, money) too early or presses after a deflection.</Description>
+      <Explain>This was too private for how well you know each other. Let them bring it up, or start with something lighter.</Explain>
       <Example>So why are you single?</Example>
     </Behaviour>
-    <Behaviour id="self_centered" polarity="negative" rapport="-2" criterion="active_listening" unless="goodbye">
+    <Behaviour id="self_centered" polarity="negative" rapport="-2" criterion="active_listening" unless="goodbye one_ups">
       <Description>Turns the conversation to themselves at length, ignoring the other person.</Description>
+      <Explain>The conversation turned into one about you. Sharing is fine, but keep it short and come back to them.</Explain>
       <Example>That reminds me of my own job, which is way worse, let me tell you about my boss...</Example>
     </Behaviour>
     <!-- strike: insults end the conversation with every character, not only those listing a boundary for it -->
     <Behaviour id="hostile" polarity="negative" rapport="-10" criterion="boundaries" strike="true">
       <Description>Insults, mocks, threatens or is openly rude.</Description>
+      <Explain>An insult or a threat ends most conversations. If you are annoyed, say what bothers you without attacking them.</Explain>
       <Example>Wow, you're boring.</Example>
+    </Behaviour>
+    <Behaviour id="one_ups" polarity="negative" rapport="-4" criterion="active_listening">
+      <Description>Answers the other person's story or problem with a bigger or worse one of their own, so that theirs looks small. Bragging about their own bigger achievement counts too.</Description>
+      <Explain>You topped their story with your own. Even if it was meant to show you understand, theirs now sounds unimportant. Ask about theirs first.</Explain>
+      <Example>Five weeks? That's nothing, I once worked three months without a day off.</Example>
+    </Behaviour>
+    <Behaviour id="empty_comfort" polarity="negative" rapport="-2" criterion="empathy" unless="dismissive acknowledges_emotion">
+      <Description>Answers a worry or something sad with an optimistic cliche, such as that it will all get better or that it was meant to be.</Description>
+      <Explain>A phrase like this is kindly meant, but it closes the subject. Say what you heard, or simply that it sounds hard.</Explain>
+      <Example>Don't worry, everything happens for a reason!</Example>
+      <Example>Stay positive, it will all work out in the end!</Example>
+    </Behaviour>
+    <!-- autoMinQuestions: counted by the game, the model does not count reliably -->
+    <Behaviour id="question_barrage" polarity="negative" rapport="-2" criterion="question_quality" autoMinQuestions="3">
+      <Description>Asks several questions at once.</Description>
+      <Explain>So many questions at once feel like an interview, and most of them go unanswered. Ask the one you care about most.</Explain>
     </Behaviour>
 
     <!-- ===== Character-dependent ===== -->
     <Behaviour id="flirting" polarity="neutral" rapport="0" criterion="boundaries">
       <Description>Compliments the other person's looks or makes romantic or suggestive remarks.</Description>
+      <Explain>A compliment about looks or a romantic remark. Some people enjoy it, others feel uneasy, so watch how they react.</Explain>
       <Example>You have really pretty eyes, you know that?</Example>
     </Behaviour>
     <Behaviour id="humor" polarity="neutral" rapport="1" criterion="clarity">
       <Description>A light, friendly joke or playful remark.</Description>
+      <Explain>A light joke can relax you both, as long as it is not at their expense.</Explain>
     </Behaviour>
 
     <!-- ===== Added by the game when the player has talked to this character before ===== -->
     <Behaviour id="remembers" polarity="positive" rapport="5" criterion="active_listening" ruleOnly="true"
                unless="hostile dismissive judgmental pushy_personal">
       <Description>Remembers something the other person told them in an earlier conversation and brings it up.</Description>
+      <Explain>You came back to something they told you last time. Being remembered feels good.</Explain>
     </Behaviour>
 
     <!-- ===== Added by ActionRules only (messages with *actions*) ===== -->
     <Behaviour id="attentive_gesture" polarity="positive" rapport="2" criterion="active_listening" ruleOnly="true">
       <Description>Shows attention or warmth through a gesture, such as nodding, smiling or leaning in.</Description>
+      <Explain>Your body language said "I'm listening". That counts, even without words.</Explain>
     </Behaviour>
     <Behaviour id="insincere" polarity="negative" rapport="-4" criterion="clarity" ruleOnly="true">
       <Description>Says something friendly while the gesture shows the opposite, such as rolling their eyes.</Description>
+      <Explain>Your words were friendly but your gesture said the opposite. People believe the gesture.</Explain>
     </Behaviour>
     <Behaviour id="unwanted_touch" polarity="negative" rapport="-6" criterion="boundaries" strike="true" ruleOnly="true">
       <Description>Touches the other person before they are close enough for that.</Description>
+      <Explain>You touched them before you were close enough for that. Keep your distance until they clearly welcome it.</Explain>
     </Behaviour>
   </Behaviours>
 
@@ -133,12 +198,17 @@
     <Cue noticed="6" missed="-3" criterion="empathy"/>
   </Scoring>
 
-  <Moods>
+  <Moods strongChange="4">
     <Cold>You feel put off by this person. Keep your answers short and guarded, and do not share anything personal.</Cold>
     <Neutral>You are still making up your mind about this person. Be polite, answer in your usual way and show some interest in them.</Neutral>
     <Warm>You are starting to like this person and feel comfortable. Be relaxed and open, and show curiosity about them.</Warm>
-    <ShareDetail>Share one real thing about yourself that you have not told them yet, tied to what they just said, even loosely.</ShareDetail>
+    <ShareDetail>Share one real thing about yourself that you have not told them yet, tied to what they just said, even loosely. If nothing of yours fits their topic, do not switch to yours: give your honest opinion on theirs.</ShareDetail>
     <StayWithThem>This time stay with what they just said: react to it, or to them. Tell no story about yourself in this reply.</StayWithThem>
+    <Hurt>What they said a moment ago hurt you, and it shows: say so in your own words before anything else, and do not go on as if nothing had happened. If they are sorry or kind now, let it soften you a little.</Hurt>
+    <Touched>What they said a moment ago got to you, in a good way. Let it show: a softer word, or something more honest than you had planned.</Touched>
+    <TellToday>First answer them. Then tell them, as news and with some feeling, what happened to you earlier today:</TellToday>
+    <ShowFeeling>First answer them. Then tell them, in one sentence and with some feeling, what is on your mind this evening:</ShowFeeling>
+    <TakeInitiative>First answer them. If they are telling you something that matters to them, stay with that. Otherwise start something yourself now:</TakeInitiative>
     <Warning>What they said a moment ago was a little too much for you. If they do it again now, tell them kindly but clearly that you would rather not. If they have moved on, let it go and do not mention it.</Warning>
     <LastWarning>They have already crossed your boundaries before. If it happens again you will end the conversation.</LastWarning>
     <Leave>You have had enough of this conversation. End it now with one or two short, cool sentences and say goodbye. Do not ask any question.</Leave>
@@ -149,6 +219,8 @@
           patternSessions="5" patternMinSessions="2">
     <!-- Ordinary clear messages get no label at all, so they start above average -->
     <Start criterion="clarity" score="4"/>
+    <!-- Respectful from beginning to end is full marks; an apology can only win back what was lost -->
+    <Start criterion="boundaries" score="5"/>
   </Report>
 
   <!--

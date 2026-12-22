@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Dialog
 {
@@ -28,6 +30,10 @@ namespace Dialog
         public List<EmotionalCue> EmotionalCues = new List<EmotionalCue>();
         public List<Disclosure> Disclosures = new List<Disclosure>();
         public List<CuriosityAsk> Curiosity = new List<CuriosityAsk>();
+        // What may have happened to them today; one per conversation (see ForToday).
+        public List<Disclosure> Today = new List<Disclosure>();
+        // What they start on their own.
+        public List<InitiativeMove> Initiative = new List<InitiativeMove>();
 
         public string SecretGoal;
         // Why the character is glad of this conversation; null = not given.
@@ -42,6 +48,30 @@ namespace Dialog
         // behaviour id -> rapport points, replacing the default from analysis.xml
         public Dictionary<string, int> BehaviourOverrides = new Dictionary<string, int>();
         public EvaluationRubric Rubric;
+
+        // Everything they could ever have told someone.
+        public IEnumerable<Disclosure> AllDetails => Disclosures.Concat(Today);
+
+        // The character as they are in one conversation: with one event of today (or none) among
+        // their stories, and those in a new order, so that a replay does not run on rails.
+        public CharacterDefinition ForToday(ICollection<string> alreadyTold, Random random)
+        {
+            var copy = (CharacterDefinition)MemberwiseClone();
+            List<Disclosure> events = Today.Where(e => alreadyTold == null || !alreadyTold.Contains(e.Id)).ToList();
+            copy.Disclosures = Disclosures.OrderBy(_ => random.Next()).ToList();
+            copy.Curiosity = Curiosity.OrderBy(_ => random.Next()).ToList();
+            if (events.Count > 0)
+                copy.Disclosures.Insert(0, events[random.Next(events.Count)]);
+            return copy;
+        }
+    }
+
+    // <Move> in <Initiative>.
+    public class InitiativeMove
+    {
+        public string Text;
+        // Contains a question to the player.
+        public bool Asks;
     }
 
     public class RapportRules
@@ -116,6 +146,9 @@ namespace Dialog
         public string Text;
         // Words in a reply that show it has been told. The first one doubles as its short name.
         public List<string> Signs = new List<string>();
+
+        // It happened today: told as news, not when a topic fits.
+        public bool IsToday;
 
         public string Label => Signs.Count > 0 ? Signs[0] : Topic;
     }

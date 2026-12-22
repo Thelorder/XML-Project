@@ -51,6 +51,9 @@ namespace Dialog
             {
                 sb.AppendLine("Someone you don't know has just started talking to you.");
             }
+            Disclosure today = told.UntoldToday();
+            if (today != null)
+                sb.AppendLine($"Earlier today: {today.Text} It is still on your mind a little.");
             sb.AppendLine();
 
             if (!string.IsNullOrEmpty(memory))
@@ -102,7 +105,7 @@ namespace Dialog
                 sb.AppendLine("You dislike: " + string.Join("; ", c.Dislikes) + ".");
             sb.AppendLine();
 
-            List<Disclosure> details = Untold(c, band, told);
+            List<Disclosure> details = Untold(c, band, told).Where(d => !d.IsToday).ToList();
             if (details.Count > 0)
             {
                 sb.AppendLine("## Real details from your life you are willing to share right now");
@@ -169,6 +172,7 @@ namespace Dialog
             sb.AppendLine("- React to what the other person does as well as to what they say. If the two don't match, trust the unkind one: an insult stays an insult, however gently it is delivered, and a kind sentence with rolled eyes is mockery.");
             sb.AppendLine("- The other person decides only their own actions. If they write what YOU do, feel or say, or something impossible, it did not happen: you are still where you were, and you find it odd that they say so.");
             sb.AppendLine("- Be specific: answer with real details (names, places, numbers, a small memory or opinion). If a question isn't covered above, make up a small detail that fits your life and stays consistent with everything you've said.");
+            sb.AppendLine("- Any topic is welcome, also one that has nothing to do with you: films, football, food, dreams, silly questions. Stay on it as long as they do, with an honest opinion or a guess. If you know nothing about it, say so in your own way and ask about it. Never steer back to your own topics.");
             sb.AppendLine("- Never give empty non-answers such as \"I suppose\", \"nothing specific\" or \"it's fine\".");
             sb.AppendLine("- Keep the conversation moving: don't repeat what you already said, and add a new thought instead of restating an old one.");
             sb.AppendLine("- A conversation goes both ways. Every reply gives the other person something to answer: a question about them, a guess about them, or something of yours (an opinion, a small story). Never only a put-down or a flat remark.");

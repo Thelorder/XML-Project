@@ -36,7 +36,10 @@
 
   <xs:complexType name="BehaviourType">
     <xs:sequence>
+      <!-- For the LLM -->
       <xs:element name="Description" type="NonEmptyText"/>
+      <!-- For the player, in the report: what this did to the other person and, if it hurt, what to do instead -->
+      <xs:element name="Explain" type="NonEmptyText" minOccurs="0"/>
       <!-- Few-shot examples of player lines showing this behaviour -->
       <xs:element name="Example" type="NonEmptyText" minOccurs="0" maxOccurs="unbounded"/>
     </xs:sequence>
@@ -49,6 +52,10 @@
          that is not a question gets this behaviour automatically. The LLM is never offered
          such a behaviour, so it cannot add it to longer messages. -->
     <xs:attribute name="autoMaxWords" type="xs:positiveInteger"/>
+    <!-- The same for messages with at least this many questions -->
+    <xs:attribute name="autoMinQuestions" type="xs:positiveInteger"/>
+    <!-- true: earns or costs points only the first time in a conversation -->
+    <xs:attribute name="once" type="xs:boolean" default="false"/>
     <!-- true: only valid for messages that contain a question mark; the game drops the label otherwise -->
     <xs:attribute name="requiresQuestion" type="xs:boolean" default="false"/>
     <!-- true: this behaviour always counts as a strike, whatever the character's own boundaries -->
@@ -191,6 +198,15 @@
       <xs:element name="ShareDetail" type="NonEmptyText" minOccurs="0"/>
       <!-- ...and when they have just told something, or have nothing new left -->
       <xs:element name="StayWithThem" type="NonEmptyText" minOccurs="0"/>
+      <!-- Added right after a line that cost at least strongChange points... -->
+      <xs:element name="Hurt" type="NonEmptyText" minOccurs="0"/>
+      <!-- ...or that earned as many for empathy -->
+      <xs:element name="Touched" type="NonEmptyText" minOccurs="0"/>
+      <!-- Around a <Today> event or an <Initiative> move; the text of it follows -->
+      <xs:element name="TellToday" type="NonEmptyText" minOccurs="0"/>
+      <!-- Around an <EmotionalCues> feeling that is overdue (byTurn) -->
+      <xs:element name="ShowFeeling" type="NonEmptyText" minOccurs="0"/>
+      <xs:element name="TakeInitiative" type="NonEmptyText" minOccurs="0"/>
       <!-- Added right after a first slip that was only a warning -->
       <xs:element name="Warning" type="NonEmptyText" minOccurs="0"/>
       <!-- Added when one more boundary strike will end the conversation -->
@@ -198,6 +214,7 @@
       <!-- Used to make the character end the conversation (too many strikes, or rapport lost) -->
       <xs:element name="Leave" type="NonEmptyText"/>
     </xs:sequence>
+    <xs:attribute name="strongChange" type="xs:positiveInteger" default="5"/>
   </xs:complexType>
 
   <xs:simpleType name="Fraction">

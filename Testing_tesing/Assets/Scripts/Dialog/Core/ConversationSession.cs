@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace Dialog
 {
@@ -59,9 +60,26 @@ namespace Dialog
         // What the character remembers about the player, or null if they never met.
         public MemoryRecall Memory { get; }
 
+        readonly Random random;
+        // When the character brings up what happened today, and how often it was asked for.
+        readonly int todayTurn;
+        int todayRequests;
+        // Turn of the last thing the character started, and the moves already used.
+        int lastInitiative;
+        // Turn in which an overdue feeling was last asked for: never twice in a row.
+        int lastCue;
+        readonly HashSet<InitiativeMove> usedMoves = new HashSet<InitiativeMove>();
+
+        // What the hidden note asked for in the latest turn ("today", "cue", "move", "share" or null), for the tests.
+        public string Prompted { get; private set; }
+
+        // random: only the tests pass one, to get the same conversation twice.
         public ConversationSession(CharacterDefinition character, ScenarioDefinition scenario, GameData data, ILlmClient client,
-            MemoryRecall memory = null)
+            MemoryRecall memory = null, Random random = null)
         {
+            this.random = random ?? new Random();
+            character = character.ForToday(memory?.Memory.Told, this.random);
+            todayTurn = this.random.Next(2, 5) + (memory != null ? 1 : 0); // a returning player is asked about themselves first
             Memory = memory;
             Character = character;
             Scenario = scenario;
@@ -88,7 +106,7 @@ namespace Dialog
             transcript.Add(new ChatMessage("user", text.Trim()));
             int playerIndex = transcript.Count - 1;
 
-            string note = Rapport.MoodNote() + StoryNote(lastTurn);
+            string note = Rapport.MoodNote() + StoryNote(text, lastTurn);
             if (Memory != null)
                 note += Memory.NoteFor(text) + Memory.Nudge(PlayerTurns, Rapport.Band);
             // Small models turn into interviewers that end every reply with a question.
@@ -241,22 +259,53 @@ namespace Dialog
 
         // Keeps the character from running in circles: one new story at a time while there are any
         // left, then attention for the player instead of the old ones again.
-        string StoryNote(bool lastTurn)
+        string StoryNote(string playerMessage, bool lastTurn)
         {
             string note = "";
-            EmotionalCue cue = Rapport.Band == RapportModel.Cold || lastTurn ? null : told.OverdueCue(PlayerTurns);
+            Prompted = null;
+            // Nobody starts a new story while being hurt, or at the door.
+            bool quiet = lastTurn || Rapport.Hurt || SaysGoodbye.IsMatch(playerMessage);
+            // Some characters are cold with everybody; what counts is that it did not get worse.
+            bool willing = !quiet && Rapport.Strikes == 0 && (Rapport.Band != RapportModel.Cold || Rapport.Value >= Character.Rapport.Start);
+
+            Disclosure today = willing && PlayerTurns >= todayTurn && todayRequests < MaxTodayRequests ? told.UntoldToday() : null;
+            EmotionalCue cue = today != null || quiet || Rapport.Band == RapportModel.Cold
+                || PlayerTurns - lastCue < 2 || string.IsNullOrEmpty(analysis.Moods.ShowFeeling) ? null : told.OverdueCue(PlayerTurns);
+            InitiativeMove move = today == null && cue == null && willing && PlayerTurns - lastInitiative >= InitiativeEvery ? NextMove() : null;
+            if (today != null && !string.IsNullOrEmpty(analysis.Moods.TellToday))
+            {
+                todayRequests++;
+                Prompted = "today";
+                note += " " + analysis.Moods.TellToday + " " + today.Text;
+            }
+            if (move != null && !string.IsNullOrEmpty(analysis.Moods.TakeInitiative))
+            {
+                usedMoves.Add(move);
+                Prompted = "move";
+                note += " " + analysis.Moods.TakeInitiative + " " + move.Text;
+            }
             if (cue != null)
-                note += " First answer them, then mention this in one short, plain remark that names what it is about (the day, the thing, the person), so that a good listener could ask about it. Do not explain it all: " + cue.Description;
+            {
+                Prompted = "cue";
+                lastCue = PlayerTurns;
+            }
+            if (Prompted != null)
+                lastInitiative = PlayerTurns;
+
+            if (cue != null)
+                note += " " + analysis.Moods.ShowFeeling + " " + cue.Description;
 
             // One thing at a time: a feeling that is overdue goes before a story.
             // Warm: every turn. Neutral: every other turn, so that someone who never asks the
             // "right" question still hears something real about them.
             bool share = Rapport.Band == RapportModel.Warm || (Rapport.Band == RapportModel.Neutral && PlayerTurns % 2 == 0);
-            if (share && !lastTurn && cue == null)
+            if (share && !quiet && Prompted == null)
             {
                 bool somethingNew = !told.LastReplyToldSomething
                     && PromptBuilder.Untold(Character, Rapport.Band, told).Any(d => d.Level != PromptBuilder.Surface);
                 string extra = somethingNew ? analysis.Moods.ShareDetail : analysis.Moods.StayWithThem;
+                if (somethingNew)
+                    Prompted = "share";
                 if (!string.IsNullOrEmpty(extra))
                     note += " " + extra;
             }
@@ -265,6 +314,21 @@ namespace Dialog
             if (labels.Count > 0)
                 note += " You have already told them about: " + string.Join("; ", labels) + ". Do not bring any of it up again unless they ask about it.";
             return note;
+        }
+
+        static readonly Regex QuotedLine = new Regex(@"^[ \t]*(\*[^*\n]*\*[.,]?[ \t]*)?(""[^""\n]*""[ \t]*)+\r?$", RegexOptions.Multiline | RegexOptions.Compiled);
+        const int MaxTodayRequests = 2;
+        const int InitiativeEvery = 3;
+
+        static readonly Regex SaysGoodbye = new Regex(@"\b(bye|goodbye|good ?night|see (you|ya)|take care|(got to|gotta|have to|need to) (go|run|leave|head|catch)|nice (talking|meeting)|(was|been) (nice|great|lovely|good) (talking|meeting))\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        // A move not used yet; one with a question only when the last reply had none.
+        InitiativeMove NextMove()
+        {
+            bool mayAsk = !LastNpcReplyAskedQuestion();
+            List<InitiativeMove> moves = Character.Initiative.Where(m => !usedMoves.Contains(m) && (mayAsk || !m.Asks)).ToList();
+            return moves.Count == 0 ? null : moves[random.Next(moves.Count)];
         }
 
         bool LastNpcReplyHadAction()
@@ -296,6 +360,8 @@ namespace Dialog
                 reply = reply.Substring(prefix.Length).TrimStart();
             if (reply.Length > 1 && reply[0] == '"' && reply[reply.Length - 1] == '"')
                 reply = reply.Substring(1, reply.Length - 2);
+            // Or every sentence on its own, sometimes behind an *action*: *nods* "Sure." "Why not?"
+            reply = QuotedLine.Replace(reply, m => m.Value.Replace("\"", ""));
             return ActionText.KeepFirstAction(reply);
         }
     }
