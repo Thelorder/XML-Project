@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -256,11 +257,25 @@ namespace Dialog
             return spoken.Length > 0 && (end < 0 || spoken[end] != '?');
         }
 
+        static readonly Regex NoApology = new Regex(@"\bsorry[ ,.!]*(that|it|this|you)('?s)? ?(must|sounds?|is|happened|had|have|feel)\b|\bsorry (to (hear|bother|interrupt|disturb)|for your|about your)\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
         void DropContradictions(TurnAnalysis result, bool goodbye, bool responds)
         {
             // The yes/no answers and the labels sometimes disagree about the same feeling.
             // Asking how they feel is not missing it either.
             bool asksHowTheyFeel = result.PlayerMessage.Contains("?") && result.PlayerMessage.IndexOf("feel", StringComparison.OrdinalIgnoreCase) >= 0;
+            // "Is something worrying you?" is the opposite of missing it, and asking what the hint means at least no miss.
+            if (result.Cue == "missed" && ConversationAgenda.AsksWhatIsWrong(ActionText.Spoken(result.PlayerMessage)))
+                result.Cue = "noticed";
+            if (result.Cue == "missed" && result.Behaviours.Any(h => h.Tag == "follow_up") && ConversationAgenda.Asks(ActionText.Spoken(result.PlayerMessage)))
+                result.Cue = "none";
+            // "How are you feeling today?" as a greeting: a good question, but there was no feeling to notice yet.
+            result.Behaviours.RemoveAll(h => h.Tag == "acknowledges_emotion" && result.Cue == "none" && ConversationAgenda.AsksAboutTheirDay(h.Evidence));
+            // "I'm sorry, that must be hard" is sympathy, "sorry to bother you" is manners; neither repairs anything.
+            if (NoApology.IsMatch(result.PlayerMessage))
+                result.Behaviours.RemoveAll(h => h.Tag == "apologises");
+            goodbye |= ConversationAgenda.SaysGoodbye.IsMatch(result.PlayerMessage);
             if (result.Cue == "missed" && (asksHowTheyFeel || result.Behaviours.Any(h => h.Tag == "acknowledges_emotion" || h.Tag == "validates" || h.Tag == "offers_support" || h.Tag == "gives_space")))
                 result.Cue = "none";
 
@@ -350,7 +365,7 @@ namespace Dialog
             sb.AppendLine($"- player_link: how the latest player message connects to the last line of {character.Name}. \"answers_their_question\" = {character.Name} asked something and this is an answer, however odd or indirect (\"What are you doing here?\" - \"Free pizza! Want a slice?\"). \"reacts_to_their_line\" = it picks up, continues or comments on that line in any way. \"unrelated\" = it would make just as much sense if {character.Name} had said nothing.");
             sb.AppendLine($"- player_interest: \"looks_or_romantic\" = praises how {character.Name} looks, or is romantic or sexual. \"friendly\" = likes talking to them, finds them interesting or nice, praises what they do, invites them to join in (\"you seem like a cool person\"). \"none\" = neither.");
             sb.AppendLine("- player_says_goodbye: true only if the latest player message closes the conversation (goodbye, see you, next time, it was nice talking to you).");
-            sb.AppendLine($"- triggers: for EACH topic id answer \"not_mentioned\" unless the latest player message itself talks about that topic. If it does: \"well\" if respectful or interested, \"badly\" if mocking or dismissive. Topics mentioned only by {name} do not count.");
+            sb.AppendLine($"- triggers: for EACH topic id answer \"not_mentioned\" unless the latest player message itself talks about that topic. If it does: \"well\" if respectful or interested, \"badly\" if mocking or dismissive. Topics mentioned only by {name} do not count, and neither do figures of speech (\"a weight on your shoulders\" is not about a shoulder).");
             sb.AppendLine("- boundary: the id of a boundary the latest player message clearly crosses, otherwise \"none\". Asking for something they offer, however oddly or bluntly, crosses nothing.");
             if (knownBefore.Count > 0)
                 sb.AppendLine("- recalls: the id of the thing from earlier conversations that the latest player message asks about or refers to, otherwise \"none\". It must be about exactly that thing, not just a similar topic. Bringing up something from an earlier conversation is never changes_subject.");

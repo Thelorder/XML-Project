@@ -46,7 +46,7 @@
   </Triggers>
 
   <EmotionalCues>
-    <Cue id="job_worry" topic="work" byTurn="4" signs="sell, selling, sold, buyers, buy out, changes hands, change hands, changing hands, change around here, new owner, still have a job, lose this place, happens with the Blue Moon, happens to this place, happens to the bar">Hints that the bar might be sold and he does not know whether he will still have a job.</Cue>
+    <Cue id="job_worry" topic="work" byTurn="4" reveals="bar_sale own_place" signs="sell, selling, sold, buyers, buy out, changes hands, change hands, changing hands, change around here, new owner, still have a job, lose this place, happens with the Blue Moon, happens to this place, happens to the bar">Hints that the bar might be sold and he does not know whether he will still have a job.</Cue>
   </EmotionalCues>
 
   <!-- signs: phrases that show it has been told; the game then takes it out of the prompt -->

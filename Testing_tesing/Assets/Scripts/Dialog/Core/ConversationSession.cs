@@ -64,14 +64,13 @@ namespace Dialog
         // When the character brings up what happened today, and how often it was asked for.
         readonly int todayTurn;
         int todayRequests;
-        // Turn of the last thing the character started, and the moves already used.
-        int lastInitiative;
-        // Turn in which an overdue feeling was last asked for: never twice in a row.
-        int lastCue;
+        // What the next reply is about.
+        readonly ConversationAgenda agenda;
         readonly HashSet<InitiativeMove> usedMoves = new HashSet<InitiativeMove>();
 
-        // What the hidden note asked for in the latest turn ("today", "cue", "move", "share" or null), for the tests.
+        // What the latest reply was meant to be about ("question", "today", ...) and why, for the tests.
         public string Prompted { get; private set; }
+        public string PromptedBecause => agenda.Reason;
 
         // random: only the tests pass one, to get the same conversation twice.
         public ConversationSession(CharacterDefinition character, ScenarioDefinition scenario, GameData data, ILlmClient client,
@@ -86,6 +85,7 @@ namespace Dialog
             this.client = client;
             actor = data.Settings.Actor;
             analysis = data.Analysis;
+            agenda = new ConversationAgenda(analysis.Agenda);
             Rapport = new RapportModel(character, analysis, memory?.StartChange ?? 0);
             analyzer = new TurnAnalyzer(client, data.Settings.Analyzer, character, analysis, memory);
 
@@ -106,13 +106,17 @@ namespace Dialog
             transcript.Add(new ChatMessage("user", text.Trim()));
             int playerIndex = transcript.Count - 1;
 
-            string note = Rapport.MoodNote() + StoryNote(text, lastTurn);
+            string note = Rapport.MoodNote();
+            string nudge = "";
             if (Memory != null)
-                note += Memory.NoteFor(text) + Memory.Nudge(PlayerTurns, Rapport.Band);
+                note += Memory.NoteFor(text) + (nudge = Memory.Nudge(PlayerTurns, Rapport.Band));
+            note += AgendaNote(text, lastTurn, nudge != "", out bool mayAsk);
             // Small models turn into interviewers that end every reply with a question.
             // Pacing is decided here instead: never two question-endings in a row.
-            if (LastNpcReplyAskedQuestion())
-                note += " Do not ask a question in this reply: answer, and if you like add a new thought of your own.";
+            if (!mayAsk || LastNpcReplyAskedQuestion())
+                note += " Do not ask a question in this reply.";
+            if (LastNpcReply() is string last && ConversationAgenda.DescribesThem.IsMatch(last))
+                note += " No sentence about what they seem or sound like, or how they see things.";
             note += ActionNote(text);
             // Same for *actions*: without pacing every single reply gets one. When the player
             // acts, the character may always answer with a gesture.
@@ -257,71 +261,105 @@ namespace Dialog
             return note;
         }
 
-        // Keeps the character from running in circles: one new story at a time while there are any
-        // left, then attention for the player instead of the old ones again.
-        string StoryNote(string playerMessage, bool lastTurn)
+        // Picks the one thing this reply is about (ConversationAgenda) and says so in the note.
+        // remembers: the reply already has its topic, something from the last conversation.
+        string AgendaNote(string playerMessage, bool lastTurn, bool remembers, out bool mayAsk)
         {
-            string note = "";
+            mayAsk = false;
+            string lastAbout = Prompted;
             Prompted = null;
-            // Nobody starts a new story while being hurt, or at the door.
-            bool quiet = lastTurn || Rapport.Hurt || SaysGoodbye.IsMatch(playerMessage);
+            // Being hurt, or a goodbye, is all there is to talk about.
+            if (remembers || Rapport.Hurt || lastTurn)
+                return "";
+            if (ConversationAgenda.SaysGoodbye.IsMatch(playerMessage))
+                return " " + analysis.Agenda.Goodbye;
+
+            string spoken = ActionText.Spoken(playerMessage);
+            // Even when they told it in words the signs do not know, the player is answering that.
+            bool confided = told.LastFeeling != null || lastAbout == ConversationAgenda.Feeling || lastAbout == ConversationAgenda.Care || lastAbout == ConversationAgenda.AsksOn;
+            string thread = ConversationAgenda.ThreadOf(playerMessage, LastNpcReplyAskedQuestion(), confided);
+
             // Some characters are cold with everybody; what counts is that it did not get worse.
-            bool willing = !quiet && Rapport.Strikes == 0 && (Rapport.Band != RapportModel.Cold || Rapport.Value >= Character.Rapport.Start);
-
-            Disclosure today = willing && PlayerTurns >= todayTurn && todayRequests < MaxTodayRequests ? told.UntoldToday() : null;
-            EmotionalCue cue = today != null || quiet || Rapport.Band == RapportModel.Cold
-                || PlayerTurns - lastCue < 2 || string.IsNullOrEmpty(analysis.Moods.ShowFeeling) ? null : told.OverdueCue(PlayerTurns);
-            InitiativeMove move = today == null && cue == null && willing && PlayerTurns - lastInitiative >= InitiativeEvery ? NextMove() : null;
-            if (today != null && !string.IsNullOrEmpty(analysis.Moods.TellToday))
-            {
-                todayRequests++;
-                Prompted = "today";
-                note += " " + analysis.Moods.TellToday + " " + today.Text;
-            }
-            if (move != null && !string.IsNullOrEmpty(analysis.Moods.TakeInitiative))
-            {
-                usedMoves.Add(move);
-                Prompted = "move";
-                note += " " + analysis.Moods.TakeInitiative + " " + move.Text;
-            }
+            bool willing = Rapport.Strikes == 0 && (Rapport.Band != RapportModel.Cold || Rapport.Value >= Character.Rapport.Start);
+            var own = new Dictionary<string, int>();
+            Disclosure today = willing && todayRequests < MaxTodayRequests ? told.UntoldToday() : null;
+            // "How was your day?" is the best moment for it, however early.
+            if (today != null && ConversationAgenda.AsksAboutTheirDay(spoken))
+                own[ConversationAgenda.Today] = 10;
+            else if (today != null && PlayerTurns >= todayTurn)
+                own[ConversationAgenda.Today] = PlayerTurns - todayTurn;
+            EmotionalCue cue = Rapport.Band != RapportModel.Cold ? told.OverdueCue(PlayerTurns) : null;
             if (cue != null)
+                own[ConversationAgenda.Feeling] = PlayerTurns - cue.ByTurn;
+            int waited = agenda.TurnsOnThread(PlayerTurns);
+            InitiativeMove move = willing ? NextMove() : null;
+            bool story = Rapport.Band != RapportModel.Cold
+                && PromptBuilder.Untold(Character, Rapport.Band, told).Any(d => d.Level != PromptBuilder.Surface && !d.IsToday);
+            if (story && (move == null || random.Next(2) == 0))
+                own[ConversationAgenda.Story] = waited;
+            else if (move != null)
+                own[ConversationAgenda.Move] = waited;
+
+            AgendaItem chosen = agenda.Choose(thread, PlayerTurns, own);
+            if (chosen == null)
+                return "";
+            Prompted = chosen.Id;
+            mayAsk = chosen.Asks;
+            string note = " " + chosen.Text;
+            // Quoted, or the answer drifts to the topic in general ("since when?" - "It just feels wrong"),
+            // to the text of this note, or to something nobody said.
+            bool answers = chosen.Id == ConversationAgenda.Question || chosen.Id == ConversationAgenda.AnswerAndQuestion || chosen.Id == ConversationAgenda.AsksOn;
+            string quoted = answers && ConversationAgenda.LastQuestion(spoken) is string question ? $" Their question was: \"{question}\" Your reply has to contain the answer to it."
+                : spoken.Length > 0 && chosen.Id != ConversationAgenda.Care ? $" What they really said: \"{ConversationAgenda.Ending(spoken)}\" React to that first, without repeating their words." : "";
+            switch (chosen.Id)
             {
-                Prompted = "cue";
-                lastCue = PlayerTurns;
-            }
-            if (Prompted != null)
-                lastInitiative = PlayerTurns;
-
-            if (cue != null)
-                note += " " + analysis.Moods.ShowFeeling + " " + cue.Description;
-
-            // One thing at a time: a feeling that is overdue goes before a story.
-            // Warm: every turn. Neutral: every other turn, so that someone who never asks the
-            // "right" question still hears something real about them.
-            bool share = Rapport.Band == RapportModel.Warm || (Rapport.Band == RapportModel.Neutral && PlayerTurns % 2 == 0);
-            if (share && !quiet && Prompted == null)
-            {
-                bool somethingNew = !told.LastReplyToldSomething
-                    && PromptBuilder.Untold(Character, Rapport.Band, told).Any(d => d.Level != PromptBuilder.Surface);
-                string extra = somethingNew ? analysis.Moods.ShareDetail : analysis.Moods.StayWithThem;
-                if (somethingNew)
-                    Prompted = "share";
-                if (!string.IsNullOrEmpty(extra))
-                    note += " " + extra;
+                case ConversationAgenda.Today:
+                    todayRequests++;
+                    note += " " + today.Text;
+                    break;
+                case ConversationAgenda.Feeling:
+                    told.NoteCueRequest(cue);
+                    note += " " + cue.Description;
+                    break;
+                case ConversationAgenda.Move:
+                    usedMoves.Add(move);
+                    mayAsk = move.Asks;
+                    note += " " + move.Text;
+                    break;
+                case ConversationAgenda.Care:
+                    note += TruthFor(playerMessage, true);
+                    break;
+                case ConversationAgenda.AsksOn:
+                    note += TruthFor(playerMessage, false);
+                    break;
             }
 
+            note += quoted;
             List<string> labels = told.ToldLabels();
-            if (labels.Count > 0)
+            if (labels.Count > 0 && chosen.Id != ConversationAgenda.Care && chosen.Id != ConversationAgenda.AsksOn && chosen.Id != ConversationAgenda.Confided)
                 note += " You have already told them about: " + string.Join("; ", labels) + ". Do not bring any of it up again unless they ask about it.";
             return note;
         }
 
+        // What is behind the feeling they ask about: the next detail they do not know yet. The first
+        // one comes out as soon as the two are on speaking terms, the deeper ones as rapport allows and only
+        // if they ask how the character is: "since when?" wants a date, not the next secret.
+        string TruthFor(string playerMessage, bool deeper)
+        {
+            EmotionalCue cue = told.FeelingAskedAbout(playerMessage);
+            if (cue == null)
+                return "";
+            List<Disclosure> truth = told.Truth(cue);
+            if (Rapport.Band == RapportModel.Cold || truth.Count == 0)
+                return " " + cue.Description;
+            Disclosure next = truth.Find(d => !told.IsTold(d));
+            if (next != null && (next == truth[0] || deeper && PromptBuilder.UnlockedLevels(Rapport.Band).Contains(next.Level)))
+                return " " + next.Text;
+            return " They already know this: " + truth.FindLast(told.IsTold)?.Text + " " + (deeper ? "Add how it feels, or one small thing you have not said yet." : "If they ask when, who or how, make up the concrete answer.");
+        }
+
         static readonly Regex QuotedLine = new Regex(@"^[ \t]*(\*[^*\n]*\*[.,]?[ \t]*)?(""[^""\n]*""[ \t]*)+\r?$", RegexOptions.Multiline | RegexOptions.Compiled);
         const int MaxTodayRequests = 2;
-        const int InitiativeEvery = 3;
-
-        static readonly Regex SaysGoodbye = new Regex(@"\b(bye|goodbye|good ?night|see (you|ya)|take care|(got to|gotta|have to|need to) (go|run|leave|head|catch)|nice (talking|meeting)|(was|been) (nice|great|lovely|good) (talking|meeting))\b",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         // A move not used yet; one with a question only when the last reply had none.
         InitiativeMove NextMove()
@@ -331,15 +369,9 @@ namespace Dialog
             return moves.Count == 0 ? null : moves[random.Next(moves.Count)];
         }
 
-        bool LastNpcReplyHadAction()
-        {
-            for (int i = transcript.Count - 1; i >= 0; i--)
-            {
-                if (transcript[i].role == "assistant")
-                    return ActionText.HasAction(transcript[i].content);
-            }
-            return false;
-        }
+        bool LastNpcReplyHadAction() => ActionText.HasAction(LastNpcReply() ?? "");
+
+        string LastNpcReply() => transcript.LastOrDefault(m => m.role == "assistant")?.content;
 
         void End(string reason)
         {

@@ -186,6 +186,8 @@
     </xs:sequence>
     <!-- Cap on how far one message can move rapport, so one misread can't decide a conversation -->
     <xs:attribute name="maxTurnChange" type="xs:positiveInteger" default="15"/>
+    <!-- Above a character's warmAbove every gain shrinks, down to this share of it at rapport 100 -->
+    <xs:attribute name="topGain" type="Fraction" default="1"/>
   </xs:complexType>
 
   <!-- Hidden notes given to the Actor LLM depending on the current rapport band -->
@@ -194,19 +196,10 @@
       <xs:element name="Cold" type="NonEmptyText"/>
       <xs:element name="Neutral" type="NonEmptyText"/>
       <xs:element name="Warm" type="NonEmptyText"/>
-      <!-- Added to Warm when the character still has something new to tell... -->
-      <xs:element name="ShareDetail" type="NonEmptyText" minOccurs="0"/>
-      <!-- ...and when they have just told something, or have nothing new left -->
-      <xs:element name="StayWithThem" type="NonEmptyText" minOccurs="0"/>
       <!-- Added right after a line that cost at least strongChange points... -->
       <xs:element name="Hurt" type="NonEmptyText" minOccurs="0"/>
       <!-- ...or that earned as many for empathy -->
       <xs:element name="Touched" type="NonEmptyText" minOccurs="0"/>
-      <!-- Around a <Today> event or an <Initiative> move; the text of it follows -->
-      <xs:element name="TellToday" type="NonEmptyText" minOccurs="0"/>
-      <!-- Around an <EmotionalCues> feeling that is overdue (byTurn) -->
-      <xs:element name="ShowFeeling" type="NonEmptyText" minOccurs="0"/>
-      <xs:element name="TakeInitiative" type="NonEmptyText" minOccurs="0"/>
       <!-- Added right after a first slip that was only a warning -->
       <xs:element name="Warning" type="NonEmptyText" minOccurs="0"/>
       <!-- Added when one more boundary strike will end the conversation -->
@@ -215,6 +208,65 @@
       <xs:element name="Leave" type="NonEmptyText"/>
     </xs:sequence>
     <xs:attribute name="strongChange" type="xs:positiveInteger" default="5"/>
+  </xs:complexType>
+
+  <!-- What the player is on (Thread) and what the character could bring up (Own); the game knows exactly these -->
+  <xs:simpleType name="ThreadId">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="care"/>
+      <xs:enumeration value="asks_on"/>
+      <xs:enumeration value="confided"/>
+      <xs:enumeration value="question"/>
+      <xs:enumeration value="answer_and_question"/>
+      <xs:enumeration value="answer"/>
+      <xs:enumeration value="shares"/>
+      <xs:enumeration value="statement"/>
+      <xs:enumeration value="thin"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="OwnId">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="feeling"/>
+      <xs:enumeration value="today"/>
+      <xs:enumeration value="story"/>
+      <xs:enumeration value="move"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Priority">
+    <xs:restriction base="xs:decimal"><xs:minInclusive value="0"/><xs:maxInclusive value="100"/></xs:restriction>
+  </xs:simpleType>
+
+  <!-- A priority queue: decides what the character's next reply is about -->
+  <xs:complexType name="AgendaType">
+    <xs:sequence>
+      <xs:element name="Thread" minOccurs="9" maxOccurs="9">
+        <xs:complexType>
+          <xs:simpleContent>
+            <xs:extension base="NonEmptyText">
+              <xs:attribute name="id" type="ThreadId" use="required"/>
+              <xs:attribute name="priority" type="Priority" use="required"/>
+              <xs:attribute name="fades" type="xs:boolean" default="true"/>
+              <xs:attribute name="asks" type="xs:boolean" default="false"/>
+            </xs:extension>
+          </xs:simpleContent>
+        </xs:complexType>
+      </xs:element>
+      <!-- Said when the player is leaving: nothing new is started then -->
+      <xs:element name="Goodbye" type="NonEmptyText"/>
+      <xs:element name="Own" minOccurs="0" maxOccurs="4">
+        <xs:complexType>
+          <xs:simpleContent>
+            <xs:extension base="NonEmptyText">
+              <xs:attribute name="id" type="OwnId" use="required"/>
+              <xs:attribute name="priority" type="Priority" use="required"/>
+              <xs:attribute name="grow" type="Priority" default="0"/>
+            </xs:extension>
+          </xs:simpleContent>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <!-- What a thread loses per turn -->
+    <xs:attribute name="fade" type="Priority" use="required"/>
   </xs:complexType>
 
   <xs:simpleType name="Fraction">
@@ -317,6 +369,7 @@
         <xs:element name="ActionRules" type="ActionRulesType" minOccurs="0"/>
         <xs:element name="Scoring" type="ScoringType"/>
         <xs:element name="Moods" type="MoodsType"/>
+        <xs:element name="Agenda" type="AgendaType"/>
         <xs:element name="Report" type="ReportType" minOccurs="0"/>
         <xs:element name="Memory" type="MemoryType" minOccurs="0"/>
       </xs:sequence>
@@ -327,6 +380,10 @@
     </xs:unique>
     <xs:unique name="UniqueBehaviourId">
       <xs:selector xpath="Behaviours/Behaviour"/>
+      <xs:field xpath="@id"/>
+    </xs:unique>
+    <xs:unique name="UniqueAgendaId">
+      <xs:selector xpath="Agenda/Thread|Agenda/Own"/>
       <xs:field xpath="@id"/>
     </xs:unique>
     <!-- A rule can only add a behaviour that exists -->

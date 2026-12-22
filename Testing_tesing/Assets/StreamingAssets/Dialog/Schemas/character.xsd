@@ -16,6 +16,8 @@
     </xs:restriction>
   </xs:simpleType>
 
+  <xs:simpleType name="IdList"><xs:list itemType="IdType"/></xs:simpleType>
+
   <!-- Big Five trait value, 0 = low, 1 = high -->
   <xs:simpleType name="TraitValue">
     <xs:restriction base="xs:decimal">
@@ -179,6 +181,8 @@
         <xs:attribute name="signs" type="SignList"/>
         <!-- If it has not come up by this turn, the game asks the character to let it show -->
         <xs:attribute name="byTurn" type="xs:positiveInteger"/>
+        <!-- Ids of the Details that are the truth behind it, in the order they come out when the player asks -->
+        <xs:attribute name="reveals" type="IdList"/>
       </xs:extension>
     </xs:simpleContent>
   </xs:complexType>

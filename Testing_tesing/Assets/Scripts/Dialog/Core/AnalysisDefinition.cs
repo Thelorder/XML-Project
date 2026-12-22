@@ -10,6 +10,8 @@ namespace Dialog
         public List<BehaviourDefinition> Behaviours = new List<BehaviourDefinition>();
         public AnalysisScoring Scoring;
         public MoodNotes Moods;
+        // What the next reply is about (see ConversationAgenda).
+        public AgendaRules Agenda = new AgendaRules();
         public ReportRules Report = new ReportRules();
         public MemoryRules Memory = new MemoryRules();
         // How spoken words and *actions* combine, in order (see ActionRules).
@@ -59,6 +61,8 @@ namespace Dialog
     public class AnalysisScoring
     {
         public int MaxTurnChange;
+        // What is left of a gain at rapport 100; above warmAbove gains shrink evenly towards it.
+        public float TopGain = 1f;
         public int TriggerWell;
         public int TriggerRepeatWell;
         public int TriggerBadly;
@@ -95,17 +99,10 @@ namespace Dialog
         public string Cold;
         public string Neutral;
         public string Warm;
-        // Added to Warm: ShareDetail while there is something new to tell, otherwise StayWithThem.
-        public string ShareDetail;
-        public string StayWithThem;
         // Right after a line that moved the character by at least StrongChange points.
         public int StrongChange = 5;
         public string Hurt;
         public string Touched;
-        // Introductions to a <Today> event and to an <Initiative> move.
-        public string TellToday;
-        public string ShowFeeling;
-        public string TakeInitiative;
         public string Warning;
         public string LastWarning;
         public string Leave;

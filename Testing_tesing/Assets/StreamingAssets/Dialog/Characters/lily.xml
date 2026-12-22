@@ -49,8 +49,8 @@
   </Triggers>
 
   <EmotionalCues>
-    <Cue id="nervous" topic="performing" byTurn="3" signs="nervous, shaking, shaky, sneak out, bail, throw up, leave before, hands are cold">Claims that she is not nervous at all, while something gives her away: she is very nervous about going on stage and is thinking about leaving before her turn.</Cue>
-    <Cue id="parents_pressure" topic="family" byTurn="7" signs="my parents, my mom, my mum, my dad, my mother, my father">Hints that her parents do not support her music.</Cue>
+    <Cue id="nervous" topic="performing" byTurn="3" reveals="almost_left invisible" signs="nervous, shaking, shaky, sneak out, bail, throw up, leave before, hands are cold">Claims that she is not nervous at all, while something gives her away: she is very nervous about going on stage and is thinking about leaving before her turn.</Cue>
+    <Cue id="parents_pressure" topic="family" byTurn="7" reveals="nursing_school aunt" signs="my parents, my mom, my mum, my dad, my mother, my father">Hints that her parents do not support her music.</Cue>
   </EmotionalCues>
 
   <!-- signs: phrases that show it has been told; the game then takes it out of the prompt -->

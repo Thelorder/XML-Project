@@ -50,8 +50,8 @@
   </Triggers>
 
   <EmotionalCues>
-    <Cue id="exhaustion" topic="work" byTurn="10" signs="tired, exhausted, exhausting, workload, worn out, day off, two people's work, drained, doubled">You are tired: you have been doing two people's work and have had no day off in weeks.</Cue>
-    <Cue id="saturday_nerves" topic="chess" byTurn="4" signs="Saturday, tournament, signed up, two in the morning">On Saturday you play your first real tournament in two years, and you are nervous about it. You have not told anyone at the club yet, and you are itching to tell someone.</Cue>
+    <Cue id="exhaustion" topic="work" byTurn="10" reveals="workload lonely" signs="tired, exhausted, exhausting, workload, worn out, day off, two people's work, drained, doubled">You are tired: you have been doing two people's work and have had no day off in weeks.</Cue>
+    <Cue id="saturday_nerves" topic="chess" byTurn="4" reveals="tournament grandfather_loss" signs="Saturday, tournament, signed up, two in the morning">On Saturday you play your first real tournament in two years, and you are nervous about it. You have not told anyone at the club yet, and you are itching to tell someone.</Cue>
   </EmotionalCues>
 
   <!-- What Maya can actually talk about. Getting closer (higher rapport) unlocks deeper levels. -->

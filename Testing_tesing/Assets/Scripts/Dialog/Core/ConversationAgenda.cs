@@ -1,0 +1,192 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+namespace Dialog
+{
+    // Decides what the character's next reply is about: a small priority queue.
+    //
+    // Told to react, add something new, ask and share, the model did all of it in every reply and
+    // answered nothing properly. So the game picks ONE thing per reply:
+    //   - the thread the player is on (<Thread> in analysis.xml). A question weighs more than a remark.
+    //     It loses "fade" with every turn since the character last brought up something themselves;
+    //   - something of the character's own (<Own>): a worry, what happened today, a move, a story.
+    //     These get more urgent while they wait.
+    // The highest one wins. When it is one of the character's own, that becomes the new thread and the
+    // player's next lines about it count in full again.
+    public class ConversationAgenda
+    {
+        public const string Care = "care";
+        public const string Confided = "confided";
+        // A question right after the hint: often, but not always, about the hint.
+        public const string AsksOn = "asks_on";
+        public const string Question = "question";
+        public const string AnswerAndQuestion = "answer_and_question";
+        public const string Answer = "answer";
+        // They tell something about themselves.
+        public const string Shares = "shares";
+        public const string Statement = "statement";
+        public const string Thin = "thin";
+
+        public const string Feeling = "feeling";
+        public const string Today = "today";
+        public const string Move = "move";
+        public const string Story = "story";
+
+        readonly AgendaRules rules;
+        // Turn in which the character last brought up something themselves.
+        int threadStart;
+
+        public ConversationAgenda(AgendaRules rules)
+        {
+            this.rules = rules;
+        }
+
+        // How the latest choice came about, for the tests: "question 7.0 > today 5.0".
+        public string Reason { get; private set; } = "";
+
+        public AgendaItem Thread(string id) => rules.Threads.Find(t => t.Id == id);
+
+        // own: what the character could bring up, with the number of turns each has been waiting.
+        public AgendaItem Choose(string thread, int turn, IEnumerable<KeyValuePair<string, int>> own)
+        {
+            AgendaItem best = Thread(thread);
+            if (best == null)
+                return null;
+            float priority = best.Priority - (best.Fades ? rules.Fade * Math.Max(0, turn - threadStart - 1) : 0);
+            Reason = $"{thread} {priority:0.0}";
+            foreach (KeyValuePair<string, int> waiting in own)
+            {
+                AgendaItem item = rules.Own.Find(o => o.Id == waiting.Key);
+                if (item == null)
+                    continue;
+                float urgency = item.Priority + item.Grow * waiting.Value;
+                if (urgency <= priority)
+                {
+                    Reason += $", {item.Id} {urgency:0.0}";
+                    continue;
+                }
+                Reason = $"{item.Id} {urgency:0.0} > {Reason}";
+                best = item;
+                priority = urgency;
+            }
+            // Telling what is wrong starts a new thread as well: the player will come back to it.
+            if (rules.Own.Contains(best) || thread == Care)
+                threadStart = turn;
+            return best;
+        }
+
+        public int TurnsOnThread(int turn) => turn - threadStart;
+
+        // ---------- what kind of line is this? ----------
+
+        // answersUs: the character's last reply asked something. confided: it showed what weighs on them.
+        public static string ThreadOf(string playerMessage, bool answersUs, bool confided)
+        {
+            string spoken = ActionText.Spoken(playerMessage);
+            bool asks = Asks(spoken);
+            if (AsksWhatIsWrong(spoken))
+                return Care;
+            if (confided && asks)
+                return AsksOn;
+            int words = spoken.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Length;
+            if (confided && words > ThinWords)
+                return Confided;
+            if (asks)
+                return answersUs && words > ShortQuestion ? AnswerAndQuestion : Question;
+            if (answersUs)
+                return Answer;
+            if (words >= ShareWords && AboutThemselves.IsMatch(spoken))
+                return Shares;
+            return words <= ThinWords && !ActionText.HasAction(playerMessage) ? Thin : Statement;
+        }
+
+        const int ThinWords = 3;
+        const int ShortQuestion = 8;
+        const int ShareWords = 10;
+        static readonly Regex AboutThemselves = new Regex(@"\b(i|im|ive|my|me|myself)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        // Also without a question mark: "so how does the reading of people normally go".
+        public static bool Asks(string spoken)
+        {
+            // "You never know what a night brings, right?" wants a nod, not an answer.
+            spoken = TagQuestion.Replace(spoken, "$1.");
+            return spoken.Contains("?") || Regex.IsMatch(spoken,
+                @"(^|[.!,\n]\s*)((so|and|but|hm+|well|ok|okay|oh+)[ ,]+)*(what|how|why|who|when|where|which)('?s| is| are| do| does| did| was| were| would| kind| about| made| makes)\b[^.!]*$",
+                RegexOptions.IgnoreCase);
+        }
+
+        static readonly Regex TagQuestion = new Regex(@"(\w), *(right|you know|huh|no|yeah|eh)\?", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        static readonly Regex WhatIsWrong = new Regex(
+            @"\bis (everything|every thing|all|something|sth|anything) (really )?(going to be |gonna be )?(ok|okay|alright|all right|fine|good|wrong|bothering|worrying|weighing|up)\b" +
+            @"|\bis there (something|sth|anything)\b[^.!?]*\b(wrong|bother|bothers|bothering|worr|concern|concerns|weigh|weighs|on your mind|you want to (tell|talk|share|say))" +
+            @"|\bare (you|u) (sure )?(really )?(ok|okay|alright|all right|worried|scared|afraid|sad|nervous|anxious|tired|upset)\b" +
+            @"|\bwhat('?s| is)? (wrong|bothering|worrying|weighing|on your mind|the matter|going on with you)\b" +
+            @"|\b(you|u) (look|seem|sound)\b[^.!?]*\b(tired|sad|worried|down|nervous|anxious|exhausted|tense|troubled|stressed|carr(y|ies)|weight|weigh)\b" +
+            @"|\b(want|wanna|like) (to )?(talk|tell me) (a bit |more )?about (it|that)\b" +
+            @"|\b(worried|concerned) about (you|u)\b|\bweighing on you\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        // "is everything okay?", "you look a bit tired": they noticed something and want to know.
+        public static bool AsksWhatIsWrong(string spoken) => WhatIsWrong.IsMatch(spoken ?? "");
+
+        static readonly Regex HowAreYou = new Regex(
+            @"\bhow (are|r) (you|u)\b|\bhow('?s| is| was| has)? (your|ur) (day|evening|night|week|shift)\b|\bhow have you been\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        // "how was your day?": the best moment for what happened today.
+        public static bool AsksAboutTheirDay(string spoken) => HowAreYou.IsMatch(spoken ?? "");
+
+        public static readonly Regex SaysGoodbye = new Regex(@"\b(bye|goodbye|(?<!\b(a|the) )good ?night|(?<!\b(nice|good|great|lovely|happy|glad|love|i|can|could|you|t|not) (to )?)see (you|ya)|take care(?! of (?!yourself))|(?<!\b(you|they|he|she) )(got to|gotta|have to|need to) (go|run|leave|head|catch)|nice (talking|meeting)|(was|been) (nice|great|lovely|good) (talking|meeting)|(come|be) back (next|tomorrow|soon|again)|catch (my|the) (bus|train)|our last meeting|this was (really )?(fun|nice|great|lovely)|(?<!\byou )have a (good|nice|great|lovely) (day|evening|night|one))\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        // The last thing they asked, to be answered; null if there is no question mark.
+        public static string LastQuestion(string spoken)
+        {
+            MatchCollection questions = Regex.Matches(spoken ?? "", @"[^.!?\n]*\?");
+            string last = questions.Count == 0 ? null : questions[questions.Count - 1].Value.Trim();
+            return last != null && last.Length > 5 ? last : null;
+        }
+
+        // The last sentences of a long message, as many as fit.
+        public static string Ending(string spoken)
+        {
+            const int max = 180;
+            if (spoken.Length <= max)
+                return spoken;
+            string end = spoken.Substring(spoken.Length - max);
+            int start = end.IndexOfAny(new[] { '.', '!', '?', ',' });
+            return end.Substring(start < 0 || start > max / 2 ? end.IndexOf(' ') + 1 : start + 1).Trim();
+        }
+
+        // "You seem comfortable here", "you have a nice way of ...": once is attention, every time a habit.
+        public static readonly Regex DescribesThem = new Regex(
+            @"\byou(?:'re| are)? (?:really |do |always |just )?(?:seem|sound|look like|strike me|come across|make it sound)|\byou have (?:a|such a) (?:\w+ ){0,3}way\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    }
+
+    // <Agenda> in analysis.xml.
+    public class AgendaRules
+    {
+        public float Fade = 1f;
+        // Instead of a topic when the player says goodbye.
+        public string Goodbye;
+        public List<AgendaItem> Threads = new List<AgendaItem>();
+        public List<AgendaItem> Own = new List<AgendaItem>();
+    }
+
+    public class AgendaItem
+    {
+        public string Id;
+        public float Priority;
+        public bool Fades = true;
+        // Added per turn of waiting; only for the character's own things.
+        public float Grow;
+        // Whether the reply may contain a question.
+        public bool Asks;
+        // What the hidden note tells the model to do.
+        public string Text;
+    }
+}

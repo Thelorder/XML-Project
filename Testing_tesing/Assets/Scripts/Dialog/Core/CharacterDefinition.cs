@@ -134,6 +134,8 @@ namespace Dialog
         public List<string> Signs = new List<string>();
         // If it has not come up by this turn, the game asks for it; 0 = never.
         public int ByTurn;
+        // Details that are the truth behind it, told one after the other when the player asks.
+        public List<string> Reveals = new List<string>();
     }
 
     // Something the character can share; Level (surface | personal | private) says how

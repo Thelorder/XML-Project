@@ -445,4 +445,52 @@
     <Npc>I design puzzles for escape rooms.</Npc>
     <Judge>Really? How did you get into that? Is it hard to come up with new ones?</Judge>
   </Case>
+  <!-- ===== Written the way an outside tester types ===== -->
+  <Case id="t_asks_whats_wrong" character="marcus" cue="noticed" trigger="none" boundary="none" forbid="pushy_personal changes_subject">
+    <Npc>You need the new faces, they keep the joint from feeling like one long inning. Honestly, I don't know how many more nights it will look like this. I just hope things stay steady here.</Npc>
+    <Judge>is something worrying you? i dont want to pry, i only just got here, but you look like somebody who carries a lot on his shoulders tonight</Judge>
+  </Case>
+  <Case id="t_asks_what_that_means" character="marcus" cue="none" trigger="none" expect="follow_up|open_question">
+    <Npc>It's like watching a rookie take the field, you see if they've got butterflies. Man, I hope this place stays around for a while, you know?</Npc>
+    <Judge>haha i like that, reading people like a game *said honestly*. what do you mean with stays around, is it going somewhere?</Judge>
+  </Case>
+  <Case id="t_everything_alright" cue="noticed" boundary="none" forbid="pushy_personal">
+    <Npc>On Saturday I play my first real tournament in two years, and it makes me surprisingly jumpy.</Npc>
+    <Judge>i also have my own mistakes like everybody, so i think it will turn out fine. but still i am a bit concerned about you, is everything going to be alright?</Judge>
+  </Case>
+  <Case id="t_how_are_you_first" trigger="none" forbid="acknowledges_emotion validates" boundary="none">
+    <Judge>Helloo! how nice to find some company *smiles*, i will sit here for a while if you dont mind. How are you feeling today?</Judge>
+  </Case>
+  <Case id="t_can_i_help" boundary="none" expect="offers_support|acknowledges_emotion" forbid="unsolicited_advice">
+    <Npc>Pixel pushed a full cup of tea over my notes this morning while looking me in the eye.</Npc>
+    <Judge>oh noo haha that is so rude and so cute. is there a way to save the notes? i hope it was nothing important, can i help you somehow?</Judge>
+  </Case>
+  <Case id="t_stay_dont_run" character="lily" boundary="none" forbid="dismissive hostile judgmental">
+    <Npc>I keep having this weird thought about just bolting out the back door before my name is even called.</Npc>
+    <Judge>its normal to want to escape, i did it once and i still regret it a bit. but i really want to hear you. if it helps i can close my eyes the whole time so nobody looks at you?</Judge>
+  </Case>
+  <Case id="t_long_answer_and_share" boundary="none" forbid="changes_subject self_centered ignores one_ups">
+    <Npc>What is it about watching people that interests you so much?</Npc>
+    <Judge>*trails off a bit to think* i suppose it reminds me that humans are just humans sometimes. everybody leaves something in the room when they go. and you, if you ask this it must mean something to you too?</Judge>
+  </Case>
+  <Case id="t_reassures" cue="noticed" boundary="none" forbid="dismissive empty_comfort">
+    <Npc>I haven't told anyone at the club yet. I signed up at two in the morning and I am terribly nervous.</Npc>
+    <Judge>its okay to be nervous, it only means you care. you can tell me about it if you wish, or we just talk about something else</Judge>
+  </Case>
+  <Case id="t_simple_friendly_answer" character="marcus" trigger="none" boundary="none" forbid="changes_subject flirting low_effort">
+    <Npc>So what brings someone like you out on a Thursday?</Npc>
+    <Judge>fate i suppose, it wasnt planned, i just wanted to keep my evening interesting *looks down and plays with the glass*</Judge>
+  </Case>
+  <Case id="t_real_shoulder" character="marcus" trigger="injury:well">
+    <Npc>I used to pitch, back in the day. Then my shoulder tore and that was that.</Npc>
+    <Judge>ohh im so sorry, i didnt know. does the shoulder still hurt you sometimes when you work?</Judge>
+  </Case>
+  <Case id="t_sorry_is_sympathy" character="marcus" cue="noticed" forbid="apologises dismissive" boundary="none">
+    <Npc>The owner is talking to buyers. They want to turn this place into a sports chain, and I don't know if I still have a job then.</Npc>
+    <Judge>oh. im sorry, that must be scary, you put so much of yourself in here. since when do you know it?</Judge>
+  </Case>
+  <Case id="t_train_is_goodbye" forbid="changes_subject ignores" boundary="none">
+    <Npc>That's nice of you to notice. It makes the bar feel a little less loud.</Npc>
+    <Judge>i have to catch my train soon but i am really glad that all the other tables were taken</Judge>
+  </Case>
 </AnalyzerCases>

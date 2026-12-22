@@ -129,6 +129,12 @@ namespace Dialog
                 delta = Math.Max(1, (int)Math.Round(delta * character.Rapport.Gain));
                 turn.Breakdown.Add($"x{character.Rapport.Gain.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}");
             }
+            // The closer they already are, the less one more kind line adds: nobody is best friends after ten.
+            if (delta > 0 && scoring.TopGain < 1f && Value > character.Rapport.WarmAbove)
+            {
+                float closeness = (Value - character.Rapport.WarmAbove) / Math.Max(1f, 100f - character.Rapport.WarmAbove);
+                delta = Math.Max(1, (int)Math.Round(delta * (1f - closeness * (1f - scoring.TopGain))));
+            }
             delta = Math.Max(-scoring.MaxTurnChange, Math.Min(scoring.MaxTurnChange, delta));
             float before = Value;
             Value = Math.Max(0f, Math.Min(100f, Value + delta));

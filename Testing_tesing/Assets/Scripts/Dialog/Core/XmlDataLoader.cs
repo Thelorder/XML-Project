@@ -153,6 +153,7 @@ namespace Dialog
                 Scoring = new AnalysisScoring
                 {
                     MaxTurnChange = (int?)scoring.Attribute("maxTurnChange") ?? 15,
+                    TopGain = scoring.Attribute("topGain") != null ? Float(scoring, "topGain") : 1f,
                     TriggerWell = (int)scoring.Element("Trigger").Attribute("well"),
                     TriggerRepeatWell = (int?)scoring.Element("Trigger").Attribute("repeatWell") ?? 0,
                     TriggerBadly = (int)scoring.Element("Trigger").Attribute("badly"),
@@ -169,23 +170,39 @@ namespace Dialog
                 Report = ReadReportRules(root.Element("Report")),
                 Memory = ReadMemoryRules(root.Element("Memory")),
                 ActionRules = ReadActionRules(root.Element("ActionRules")),
+                Agenda = ReadAgenda(root.Element("Agenda")),
                 Moods = new MoodNotes
                 {
                     Cold = Text(moods, "Cold"),
                     Neutral = Text(moods, "Neutral"),
                     Warm = Text(moods, "Warm"),
-                    ShareDetail = Text(moods, "ShareDetail"),
-                    StayWithThem = Text(moods, "StayWithThem"),
                     StrongChange = (int?)moods.Attribute("strongChange") ?? 5,
                     Hurt = Text(moods, "Hurt"),
                     Touched = Text(moods, "Touched"),
-                    TellToday = Text(moods, "TellToday"),
-                    ShowFeeling = Text(moods, "ShowFeeling"),
-                    TakeInitiative = Text(moods, "TakeInitiative"),
                     Warning = Text(moods, "Warning"),
                     LastWarning = Text(moods, "LastWarning"),
                     Leave = Text(moods, "Leave"),
                 },
+            };
+        }
+
+        static AgendaRules ReadAgenda(XElement e)
+        {
+            AgendaItem Item(XElement i) => new AgendaItem
+            {
+                Id = (string)i.Attribute("id"),
+                Priority = Float(i, "priority"),
+                Fades = (bool?)i.Attribute("fades") ?? true,
+                Grow = i.Attribute("grow") != null ? Float(i, "grow") : 0,
+                Asks = (bool?)i.Attribute("asks") ?? false,
+                Text = i.Value.Trim(),
+            };
+            return new AgendaRules
+            {
+                Fade = Float(e, "fade"),
+                Goodbye = Text(e, "Goodbye"),
+                Threads = e.Elements("Thread").Select(Item).ToList(),
+                Own = e.Elements("Own").Select(Item).ToList(),
             };
         }
 
@@ -329,6 +346,12 @@ namespace Dialog
                 ok = false;
             }
 
+            foreach (string id in c.EmotionalCues.SelectMany(q => q.Reveals).Where(id => c.Disclosures.All(d => d.Id != id)))
+            {
+                errors.Add($"{c.SourceFile}: a cue reveals \"{id}\", but there is no detail with that id.");
+                ok = false;
+            }
+
             float weightSum = c.Rubric.Criteria.Sum(cr => cr.Weight);
             if (Math.Abs(weightSum - 1f) > 0.01f)
             {
@@ -412,6 +435,7 @@ namespace Dialog
                     Description = e.Value.Trim(),
                     Signs = Signs(e),
                     ByTurn = (int?)e.Attribute("byTurn") ?? 0,
+                    Reveals = Tokens(e, "reveals"),
                 }).ToList();
             }
 

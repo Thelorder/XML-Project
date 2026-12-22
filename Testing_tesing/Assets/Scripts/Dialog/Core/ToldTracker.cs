@@ -24,8 +24,8 @@ namespace Dialog
         readonly HashSet<string> usedTriggers = new HashSet<string>();
         readonly Dictionary<EmotionalCue, int> cueRequests = new Dictionary<EmotionalCue, int>();
 
-        // Whether the latest reply told something for the first time.
-        public bool LastReplyToldSomething { get; private set; }
+        // What weighs on them, if the latest reply was about that; otherwise null.
+        public EmotionalCue LastFeeling { get; private set; }
 
         // toldBefore: ids of details from earlier conversations (NpcMemory); they count as told.
         public ToldTracker(CharacterDefinition character, IEnumerable<string> toldBefore = null)
@@ -54,16 +54,19 @@ namespace Dialog
 
         public void ReadReply(string reply)
         {
-            LastReplyToldSomething = false;
             foreach (Disclosure d in character.Disclosures)
             {
-                if (Mentions(reply, d.Signs, d.Text) && told.Add(d))
-                    LastReplyToldSomething = true;
+                if (Mentions(reply, d.Signs, d.Text))
+                    told.Add(d);
             }
+            LastFeeling = null;
             foreach (EmotionalCue c in character.EmotionalCues)
             {
-                if (Mentions(reply, c.Signs, c.Description))
+                bool shown = Mentions(reply, c.Signs, c.Description);
+                if (shown)
                     hinted.Add(c);
+                if (shown || Truth(c).Any(d => Mentions(reply, d.Signs, d.Text)))
+                    LastFeeling = LastFeeling ?? c;
             }
             string questions = string.Join(" ", Regex.Matches(reply ?? "", @"[^.!?]*\?").Cast<Match>().Select(m => m.Value));
             foreach (CuriosityAsk a in character.Curiosity)
@@ -84,11 +87,30 @@ namespace Dialog
         // The rubric asks whether the player noticed it, so it has to come up.
         public EmotionalCue OverdueCue(int turn)
         {
-            EmotionalCue cue = character.EmotionalCues.FirstOrDefault(c =>
-                c.ByTurn > 0 && turn >= c.ByTurn && !hinted.Contains(c) && Requests(c) < MaxCueRequests);
-            if (cue != null)
-                cueRequests[cue] = Requests(cue) + 1;
-            return cue;
+            return character.EmotionalCues.FirstOrDefault(c =>
+                c.ByTurn > 0 && turn >= c.ByTurn && !hinted.Contains(c) && !Truth(c).Any(told.Contains) && Requests(c) < MaxCueRequests);
+        }
+
+        public void NoteCueRequest(EmotionalCue c)
+        {
+            cueRequests[c] = Requests(c) + 1;
+        }
+
+        // What the player means with "you look worried": the feeling their words name, the one the
+        // character just showed, one shown earlier, or the first that is still a secret.
+        public EmotionalCue FeelingAskedAbout(string playerMessage)
+        {
+            return character.EmotionalCues.FirstOrDefault(c => c.Signs.Count > 0 && Mentions(playerMessage, c.Signs, null))
+                ?? LastFeeling
+                ?? character.EmotionalCues.FirstOrDefault(c => hinted.Contains(c) && Truth(c).Any(d => !IsTold(d)))
+                ?? character.EmotionalCues.OrderBy(c => c.ByTurn).FirstOrDefault(c => Truth(c).Any(d => !IsTold(d)))
+                ?? character.EmotionalCues.FirstOrDefault();
+        }
+
+        // The details behind a feeling, in the order they come out.
+        public List<Disclosure> Truth(EmotionalCue c)
+        {
+            return c.Reveals.Select(id => character.Disclosures.Find(d => d.Id == id)).Where(d => d != null).ToList();
         }
 
         // What happened to them today, as long as it has not come up; null if there is nothing.

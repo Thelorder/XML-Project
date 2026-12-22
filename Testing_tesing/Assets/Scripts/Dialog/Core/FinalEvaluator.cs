@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -117,6 +118,8 @@ namespace Dialog
             sb.AppendLine("- For every criterion: line = the number of the PLAYER line that best shows it (good or bad), quote = a few words copied exactly from that line, comment = one or two sentences to the player (\"you\"), then the score.");
             sb.AppendLine($"- Never credit the player with something {name} said or asked. If the player did nothing for a criterion, say so and cite the PLAYER line that comes closest.");
             sb.AppendLine($"- Empathy means responding to what {name} feels. The player's own sadness, losses or stories are not empathy, and {name} comforting the player earns the player nothing.");
+            sb.AppendLine("- Players type quickly: read past typing mistakes and take an unclear sentence the kind way.");
+            sb.AppendLine("- Advice is telling someone what to do. Offering help (\"can I help?\"), asking whether something can be fixed, reassuring and cheering someone on are support, not advice.");
             sb.AppendLine("- For a criterion about questions, cite a line that contains a question.");
             sb.AppendLine("- Base scores on what actually happened. A short or one-sided conversation cannot earn high scores.");
             sb.AppendLine("- The analyzer notes come from a smaller model and may contain mistakes; use them as hints, the transcript decides.");
@@ -304,8 +307,8 @@ namespace Dialog
                         result.Flagged.Add(new KeyValuePair<int, string>(line, issue));
                 }
 
-                result.Strengths = Strings(json["strengths"]).Take(2).ToList();
-                result.Weaknesses = Strings(json["weaknesses"]).Take(2).ToList();
+                result.Strengths = Strings(json["strengths"]).Where(s => IsAboutPlayer(s, transcript)).Take(2).ToList();
+                result.Weaknesses = Strings(json["weaknesses"]).Where(s => IsAboutPlayer(s, transcript)).Take(2).ToList();
                 result.Recommendation = Clean((string)json["recommendation"]);
                 result.Overview = Clean((string)json["overview"]);
 
@@ -358,6 +361,13 @@ namespace Dialog
         static bool IsPlayerLine(IReadOnlyList<ChatMessage> transcript, int line)
         {
             return line >= 1 && line <= transcript.Count && transcript[line - 1].role == "user";
+        }
+
+        // "Your question in line 15" when line 15 is the character's: praise or blame for the wrong person.
+        static bool IsAboutPlayer(string text, IReadOnlyList<ChatMessage> transcript)
+        {
+            return Regex.Matches(text, @"\blines? (\d+)", RegexOptions.IgnoreCase).Cast<Match>()
+                .All(m => IsPlayerLine(transcript, int.Parse(m.Groups[1].Value)));
         }
 
         // What the model writes when it has nothing to say but the schema wants a text.

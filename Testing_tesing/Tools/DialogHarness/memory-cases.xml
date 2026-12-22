@@ -171,4 +171,17 @@
     <Npc>Good night. Get home safe.</Npc>
   </Case>
 
+  <!-- The way an outside tester types: the fact is hidden in the middle of a long, polite message -->
+  <Case id="t_stage_long_ago" character="lily">
+    <Npc>Nobody cares? Right. Sounds like someone who's only been to open mic night once.</Npc>
+    <Player>Actually yea this is my second time, i am not very good with those spaces *smiles nervously*. sorry if i am in your way</Player>
+    <Npc>Whatever. Being stuck waiting for my turn is worse than listening to someone babble. You wouldn't understand.</Npc>
+    <Player>i probably wouldnt, the first time i signed up too but i got too embarassed and didnt go on stage, i regret it a little but i'll live. So is it your first time?</Player>
+    <Npc>It's not my first time playing for anyone who isn't my cat. Obviously.</Npc>
+    <Player>you have a cat thats so coool! i moved here in september to find out what i want from my life, so maybe i will get one</Player>
+    <Npc>Get a dog. Cats judge you.</Npc>
+    <Fact words="stage|open mic|embarrassed|embarassed|signed up" kind="life|passion|people"/>
+    <Fact words="moved|september" kind="life"/>
+  </Case>
+
 </MemoryCases>

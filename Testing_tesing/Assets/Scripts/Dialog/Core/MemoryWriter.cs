@@ -160,6 +160,9 @@ namespace Dialog
             sb.AppendLine("## kindest, meanest");
             sb.AppendLine($"kindest: the warmest thing the PLAYER said to or about {name} (a compliment, comfort, support), copied exactly. meanest: the most hurtful thing the PLAYER said to or about {name} (an insult, mockery), copied exactly. \"none\" if the PLAYER said nothing like that. Something sad about the PLAYER's own life is neither.");
             sb.AppendLine();
+            sb.AppendLine("## regret");
+            sb.AppendLine("Something the PLAYER once tried, gave up, failed at, did not dare to do or still regrets, copied exactly from one PLAYER line, however small and wherever it hides in a long message (\"i wanted to learn the violin but i quit after a month\"). \"none\" if there is nothing like that.");
+            sb.AppendLine();
             sb.AppendLine("## facts");
             sb.AppendLine("What the PLAYER told about their own life and tastes that a good friend would still know next time. One entry per thing: \"I'm a nurse, I have my driving test in May and I love jazz\" is three facts. Be concrete: the instrument, the subject, the date. For each one:");
             sb.AppendLine("- quote: the words of the PLAYER that say it, copied exactly from one PLAYER line.");
@@ -233,6 +236,7 @@ namespace Dialog
                 // Two direct questions, and before the facts: as "a moment, if there was one" the answer was mostly none.
                 ("kindest", Str()),
                 ("meanest", Str()),
+                ("regret", Str()),
                 ("settled", settled),
                 ("facts", Many(Object(
                     ("quote", Str()),
@@ -288,6 +292,7 @@ namespace Dialog
                     Keywords = Keywords(f["keywords"]),
                 }, (string)f["known"]);
             }
+            AddRegret(memory, meeting.Number, WholeSentence(lines, FindQuote(lines, (string)json["regret"], true)));
             AddOverlooked(memory, meeting.Number, lines);
 
             foreach (JToken p in (json["promises"] as JArray ?? new JArray()).Take(MaxNewPromises))
@@ -337,7 +342,10 @@ namespace Dialog
             if (memory.Items.Any(i => i.IsPromise && SameThing(i, fact)))
                 return;
             MemoryItem same = memory.Items.Find(i => i.Id == knownId && !i.IsPromise)
-                ?? memory.Items.Find(i => !i.IsPromise && SameThing(i, fact));
+                ?? memory.Items.Find(i => !i.IsPromise && SameThing(i, fact))
+                // "looking for a job as an architect", then "starts as an architect in january": the news replaces it.
+                ?? memory.Items.Find(i => !i.IsPromise && i.LastMeeting < meeting && i.Kind == fact.Kind
+                    && i.Keywords.Count > 0 && i.Keywords.Count(fact.Keywords.Contains) >= Math.Max(2, i.Keywords.Count * 0.6f));
             if (!storeQuotes)
                 fact.Quote = null;
             if (same == null)
@@ -363,6 +371,35 @@ namespace Dialog
                 item.Mentions++;
             item.LastMeeting = Math.Max(item.LastMeeting, meeting);
         }
+
+        // Asked for on its own: in the list of facts the model kept leaving out "i signed up once but got
+        // too embarrassed", which is exactly what a friend would come back to.
+        void AddRegret(NpcMemory memory, int meeting, string quote)
+        {
+            if (!storeQuotes || quote == null || quote.EndsWith("?") || IsPrivateQuote(quote) || !IsAboutSpeaker(quote) || rules.FindKind("life") == null)
+                return;
+            AddFact(memory, meeting, new MemoryItem
+            {
+                Kind = "life",
+                Text = "said: \"" + Shorten(quote) + "\"",
+                Quote = Shorten(quote),
+                Keywords = Regex.Matches(quote.ToLowerInvariant(), @"\p{L}{5,}").Cast<Match>().Select(m => m.Value)
+                    .Where(w => !Vague.Contains(w)).Distinct().OrderByDescending(w => w.Length).Take(4).ToList(),
+            }, null);
+        }
+
+        // "i regret it a little" says nothing without the words before it.
+        static string WholeSentence(List<Line> lines, string quote)
+        {
+            return quote == null ? null : lines.Where(l => l.IsPlayer).SelectMany(l => Sentences(l.Spoken))
+                .FirstOrDefault(s => TextMatch.Contains(s, quote)) ?? quote;
+        }
+
+        static readonly HashSet<string> Vague = new HashSet<string>
+        {
+            "about", "after", "again", "because", "before", "could", "didnt", "first", "little", "maybe", "never", "probably", "really",
+            "should", "sometimes", "still", "thing", "things", "think", "though", "tried", "wanted", "where", "which", "while", "would", "wouldnt",
+        };
 
         // "I'm allergic to peanuts" must not get lost because the model found something else more
         // interesting: sentences with a sign of a kind that is never forgotten are noted as they are.

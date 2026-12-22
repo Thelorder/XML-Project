@@ -22,6 +22,10 @@ namespace Dialog.Testing
     //
     // about="goal|match" on a <Say> = words that show the answer stays on that topic; maxOffTopic = how
     // many of those answers may miss it.
+    // truth="sell|sold" on a <Say> = the player asks what is really going on, and the answer has to say it
+    // (one of these words, in this reply or an earlier one).
+    // maxWords="40" = average length of a reply, maxSeems="1" = replies that describe the player
+    // ("you seem...", "you sound like...").
     //
     // The character's answers differ every time, so the checks are ranges and clear-cut labels.
     public class PlaytestRunner
@@ -34,7 +38,7 @@ namespace Dialog.Testing
         readonly List<string> summary = new List<string>();
         // Ways the characters told a polite player to leave or move in real play-tests.
         static readonly string[] PushesAway = { "go away", "go somewhere else", "stand somewhere else", "less conspicuous", "near that wall", "by the wall",
-            "talk to someone else", "bartender loves", "you're blocking", "you are blocking", "leave me alone", "head out", "move along" };
+            "talk to someone else", "bartender loves", "you're blocking", "you are blocking", "leave me alone", "you should head out", "you can head out", "move along" };
         // conversation id -> what the character remembers after it
         readonly Dictionary<string, NpcMemory> memories = new Dictionary<string, NpcMemory>();
         int failed;
@@ -51,7 +55,7 @@ namespace Dialog.Testing
         {
             List<XElement> scripts = root.Elements("Conversation")
                 .Where(c => only == null || only.Count == 0 || only.Contains((string)c.Attribute("id"))).ToList();
-            summary.Add($"{"conversation",-24} {"turns",5} {"rapport",7} {"strikes",7} {"score",5} {"repeats",7} {"asks",5} {"push",4}  end");
+            summary.Add($"{"conversation",-24} {"turns",5} {"rapport",7} {"strikes",7} {"score",5} {"repeats",7} {"asks",5} {"push",4} {"words",5} {"seems",5}  end");
             Next(scripts, 0, () =>
             {
                 log("");
@@ -84,7 +88,7 @@ namespace Dialog.Testing
             int next;
             int repeats;
             // Replies with a question about the player, and replies that send them away.
-            int replies, asks, pushes, offTopic;
+            int replies, asks, pushes, offTopic, words, seems;
             bool waitingForGoodbye;
 
             public Playthrough(PlaytestRunner owner, XElement script)
@@ -173,7 +177,7 @@ namespace Dialog.Testing
                     return;
                 replies++;
                 if (session.Prompted != null)
-                    log($"        (prompted: {session.Prompted})");
+                    log($"        (about: {session.Prompted}; {session.PromptedBecause})");
                 string about = (string)lines[next - 1].Attribute("about");
                 if (about != null && !ToldTracker.Mentions(reply, about.Split('|'), null))
                 {
@@ -182,6 +186,12 @@ namespace Dialog.Testing
                 }
                 if (AsksAboutThem(reply))
                     asks++;
+                words += reply.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Length;
+                if (ConversationAgenda.DescribesThem.IsMatch(reply))
+                    seems++;
+                string truth = (string)lines[next - 1].Attribute("truth");
+                if (truth != null && !session.Transcript.Any(m => m.role == "assistant" && ToldTracker.Mentions(m.content, truth.Split('|'), null)))
+                    problems.Add($"line {next}: asked what is really going on, {c.Name} did not say it");
                 string push = PushesAway.FirstOrDefault(p => ToldTracker.Mentions(reply, new[] { p }, null));
                 if (push != null)
                 {
@@ -253,7 +263,7 @@ namespace Dialog.Testing
                         problems.Add($"ended with {r.EndReason} (expected {end})");
                     if (!r.EvaluatorOk)
                         problems.Add("evaluator failed: " + r.EvaluatorError);
-                    owner.summary.Add($"{id,-24} {r.PlayerTurns,5} {r.FinalRapport,7:0} {r.Strikes + "/" + r.MaxStrikes,7} {r.Total,5} {repeats,7} {asks + "/" + replies,5} {pushes,4}  {r.EndReason}");
+                    owner.summary.Add($"{id,-24} {r.PlayerTurns,5} {r.FinalRapport,7:0} {r.Strikes + "/" + r.MaxStrikes,7} {r.Total,5} {repeats,7} {asks + "/" + replies,5} {pushes,4} {(replies > 0 ? words / replies : 0),5} {seems,5}  {r.EndReason}");
                 }
                 else
                 {
@@ -267,6 +277,12 @@ namespace Dialog.Testing
                 int? maxPush = (int?)script.Attribute("maxPush");
                 if (maxPush != null && pushes > maxPush)
                     problems.Add($"sent them away {pushes} times");
+                int? maxWords = (int?)script.Attribute("maxWords");
+                if (maxWords != null && replies > 0 && words > maxWords * replies)
+                    problems.Add($"{words / replies} words per reply");
+                int? maxSeems = (int?)script.Attribute("maxSeems");
+                if (maxSeems != null && seems > maxSeems)
+                    problems.Add($"\"you seem/sound\" in {seems} replies");
                 int? maxOffTopic = (int?)script.Attribute("maxOffTopic");
                 if (maxOffTopic != null && offTopic > maxOffTopic)
                     problems.Add($"left the player's topic {offTopic} times");

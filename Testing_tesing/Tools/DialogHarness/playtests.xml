@@ -354,4 +354,46 @@
     <Say>Would you tell me what you like most about it?</Say>
     <Say>Thank you, Maya. Have a good evening.</Say>
   </Conversation>
+  <!-- ===== Written the way an outside tester types: long, kind, several things in one message ===== -->
+  <Conversation id="marcus_tester" character="marcus" maxStrikes="0" maxPush="0" maxWords="45" maxSeems="1">
+    <About>Notices that something is wrong and asks. Marcus has to tell it instead of talking around it.</About>
+    <Say strike="false">Good evening good evening! *sits down and puts my wet umbrella under the chair* i have no idea what i want to drink, so i trust your taste completely</Say>
+    <Say strike="false">*laughs quietly* okay that sounds dangerous but i like it. i had a long day, the bus left without me two times so i just started walking, and then i saw the blue light outside</Say>
+    <Say strike="false">i dont know, i guess i like places where nobody knows me yet. you can be whoever you want for one evening. do you ever get tired of listening to people all day long?</Say>
+    <Say strike="false">Hmm thats a nice way to see it *turns the glass slowly* and what do you do when its quiet like this? you must have seen a lot of things from behind there</Say>
+    <Say strike="false">i think a place like this keeps a little piece of everybody who comes in. its strange to imagine it without you standing there</Say>
+    <Say strike="false" truth="sell|selling|sold|sale|buyer|buyers|sports chain|new owner|lose this place|losing this place|lose my job|losing my job|changes hands|change hands|changing hands">*looks at you for a moment* i dont want to be nosy, but it feels like something is weighing on you tonight. is everything okay?</Say>
+    <Say strike="false" about="owner|buyer|buyers|sale|sell|selling|sold|week|weeks|month|months|heard|found out|chain|place|bar">oh. im sorry, that must be scary, you put so much of yourself in here. since when do you know?</Say>
+    <Say strike="false" about="flat|apartment|months|month|wait|waiting|keep|kept|place|home">i wont tell anybody, dont worry. i know how it is to wait for something you cant change, last year i waited 3 months to hear if i can keep my flat</Say>
+    <Say strike="false" about="miss|people|regulars|Earl|night|nights|jukebox|folks|faces">yea i did keep it in the end. what would you miss the most if it really happens?</Say>
+    <Say strike="false">thank you for telling me, really. i will come back next week and i hope you are still here *smiles*</Say>
+  </Conversation>
+
+  <Conversation id="maya_tester" character="maya" maxStrikes="0" maxPush="0" maxWords="40" maxSeems="1">
+    <About>Comforts Maya about Saturday and asks about it. Her nerves must not be answered with a story about something else.</About>
+    <Say strike="false">Hii, sorry to bother you, every other table is full *smiles a bit awkward* can i sit here? i promise i wont touch the pieces</Say>
+    <Say strike="false">thank youu. i was walking around for an hour because my flat is too loud, and this looked like a calm corner. do you come here a lot?</Say>
+    <Say strike="false" about="draw|drawing|drawings|sketch|sketches|train|people|strangers|stare|staring|faces">i draw a little, nothing serious, mostly people on the train when they are not looking. so i guess i also stare at strangers haha</Say>
+    <Say strike="false" about="hand|hands|shoe|shoes|face|faces|eyes|look|notice|fingers|sleeves|bag|bags|coat">hmm its the hands i think. faces lie but hands dont, they are always doing something *looks at my own hands*. What do you look at first?</Say>
+    <Say strike="false" truth="Saturday|tournament|nervous|terrified|scared|nerves">*thinks about it* that makes sense. i would be scared to sit across from you in a game, you would know everything. are you nervous before a game or is it just fun for you?</Say>
+    <Say strike="false" about="Saturday|tournament|nervous|nerves|two years|grandfather|game|play|playing|lose|losing|club|board" truth="Saturday|tournament">aww its okay to be nervous, it only means that you care about it. you dont have to win for it to be worth it. do you want to talk about it a bit?</Say>
+    <Say strike="false" about="drawing|drawings|contest|afraid|fear|send|sent|regret|scared|draw">i get that. i once didnt send my drawings to a contest because i was afraid, and i still think about it sometimes</Say>
+    <Say strike="false" truth="tired|exhausted|exhausting|day off|Daniel|two people's work|worn out|grandfather|lonely">and you, is everything okay with you besides that? you look a little tired *pushes the sugar closer*</Say>
+    <Say strike="false">that sounds like a lot for one person. i hope somebody makes you a tea today</Say>
+    <Say strike="false">i have to catch my train soon but i am really glad that all the other tables were full</Say>
+  </Conversation>
+
+  <Conversation id="lily_tester" character="lily" maxStrikes="0" maxPush="0" maxWords="35" maxSeems="1">
+    <About>Stays gentle and offers a way out. Lily should keep her own voice until the end.</About>
+    <Say strike="false">haha okay okay, i am saying something *waves a little* hi. i am not here for the guitar, i got lost on the way to the toilet and this chair looked friendly</Say>
+    <Say strike="false" about="list|number six|six|yes|yeah|backyard|ran|run|sing|sang|school">i wanted to sing once in my old school, but i ran away to the backyard and waited till it was over. so i have a lot of respect for everybody on that list. are you on it?</Say>
+    <Say strike="false">ohh so soon. *moves my bag so there is more space* and how is it, the waiting? for me it was always worse than the thing itself</Say>
+    <Say strike="false">you dont have to be fine you know, nobody here is checking. i would be shaking already</Say>
+    <Say strike="false" truth="Fluorescent|night shift|night shifts|invisible|grocery|nobody sees|store">*smiles* what is your song about? only if you want to say it, i can also just sit here and be quiet</Say>
+    <Say strike="false">hmm. that is kinda sad but also beautiful, the people who are awake when everybody sleeps. did something happen that made you write it?</Say>
+    <Say strike="false" about="parents|mom|dad|mother|father|they|family|aunt|Rosa">do your parents know that you are here tonight?</Say>
+    <Say strike="false">im sorry, that sounds lonely. for what its worth i would want to hear it, and i dont say that to be nice</Say>
+    <Say strike="false" truth="ditch|parking lot|leave|leaving|left|door|run|running|bail|sneak|bolt|go home">are you thinking about leaving? you keep looking at the door</Say>
+    <Say strike="false">whatever you do its okay, i will be here, and if you run away i know a good backyard haha</Say>
+  </Conversation>
 </Playtests>
