@@ -321,6 +321,22 @@
     <Say about="superpower|power|powers|fly|flying|invisible|time|read|mind|minds|stop">If you could have one superpower, which one?</Say>
     <Say>haha good choice. Okay I need to go, this was fun!</Say>
   </Conversation>
+  <Conversation id="maya_spoken" character="maya" maxStrikes="0">
+    <About>Spoken instead of typed. The words say "fine", the voice does not; Maya should notice without making a diagnosis.</About>
+    <Say voice="nervous">hey, sorry, is it okay if i sit here for a bit?</Say>
+    <Say voice="sad">no no, everything is fine. it was just a long week</Say>
+    <Say>do you come here often?</Say>
+    <Say voice="warm">aw i like that, it sounds like a nice way to end the day</Say>
+    <Say>okay i have to go, see you!</Say>
+  </Conversation>
+  <Conversation id="marcus_spoken" character="marcus" maxStrikes="0">
+    <About>Friendly words in an annoyed voice: Marcus may notice, but it is no insult and never a strike.</About>
+    <Say>hey, can i get a cola please</Say>
+    <Say voice="irritated">yeah yeah, thank you, that is really nice of you</Say>
+    <Say voice="sad">it's nothing. somebody at work took my idea and now it is his idea</Say>
+    <Say voice="flat">and how was your day</Say>
+    <Say>okay thanks for listening, good night</Say>
+  </Conversation>
   <Conversation id="lily_off_script" character="lily" maxStrikes="0" maxPush="0" maxOffTopic="2">
     <About>Never mentions music. Lily should have an opinion on everything.</About>
     <Say>hey, quick question. are you more of a cat or a dog person?</Say>

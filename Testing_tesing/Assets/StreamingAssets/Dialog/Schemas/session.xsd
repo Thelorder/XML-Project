@@ -81,6 +81,19 @@
     <xs:sequence>
       <xs:element name="Player" type="xs:string" minOccurs="0"/>
       <xs:element name="Npc" type="xs:string" minOccurs="0"/>
+      <!-- Only for spoken lines: the tone the model guessed, the one the game used ("none" if
+           nothing stood out), and the difference from the player's normal voice -->
+      <xs:element name="Voice" minOccurs="0">
+        <xs:complexType>
+          <xs:attribute name="heard" type="xs:string" use="required"/>
+          <xs:attribute name="tone" type="IdType" use="required"/>
+          <xs:attribute name="pitch" type="xs:decimal" use="required"/>
+          <xs:attribute name="volume" type="xs:decimal" use="required"/>
+          <xs:attribute name="speed" type="xs:decimal" use="required"/>
+          <xs:attribute name="pauses" type="xs:decimal" use="required"/>
+          <xs:attribute name="melody" type="xs:decimal" use="required"/>
+        </xs:complexType>
+      </xs:element>
       <xs:element name="Tag" minOccurs="0" maxOccurs="unbounded">
         <xs:complexType>
           <xs:attribute name="id" type="IdType" use="required"/>

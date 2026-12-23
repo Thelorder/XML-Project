@@ -204,6 +204,17 @@ namespace Dialog
                     if (t.Npc != null)
                         e.Add(new XElement("Npc", t.Npc));
                 }
+                if (t.Voice?.Change != null)
+                {
+                    e.Add(new XElement("Voice",
+                        new XAttribute("heard", t.Voice.Heard ?? ""),
+                        new XAttribute("tone", t.Voice.Tone ?? "none"),
+                        new XAttribute("pitch", Num(t.Voice.Change.Pitch)),
+                        new XAttribute("volume", Num(t.Voice.Change.Volume)),
+                        new XAttribute("speed", Num(t.Voice.Change.Speed, "0.##")),
+                        new XAttribute("pauses", Num(t.Voice.Change.Pauses)),
+                        new XAttribute("melody", Num(t.Voice.Change.Melody, "0.##"))));
+                }
                 e.Add(t.Tags.Select(tag => new XElement("Tag", new XAttribute("id", tag))));
                 e.Add(t.Triggers.Select(h => new XElement("Trigger",
                     new XAttribute("id", h.Id),
@@ -295,6 +306,19 @@ namespace Dialog
                 AnalysisFailed = (bool?)e.Attribute("analysisFailed") ?? false,
                 Player = (string)e.Element("Player"),
                 Npc = (string)e.Element("Npc"),
+                Voice = e.Element("Voice") is XElement v ? new VoiceReading
+                {
+                    Heard = (string)v.Attribute("heard"),
+                    Tone = (string)v.Attribute("tone") == "none" ? null : (string)v.Attribute("tone"),
+                    Change = new VoiceChange
+                    {
+                        Pitch = ParseFloat(v, "pitch"),
+                        Volume = ParseFloat(v, "volume"),
+                        Speed = ParseFloat(v, "speed"),
+                        Pauses = ParseFloat(v, "pauses"),
+                        Melody = ParseFloat(v, "melody"),
+                    },
+                } : null,
                 Tags = e.Elements("Tag").Select(t => (string)t.Attribute("id")).ToList(),
                 Triggers = e.Elements("Trigger").Select(t => new TriggerHit
                 {

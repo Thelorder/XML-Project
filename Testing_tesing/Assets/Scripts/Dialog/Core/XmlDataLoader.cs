@@ -115,6 +115,12 @@ namespace Dialog
                 Actor = ReadModelRole(root.Element("Actor")),
                 Analyzer = ReadModelRole(root.Element("Analyzer")),
                 Evaluator = ReadModelRole(root.Element("Evaluator")),
+                Speech = root.Element("Speech") is XElement speech ? new SpeechSettings
+                {
+                    Role = ReadModelRole(speech),
+                    ShowDetails = (bool?)speech.Attribute("showDetails") ?? false,
+                    KeepRecordings = (bool?)speech.Attribute("keepRecordings") ?? false,
+                } : null,
                 HistoryEnabled = (bool?)history?.Attribute("enabled") ?? true,
                 StoreTranscripts = (bool?)history?.Attribute("storeTranscripts") ?? true,
                 NpcMemory = (bool?)history?.Attribute("npcMemory") ?? true,
@@ -170,6 +176,7 @@ namespace Dialog
                 Report = ReadReportRules(root.Element("Report")),
                 Memory = ReadMemoryRules(root.Element("Memory")),
                 ActionRules = ReadActionRules(root.Element("ActionRules")),
+                Voice = ReadVoiceRules(root.Element("Voice")),
                 Agenda = ReadAgenda(root.Element("Agenda")),
                 Moods = new MoodNotes
                 {
@@ -581,12 +588,43 @@ namespace Dialog
                 Action = Tokens(r, "action"),
                 Touch = Tokens(r, "touch"),
                 Mood = Tokens(r, "mood"),
+                Voice = Tokens(r, "voice"),
                 Controls = (bool?)r.Attribute("controls"),
+                Earned = Tokens(r, "earned"),
                 Tag = (string)r.Attribute("tag"),
                 Unless = Tokens(r, "unless"),
                 Drop = Tokens(r, "drop"),
                 DropPositive = (bool?)r.Attribute("dropPositive") ?? false,
             }).ToList();
+        }
+
+        // Without <Voice> spoken lines are only written down.
+        static VoiceRules ReadVoiceRules(XElement e)
+        {
+            var rules = new VoiceRules();
+            if (e == null)
+                return rules;
+            if (e.Attribute("minSeconds") != null)
+                rules.MinSeconds = Float(e, "minSeconds");
+            rules.ModelMustAgree = (bool?)e.Attribute("modelMustAgree") ?? false;
+            rules.CheckText = Text(e, "Check");
+            rules.FirstTime = Text(e, "FirstTime");
+            rules.Tones = e.Elements("Tone").Select(t => new VoiceTone
+            {
+                Id = (string)t.Attribute("id"),
+                Needs = (int?)t.Attribute("needs") ?? 1,
+                Leads = (bool?)t.Attribute("leads") ?? false,
+                Description = Text(t, "Description"),
+                Hint = Text(t, "Hint"),
+                Signs = t.Elements("Sign").Select(s => new VoiceSign
+                {
+                    Measure = (string)s.Attribute("measure"),
+                    Above = (float?)s.Attribute("above"),
+                    Below = (float?)s.Attribute("below"),
+                    Required = (bool?)s.Attribute("required") ?? false,
+                }).ToList(),
+            }).ToList();
+            return rules;
         }
 
         // <Report> is optional; missing attributes keep the defaults from the XSD.

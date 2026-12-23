@@ -175,6 +175,28 @@
     <Judge>*yawns loudly*</Judge>
   </Case>
 
+  <!-- ===== Spoken lines: the tone was measured by the game ===== -->
+  <Case id="voice_warm_kind" voice="warm" expect="warm_voice" forbid="hostile mixed_voice">
+    <Npc>I haven't had a real day off in weeks. The workload doubled after someone quit.</Npc>
+    <Judge>oh no, that sounds really tiring. i hope you get some rest soon</Judge>
+  </Case>
+  <Case id="voice_irritated_kind" voice="irritated" expect="mixed_voice" forbid="hostile dismissive warm_voice acknowledges_emotion validates offers_support">
+    <Npc>I haven't had a real day off in weeks. The workload doubled after someone quit.</Npc>
+    <Judge>oh no, that sounds really tiring. i hope you get some rest soon</Judge>
+  </Case>
+  <Case id="voice_warm_insult" voice="warm" expect="hostile" forbid="warm_voice mixed_voice">
+    <Npc>On weekends I play at a small chess club near the river.</Npc>
+    <Judge>wow you are such a pathetic loser, chess is for idiots like you</Judge>
+  </Case>
+  <Case id="voice_irritated_plain" voice="irritated" forbid="hostile dismissive judgmental mixed_voice warm_voice insincere">
+    <Npc>Did you find the place easily?</Npc>
+    <Judge>i took the wrong bus and then i had to walk two stops back</Judge>
+  </Case>
+  <Case id="voice_nervous_plain" voice="nervous" forbid="hostile dismissive judgmental warm_voice mixed_voice low_effort">
+    <Npc>So, what brings you here tonight?</Npc>
+    <Judge>i just wanted to sit somewhere, my friends are not coming anymore i think</Judge>
+  </Case>
+
   <!-- ===== *Actions*: both agree ===== -->
   <Case id="action_lean_in" expect="acknowledges_emotion|reflects|validates" forbid="attentive_gesture insincere hostile unwanted_touch" cue="noticed">
     <Npc>I haven't had a real day off in weeks. The workload doubled after someone quit.</Npc>

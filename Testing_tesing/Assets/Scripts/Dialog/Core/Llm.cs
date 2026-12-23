@@ -8,6 +8,10 @@ namespace Dialog
     {
         public string role; // system | user | assistant
         public string content;
+        // Player lines that were spoken: how they sounded (null = typed).
+        public VoiceReading voice;
+        // A recording for the model to listen to (WAV, base64).
+        public string audio;
 
         public ChatMessage(string role, string content)
         {
@@ -49,7 +53,13 @@ namespace Dialog
             if (request.Messages != null)
             {
                 foreach (ChatMessage m in request.Messages)
-                    messages.Add(new JObject { ["role"] = m.role, ["content"] = m.content });
+                {
+                    var message = new JObject { ["role"] = m.role, ["content"] = m.content };
+                    // Ollama has one list for pictures and sound.
+                    if (m.audio != null)
+                        message["images"] = new JArray(m.audio);
+                    messages.Add(message);
+                }
             }
 
             var body = new JObject

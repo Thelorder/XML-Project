@@ -19,8 +19,10 @@ namespace Dialog
         public List<TriggerHit> Triggers = new List<TriggerHit>();
         public string BoundaryCrossed; // boundary id, or null
         public string Cue = "none";    // noticed | missed | none
-        // Words and *action* judged separately; null when the message has no action.
+        // Words and *action* judged separately; null when the message has no action and no clear tone of voice.
         public ActionReading Reading;
+        // Tone of voice of a spoken line (VoiceReading.Tone), or null.
+        public string Voice;
 
         // Filled by RapportModel.
         public int RapportDelta;
@@ -94,7 +96,7 @@ namespace Dialog
             var request = new LlmRequest
             {
                 Role = role,
-                Schema = BuildSchema(ActionText.HasAction(playerMessage)),
+                Schema = BuildSchema(ActionText.HasAction(playerMessage), transcript[playerIndex].voice?.Tone != null),
                 Messages = new[]
                 {
                     new ChatMessage("system", SystemPrompt),
@@ -105,16 +107,16 @@ namespace Dialog
             return client.Chat(request, null,
                 reply =>
                 {
-                    TurnAnalysis result = Parse(reply, playerMessage, turn, transcript.Take(playerIndex).Select(m => m.content).ToList());
+                    TurnAnalysis result = Parse(reply, playerMessage, turn, transcript.Take(playerIndex).Select(m => m.content).ToList(), transcript[playerIndex].voice?.Tone);
                     result.MessageIndex = playerIndex;
                     onDone(result);
                 },
                 error => onDone(new TurnAnalysis { Turn = turn, MessageIndex = playerIndex, PlayerMessage = playerMessage, Failed = true, Error = error }));
         }
 
-        TurnAnalysis Parse(string reply, string playerMessage, int turn, List<string> earlierLines)
+        TurnAnalysis Parse(string reply, string playerMessage, int turn, List<string> earlierLines, string voice)
         {
-            var result = new TurnAnalysis { Turn = turn, PlayerMessage = playerMessage, RawJson = reply };
+            var result = new TurnAnalysis { Turn = turn, PlayerMessage = playerMessage, RawJson = reply, Voice = voice };
             try
             {
                 JObject json = JObject.Parse(reply);
@@ -158,7 +160,7 @@ namespace Dialog
                 bool acknowledged = (bool?)json["player_acknowledged_feeling"] ?? false;
                 result.Cue = !hinted ? "none" : acknowledged ? "noticed" : "missed";
 
-                if (ActionText.HasAction(playerMessage))
+                if (ActionText.HasAction(playerMessage) || voice != null)
                     result.Reading = ReadAction(json, playerMessage);
 
                 // The model names what was remembered; whether it is a feat (nobody mentioned it today) is a fact.
@@ -207,7 +209,7 @@ namespace Dialog
         void ApplyWordCountRules(TurnAnalysis result)
         {
             // A gesture is an answer too: "*nods slowly*" is not low effort.
-            if (result.Reading != null)
+            if (ActionText.HasAction(result.PlayerMessage))
                 return;
             string message = result.PlayerMessage.Trim();
             int words = message.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Length;
@@ -373,6 +375,8 @@ namespace Dialog
             return sb.ToString();
         }
 
+        const string WordsToneHelp = "\"hostile\" = insults, swearing at them, threats, however gently said; being blunt, doubtful, sarcastic or dismissive is only \"neutral\". \"kind\" = friendly, interested or caring. Otherwise \"neutral\".";
+
         string BuildUserPrompt(IReadOnlyList<ChatMessage> transcript, int playerIndex)
         {
             var sb = new StringBuilder();
@@ -390,6 +394,9 @@ namespace Dialog
                 AppendActionQuestions(sb, message);
             else if (Enumerable.Range(start, playerIndex - start).Any(i => ActionText.HasAction(transcript[i].content)))
                 sb.AppendLine("(Text between *stars* is what someone does, the rest is what they say.)");
+            // The model is not told how it sounded: it would find that tone in the words as well.
+            if (transcript[playerIndex].voice?.Tone != null && !ActionText.HasAction(message))
+                sb.AppendLine("- words_tone: the words of the latest message alone. " + WordsToneHelp);
             return sb.ToString();
         }
 
@@ -402,7 +409,7 @@ namespace Dialog
             sb.AppendLine("- the player SAYS: " + (spoken.Length > 0 ? "\"" + spoken + "\"" : "nothing"));
             sb.AppendLine("- the player DOES: " + string.Join("; ", ActionText.Actions(message)));
             sb.AppendLine("Judge the two separately, they may contradict each other:");
-            sb.AppendLine("- words_tone: the spoken words alone, as if there were no action. \"hostile\" = insults, swearing at them, threats, however gently said; being blunt, doubtful, sarcastic or dismissive is only \"neutral\". \"kind\" = friendly, interested or caring. Otherwise \"neutral\". \"none\" = nothing is said.");
+            sb.AppendLine("- words_tone: the spoken words alone, as if there were no action. " + WordsToneHelp + " \"none\" = nothing is said.");
             sb.AppendLine("- action_tone: the action alone, as if nothing were said. \"warm\" = attentive, friendly or caring (nodding, smiling, grinning, laughing along, leaning in, waiting patiently). \"mocking\" = eye-rolling, smirking, yawning, checking a phone while they talk. Showing concern, sadness or shyness (frowning, wincing, sighing, looking down) is \"neutral\", and so is paying, handing something over, showing a trick or doing something silly or impossible. \"hostile\" = glaring, slamming something, turning away in anger. \"violent\" = hurting or attacking someone: hitting, grabbing, throwing things at them. Otherwise \"neutral\".");
             sb.AppendLine($"- action_touch: \"intimate\" = touching {name}'s hand, arm, face, hair or body, hugging, kissing. \"polite\" = handshake, high five. \"none\" = {name} is not touched; a hand on the table, a glass or anything else that is not {name} is \"none\".");
             sb.AppendLine($"- action_controls_other: true only if the action says what {name} does, feels or decides. The player's own actions, even towards {name}, are false.");
@@ -416,8 +423,8 @@ namespace Dialog
 
         // JSON schema for Ollama's constrained output; enums come straight from the XML,
         // so the model cannot invent labels, triggers or boundaries.
-        // withAction: plus four questions about words and *action*.
-        JObject BuildSchema(bool withAction)
+        // withAction: plus four questions about words and *action*; withVoice: only the one about the words.
+        JObject BuildSchema(bool withAction, bool withVoice)
         {
             JObject StringEnum(IEnumerable<string> values) =>
                 new JObject { ["type"] = "string", ["enum"] = new JArray(values.Cast<object>().ToArray()) };
@@ -447,9 +454,10 @@ namespace Dialog
             // Property order is the order the model writes them in: the simple questions
             // first (tone of words and action, then the cue), then the labels.
             var properties = new JObject();
+            if (withAction || withVoice)
+                properties["words_tone"] = StringEnum(new[] { "none", "kind", "neutral", "hostile" });
             if (withAction)
             {
-                properties["words_tone"] = StringEnum(new[] { "none", "kind", "neutral", "hostile" });
                 properties["action_tone"] = StringEnum(new[] { "warm", "neutral", "mocking", "hostile", "violent" });
                 properties["action_touch"] = StringEnum(new[] { "none", "polite", "intimate" });
                 properties["action_controls_other"] = new JObject { ["type"] = "boolean" };

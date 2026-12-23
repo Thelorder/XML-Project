@@ -11,7 +11,7 @@ namespace Dialog.EditorTools
 {
     // Runs the dialog tests without opening the Editor window (the project must not be open):
     //   Unity -batchmode -nographics -projectPath . -executeMethod Dialog.EditorTools.DialogBatch.Run
-    //         -mode playtest|analyze|calibrate|memory -out Logs/playtests.txt [-only maya_fixer,lily_flirt]
+    //         -mode playtest|analyze|calibrate|memory|speech -out Logs/playtests.txt [-only maya_fixer,lily_flirt]
     // For analyze, -only 1/2 and -only 2/2 split the cases into halves that can run side by side.
     // Do not add -quit: the run goes on after this method returns and closes Unity itself.
     // Exit code: 0 = everything passed, 2 = some checks failed, 1 = could not run.
@@ -54,6 +54,9 @@ namespace Dialog.EditorTools
                         KeepOnly(cases, only);
                         new AnalyzerCaseRunner(data, client, log).Run(cases,
                             (passed, total) => Finish(passed == total, $"RESULT {passed}/{total}"));
+                        break;
+                    case "speech": // -only = a folder with WAV files, see SpeechRunner
+                        new SpeechRunner(data, client, log).Run(only[0], (right, total) => Finish(true, $"RESULT {right}/{total}"));
                         break;
                     case "calibrate":
                         new CalibrationRunner(data, client, log).Run(XDocument.Load(tools + "/calibration.xml").Root,

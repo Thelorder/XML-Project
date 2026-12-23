@@ -43,6 +43,9 @@ namespace Dialog
         RectTransform logContent;
         InputField inputField;
         Button sendButton;
+        // Record button and tone of voice; stays hidden without <Speech> in settings.xml.
+        public VoiceInput Voice { get; private set; }
+        VoiceReading pendingVoice;
 
         GameObject rapportPanel;
         RectTransform barFill;
@@ -137,6 +140,7 @@ namespace Dialog
             session = null;
             streamingLine = null;
             lastPlayerLine = null;
+            Voice.Clear();
             chatPanel.SetActive(false);
             rapportPanel.SetActive(false);
             crosshair.gameObject.SetActive(true);
@@ -175,7 +179,7 @@ namespace Dialog
 
         void Submit()
         {
-            if (session == null || session.IsOver || session.IsActorBusy)
+            if (session == null || session.IsOver || session.IsActorBusy || Voice.IsBusy)
                 return;
 
             string text = inputField.text.Trim();
@@ -194,17 +198,35 @@ namespace Dialog
 
             confirmLeave = false;
             pendingText = text;
+            pendingVoice = Voice.Reading != null && Voice.Reading.StillFits(text) ? Voice.Reading : null;
             // Add the player's line first: SendPlayerMessage raises NpcReplyStarted before it
             // returns, and that adds the character's "..." line below whatever is last.
             lastPlayerLine = AddLine("user", text);
-            if (!session.SendPlayerMessage(text))
+            if (!session.SendPlayerMessage(text, pendingVoice))
             {
                 Destroy(lastPlayerLine.gameObject);
                 lastPlayerLine = null;
                 return;
             }
             inputField.text = "";
+            Voice.Clear();
             RefreshState();
+        }
+
+        // Spoken words go where typed ones go, so the player can correct them before sending.
+        void OnVoiceHeard(string text)
+        {
+            string typed = inputField.text.Trim();
+            inputField.text = typed.Length > 0 ? typed + " " + text : text;
+            FocusInput();
+            StartCoroutine(CursorToEnd());
+        }
+
+        // Focusing selects everything, and that only happens at the end of the frame.
+        System.Collections.IEnumerator CursorToEnd()
+        {
+            yield return null;
+            inputField.MoveTextEnd(false);
         }
 
         void OnNpcReplyStarted()
@@ -244,6 +266,7 @@ namespace Dialog
             lastPlayerLine = null;
             // Give the message back so the player can resend it.
             inputField.text = pendingText;
+            Voice.Restore(pendingVoice);
             SetStatus("Could not get a reply: " + error);
             Debug.LogError("[Dialog] Actor LLM error: " + error);
             RefreshState();
@@ -304,6 +327,7 @@ namespace Dialog
             bool canType = !session.IsOver && !session.IsActorBusy;
             inputField.interactable = canType;
             sendButton.interactable = canType;
+            Voice.SetAvailable(canType);
             hintText.text = session.IsOver ? "Esc  close" : "Enter  send      Esc  leave";
         }
 
@@ -561,6 +585,10 @@ namespace Dialog
             sendButton = CreateButton(row.transform, "Send");
             sendButton.gameObject.AddComponent<LayoutElement>().preferredWidth = 140;
             sendButton.onClick.AddListener(Submit);
+            Voice = gameObject.AddComponent<VoiceInput>();
+            Voice.Build(row.transform, CreateButton);
+            Voice.Heard += OnVoiceHeard;
+            Voice.Status += SetStatus;
 
             hintText = CreateText("Hint", panel, 18, MutedColor);
             hintText.alignment = TextAnchor.MiddleRight;

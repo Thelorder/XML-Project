@@ -88,6 +88,8 @@ namespace Dialog
         // 1-based transcript line of the player message.
         public int Line;
         public string Player;
+        // Spoken instead of typed: how it sounded.
+        public VoiceReading Voice;
         // The character's reply to it (null if there was none).
         public string Npc;
         public float RapportAfter;

@@ -114,6 +114,11 @@ namespace Dialog
                 .Select(n => new NpcPlacement { ObjectName = n.name, CharacterId = n.characterId, ScenarioId = n.scenarioId })
                 .ToArray();
             startup.Add(StartupChecks.CheckData(Data, loadErrors, npcs, unavailable), false);
+            if (Settings.Speech != null && Data.Analysis.Voice.Tones.Count > 0)
+            {
+                UI.Voice.SetUp(Data, client, new VoiceStore(Path.Combine(Application.persistentDataPath, "voice"),
+                    Path.Combine(Application.streamingAssetsPath, "Dialog", "Schemas", "voice.xsd")));
+            }
 
             UI.ShowNotice("Checking Ollama...");
             client.ListModels((installed, error) =>

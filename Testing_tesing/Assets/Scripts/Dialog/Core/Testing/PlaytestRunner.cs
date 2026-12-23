@@ -155,9 +155,11 @@ namespace Dialog.Testing
                     Evaluate();
                     return;
                 }
+                // voice="nervous" = spoken in this tone instead of typed.
+                string voice = (string)lines[next].Attribute("voice");
                 string text = lines[next++].Value.Trim();
-                log($"{next,2}. PLAYER: {text}");
-                if (!session.SendPlayerMessage(text))
+                log($"{next,2}. PLAYER{(voice != null ? $" (sounds {voice})" : "")}: {text}");
+                if (!session.SendPlayerMessage(text, voice == null ? null : new VoiceReading { Text = text, Tone = voice }))
                 {
                     problems.Add($"line {next} could not be sent");
                     Evaluate();

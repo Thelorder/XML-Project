@@ -16,6 +16,8 @@ namespace Dialog
         public MemoryRules Memory = new MemoryRules();
         // How spoken words and *actions* combine, in order (see ActionRules).
         public List<ActionRule> ActionRules = new List<ActionRule>();
+        // Tones of voice, for lines that are spoken into the microphone.
+        public VoiceRules Voice = new VoiceRules();
 
         // Behaviours the LLM may choose; word-count and rule-only ones are decided by the game alone.
         public IEnumerable<BehaviourDefinition> LlmBehaviours => Behaviours.Where(b => !b.GameDecides);

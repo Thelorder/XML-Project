@@ -168,6 +168,16 @@
       <Description>Touches the other person before they are close enough for that.</Description>
       <Explain>You touched them before you were close enough for that. Keep your distance until they clearly welcome it.</Explain>
     </Behaviour>
+
+    <!-- ===== Added by ActionRules only (lines spoken into the microphone) ===== -->
+    <Behaviour id="warm_voice" polarity="positive" rapport="2" criterion="empathy" ruleOnly="true" once="true">
+      <Description>Says something kind in a voice that sounds warm.</Description>
+      <Explain>Your voice was as warm as your words. People hear that before they hear the words.</Explain>
+    </Behaviour>
+    <Behaviour id="mixed_voice" polarity="neutral" rapport="0" criterion="clarity" ruleOnly="true">
+      <Description>Says something kind in a voice that sounds irritated.</Description>
+      <Explain>Your words were kind, but your voice sounded annoyed, so they earned nothing this time. A microphone can be wrong about this, so it never costs you anything.</Explain>
+    </Behaviour>
   </Behaviours>
 
   <!--
@@ -188,7 +198,64 @@
     <Rule id="controls_character" controls="true" dropPositive="true"/>
     <!-- Words and action agree: counted once, with the words if they already earned something -->
     <Rule id="warm_gesture" action="warm" tag="attentive_gesture" unless="any_positive"/>
+    <!-- Spoken lines. The voice alone never costs points or gives a strike: an accent or a bad microphone is no insult -->
+    <Rule id="voice_means_it" voice="warm" words="kind" earned="any_positive" tag="warm_voice" unless="hostile dismissive judgmental"/>
+    <Rule id="voice_contradicts" voice="irritated" words="kind" earned="acknowledges_emotion validates offers_support appreciates apologises gives_space" tag="mixed_voice" dropPositive="true"/>
   </ActionRules>
+
+  <!--
+    Tones of voice, measured by the game and compared with the player's normal voice (the voice check):
+    pitch = semitones, volume = dB, speed and melody = times normal, pauses = % of the time spent hesitating.
+    A tone counts when at least "needs" of its signs are there, including the required ones; the tone with
+    the most signs wins.
+    leads="true" = the first time, the character's reply is about it.
+    modelMustAgree="true" = the listening model has to name the same tone; gemma4:e4b hears words, not voices.
+    The first tone is what the model picks when nothing stands out.
+  -->
+  <Voice minSeconds="0.6" modelMustAgree="false">
+    <Check>Good evening! Is this seat still free? I walked here from the station, and it took me about twenty minutes. I think I will have something to drink and sit down for a while.</Check>
+    <!-- With the hint of the tone, the first time a character hears it; needs leads="true" -->
+    <FirstTime>This is what your reply is about: you heard that the way they said it does not match a carefree evening, and you let them know in one short remark or question of your own. If they asked you something, answer that first in a few words. No big speech, no diagnosis, and no other topic.</FirstTime>
+    <Tone id="calm">
+      <Description>relaxed and ordinary, nothing stands out</Description>
+    </Tone>
+    <Tone id="warm" needs="3">
+      <Description>friendly, soft or cheerful, as if smiling</Description>
+      <Hint>They said this out loud, and their voice was warm. Let that reach you a little, in your own way.</Hint>
+      <Sign measure="melody" above="1.25" required="true"/>
+      <Sign measure="pitch" above="1.5"/>
+      <Sign measure="volume" above="-4" below="4"/>
+    </Tone>
+    <Tone id="sad" needs="2" leads="true">
+      <Description>low, slow or heavy, without energy, close to tears</Description>
+      <Hint>They said this out loud, and their voice sounded sad, whatever the words say. Be a little gentler than usual, in your own way.</Hint>
+      <Sign measure="speed" below="0.88" required="true"/>
+      <Sign measure="volume" below="-3"/>
+      <Sign measure="pitch" below="-1"/>
+      <Sign measure="melody" below="0.8"/>
+    </Tone>
+    <Tone id="nervous" needs="3" leads="true">
+      <Description>tense, shaky, hesitant or hurried</Description>
+      <Hint>They said this out loud, and their voice sounded nervous, whatever the words say. Make it easy for them, in your own way.</Hint>
+      <Sign measure="volume" below="3" required="true"/>
+      <Sign measure="pitch" above="1"/>
+      <Sign measure="speed" above="1.15"/>
+      <Sign measure="pauses" above="10"/>
+    </Tone>
+    <Tone id="irritated" needs="2" leads="true">
+      <Description>annoyed, sharp, impatient or angry</Description>
+      <Hint>They said this out loud, and their voice sounded annoyed. It need not be about you, and it is no insult.</Hint>
+      <Sign measure="volume" above="5" required="true"/>
+      <Sign measure="pitch" above="1"/>
+      <Sign measure="speed" above="1.12"/>
+      <Sign measure="melody" above="1.25"/>
+    </Tone>
+    <Tone id="flat" needs="1">
+      <Description>bored or uninterested, all on one note</Description>
+      <Hint>They said this out loud, in a flat voice, as if their mind was elsewhere. You notice it, but do not hold it against them.</Hint>
+      <Sign measure="melody" below="0.65"/>
+    </Tone>
+  </Voice>
 
   <Scoring maxTurnChange="15" topGain="0.15">
     <!-- Bringing up her interest helps once; mentioning it every line is not more interesting -->

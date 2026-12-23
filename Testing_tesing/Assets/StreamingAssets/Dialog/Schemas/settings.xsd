@@ -46,6 +46,21 @@
         <xs:element name="Analyzer" type="ModelRoleType"/>
         <!-- Scores the whole conversation at the end -->
         <xs:element name="Evaluator" type="ModelRoleType"/>
+        <!-- Speech input: writes down recordings and says how the voice sounds. Without it the
+             player can only type. The model must accept audio, and contextLength must be the same as
+             for the others, or Ollama loads the model again for every recording. -->
+        <xs:element name="Speech" minOccurs="0">
+          <xs:complexType>
+            <xs:complexContent>
+              <xs:extension base="ModelRoleType">
+                <!-- true = show what was heard and measured after every recording -->
+                <xs:attribute name="showDetails" type="xs:boolean" default="false"/>
+                <!-- true = keep the sound files (persistentDataPath/voice/recordings), for comparing speech models -->
+                <xs:attribute name="keepRecordings" type="xs:boolean" default="false"/>
+              </xs:extension>
+            </xs:complexContent>
+          </xs:complexType>
+        </xs:element>
         <!-- Local session history (persistentDataPath/history). Files are keyed by an
              anonymous player id, never a name. -->
         <xs:element name="History" minOccurs="0">

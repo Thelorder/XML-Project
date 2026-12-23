@@ -71,7 +71,9 @@ namespace Dialog.Testing
             bool opening = transcript.Count == 0;
             if (opening)
                 transcript.Add(new ChatMessage("assistant", character.Greeting));
-            transcript.Add(new ChatMessage("user", c.Element("Judge").Value.Trim()));
+            // voice="warm" = the line was spoken in this tone.
+            string voice = (string)c.Attribute("voice");
+            transcript.Add(new ChatMessage("user", c.Element("Judge").Value.Trim()) { voice = voice == null ? null : new VoiceReading { Tone = voice } });
             int turn = opening ? 1 : transcript.Count(m => m.role == "user") + 1;
 
             var timer = Stopwatch.StartNew();

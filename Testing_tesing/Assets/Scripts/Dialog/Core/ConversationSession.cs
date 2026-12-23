@@ -74,6 +74,8 @@ namespace Dialog
         int skippedTurn;
         readonly List<CuriosityAsk> offeredAsks = new List<CuriosityAsk>();
         readonly HashSet<EmotionalCue> returnedTo = new HashSet<EmotionalCue>();
+        // Tones of voice the character has already reacted to.
+        readonly HashSet<string> noticedTones = new HashSet<string>();
 
         // What the latest reply was meant to be about ("question", "today", ...) and why, for the tests.
         public string Prompted { get; private set; }
@@ -103,28 +105,32 @@ namespace Dialog
         }
 
         // Returns false if the message can't be sent right now (busy, analysing or over).
-        public bool SendPlayerMessage(string text)
+        // voice: how it sounded, if it was spoken.
+        public bool SendPlayerMessage(string text, VoiceReading voice = null)
         {
             if (!CanSend || string.IsNullOrWhiteSpace(text))
                 return false;
 
             PlayerTurns++;
             bool lastTurn = TurnsLeft <= 0;
-            transcript.Add(new ChatMessage("user", text.Trim()));
+            transcript.Add(new ChatMessage("user", text.Trim()) { voice = voice });
             int playerIndex = transcript.Count - 1;
 
             string note = Rapport.MoodNote();
             string nudge = "";
             if (Memory != null)
                 note += Memory.NoteFor(text) + (nudge = Memory.Nudge(PlayerTurns, Rapport.Band));
-            note += AgendaNote(text, lastTurn, nudge != "", out bool mayAsk);
+            VoiceTone tone = voice?.Tone == null ? null : analysis.Voice.Find(voice.Tone);
+            note += AgendaNote(text, lastTurn, nudge != "", tone, out bool mayAsk);
             // Small models turn into interviewers that end every reply with a question.
             // Pacing is decided here instead: never two question-endings in a row.
             if (!mayAsk || LastNpcReplyAskedQuestion())
                 note += " Do not ask a question in this reply.";
-            if (Prompted != ConversationAgenda.Move && LastNpcReply() is string last && ConversationAgenda.DescribesThem.IsMatch(last))
+            if (tone == null && Prompted != ConversationAgenda.Move && LastNpcReply() is string last && ConversationAgenda.DescribesThem.IsMatch(last))
                 note += " No sentence about what they seem or sound like, or how they see things.";
             note += ActionNote(text);
+            if (!string.IsNullOrEmpty(tone?.Hint))
+                note += " " + tone.Hint;
             // Same for *actions*: without pacing every single reply gets one. When the player
             // acts, the character may always answer with a gesture.
             if (LastNpcReplyHadAction() && !ActionText.HasAction(text))
@@ -281,7 +287,7 @@ namespace Dialog
 
         // Picks the one thing this reply is about (ConversationAgenda) and says so in the note.
         // remembers: the reply already has its topic, something from the last conversation.
-        string AgendaNote(string playerMessage, bool lastTurn, bool remembers, out bool mayAsk)
+        string AgendaNote(string playerMessage, bool lastTurn, bool remembers, VoiceTone tone, out bool mayAsk)
         {
             mayAsk = false;
             string lastAbout = Prompted;
@@ -294,6 +300,12 @@ namespace Dialog
                 return "";
             if (ConversationAgenda.SaysGoodbye.IsMatch(playerMessage))
                 return " " + agenda.Goodbye;
+            if (tone != null && tone.Leads && noticedTones.Add(tone.Id))
+            {
+                Prompted = "voice";
+                mayAsk = true;
+                return " " + analysis.Voice.FirstTime;
+            }
 
             string spoken = ActionText.Spoken(playerMessage);
             // Even when they told it in words the signs do not know, the player is answering that.

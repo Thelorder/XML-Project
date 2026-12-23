@@ -122,8 +122,12 @@
           <xs:attribute name="action" type="ActionTones"/>
           <xs:attribute name="touch" type="Touches"/>
           <xs:attribute name="mood" type="MoodList"/>
+          <!-- Tones from <Voice>. A rule with this condition is for spoken lines, with or without an action -->
+          <xs:attribute name="voice" type="IdList"/>
           <!-- The player wrote what the character does or feels -->
           <xs:attribute name="controls" type="xs:boolean"/>
+          <!-- Only when one of these behaviours was found; ids, or any_positive -->
+          <xs:attribute name="earned" type="IdList"/>
           <!-- Effects: add this behaviour, unless one of those was already found -->
           <xs:attribute name="tag" type="IdType"/>
           <!-- Behaviour ids, or any_positive -->
@@ -135,6 +139,55 @@
         </xs:complexType>
       </xs:element>
     </xs:sequence>
+  </xs:complexType>
+
+  <!-- Tones of voice, for lines spoken into the microphone -->
+  <xs:complexType name="VoiceType">
+    <xs:sequence>
+      <!-- Read aloud once by every player in their normal voice: all measurements are compared with it -->
+      <xs:element name="Check" type="NonEmptyText"/>
+      <!-- For the character: added the first time they hear a tone with leads="true" -->
+      <xs:element name="FirstTime" type="NonEmptyText"/>
+      <xs:element name="Tone" minOccurs="2" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:sequence>
+            <!-- For the model that listens -->
+            <xs:element name="Description" type="NonEmptyText"/>
+            <!-- For the character who hears it -->
+            <xs:element name="Hint" type="NonEmptyText" minOccurs="0"/>
+            <!-- What has to be measured; no signs = this tone never counts -->
+            <xs:element name="Sign" minOccurs="0" maxOccurs="unbounded">
+              <xs:complexType>
+                <xs:attribute name="measure" use="required">
+                  <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                      <xs:enumeration value="pitch"/>
+                      <xs:enumeration value="volume"/>
+                      <xs:enumeration value="speed"/>
+                      <xs:enumeration value="pauses"/>
+                      <xs:enumeration value="melody"/>
+                    </xs:restriction>
+                  </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="above" type="xs:decimal"/>
+                <xs:attribute name="below" type="xs:decimal"/>
+                <!-- true = without this sign the others do not count -->
+                <xs:attribute name="required" type="xs:boolean" default="false"/>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+          <xs:attribute name="id" type="IdType" use="required"/>
+          <!-- true = the first time in a conversation, the character's reply is about how they sound -->
+          <xs:attribute name="leads" type="xs:boolean" default="false"/>
+          <!-- How many of the signs must be measured -->
+          <xs:attribute name="needs" type="xs:positiveInteger" default="1"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <!-- Shorter recordings are only written down -->
+    <xs:attribute name="minSeconds" type="xs:decimal" default="0.6"/>
+    <!-- true = the model that listens has to name the same tone; needs one that really hears the voice -->
+    <xs:attribute name="modelMustAgree" type="xs:boolean" default="false"/>
   </xs:complexType>
 
   <xs:simpleType name="SeverityList">
@@ -373,6 +426,7 @@
           </xs:complexType>
         </xs:element>
         <xs:element name="ActionRules" type="ActionRulesType" minOccurs="0"/>
+        <xs:element name="Voice" type="VoiceType" minOccurs="0"/>
         <xs:element name="Scoring" type="ScoringType"/>
         <xs:element name="Moods" type="MoodsType"/>
         <xs:element name="Agenda" type="AgendaType"/>
@@ -386,6 +440,10 @@
     </xs:unique>
     <xs:unique name="UniqueBehaviourId">
       <xs:selector xpath="Behaviours/Behaviour"/>
+      <xs:field xpath="@id"/>
+    </xs:unique>
+    <xs:unique name="UniqueVoiceTone">
+      <xs:selector xpath="Voice/Tone"/>
       <xs:field xpath="@id"/>
     </xs:unique>
     <xs:unique name="UniqueAgendaId">

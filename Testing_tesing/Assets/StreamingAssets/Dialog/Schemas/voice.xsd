@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Schema for a player's normal voice, persistentDataPath/voice/{player}.xml, and for kept
+  recordings, persistentDataPath/voice/recordings/{time}.xml. Written and read by VoiceStore.
+
+  Privacy: only five measurements are stored, under the anonymous player id. The sound itself is
+  thrown away unless settings.xml says keepRecordings="true". Nothing leaves this computer.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+
+  <xs:simpleType name="PlayerId">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[A-Za-z0-9_-]{1,64}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="MeasuresType">
+    <!-- Hz (0 = not found), semitones, dB, syllables per second, seconds of silence at the end of a sentence -->
+    <xs:attribute name="pitch" type="xs:decimal" use="required"/>
+    <xs:attribute name="melody" type="xs:decimal" use="required"/>
+    <xs:attribute name="volume" type="xs:decimal" use="required"/>
+    <xs:attribute name="speed" type="xs:decimal" use="required"/>
+    <xs:attribute name="pauses" type="xs:decimal" use="required"/>
+  </xs:complexType>
+
+  <xs:element name="Voice">
+    <xs:complexType>
+      <xs:complexContent>
+        <xs:extension base="MeasuresType">
+          <xs:attribute name="player" type="PlayerId" use="required"/>
+        </xs:extension>
+      </xs:complexContent>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="Recording">
+    <xs:complexType>
+      <xs:complexContent>
+        <xs:extension base="MeasuresType">
+          <xs:sequence>
+            <xs:element name="Text" type="xs:string"/>
+            <!-- The difference from the normal voice, and why the tone was used or not -->
+            <xs:element name="Change" type="xs:string" minOccurs="0"/>
+          </xs:sequence>
+          <xs:attribute name="heard" type="xs:string" use="required"/>
+          <xs:attribute name="tone" type="xs:string" use="required"/>
+        </xs:extension>
+      </xs:complexContent>
+    </xs:complexType>
+  </xs:element>
+
+</xs:schema>

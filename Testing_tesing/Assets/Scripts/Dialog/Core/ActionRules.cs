@@ -22,7 +22,11 @@ namespace Dialog
         public List<string> Action = new List<string>();
         public List<string> Touch = new List<string>();
         public List<string> Mood = new List<string>();
+        // Rules with a tone of voice are for spoken lines, all others for lines with an *action*.
+        public List<string> Voice = new List<string>();
         public bool? Controls;
+        // Only when one of these was found ("any_positive" = any positive behaviour).
+        public List<string> Earned = new List<string>();
 
         // Behaviour added when the rule matches (null = none)...
         public string Tag;
@@ -33,9 +37,9 @@ namespace Dialog
         // Everything the message would have earned is cancelled.
         public bool DropPositive;
 
-        public bool Matches(ActionReading r, string mood)
+        public bool Matches(ActionReading r, string mood, string voice, bool hasAction)
         {
-            return Fits(Words, r.Words) && Fits(Action, r.Action) && Fits(Touch, r.Touch) && Fits(Mood, mood)
+            return (Voice.Count > 0 ? Voice.Contains(voice) : hasAction) && Fits(Words, r.Words) && Fits(Action, r.Action) && Fits(Touch, r.Touch) && Fits(Mood, mood)
                 && (Controls == null || Controls == r.ControlsCharacter);
         }
 
@@ -45,7 +49,7 @@ namespace Dialog
         }
     }
 
-    // Settles what a message with an action is worth. The LLM only describes the two halves;
+    // Settles what a message with an action, or one said in a clear tone of voice, is worth. The LLM only describes the two halves;
     // the rules in analysis.xml decide the outcome, so "*looks at you gently* F*ck you" ends
     // the same way every time.
     public static class ActionRules
@@ -57,14 +61,14 @@ namespace Dialog
         public static void Apply(TurnAnalysis turn, string mood, AnalysisDefinition analysis, ISet<string> seenGestures)
         {
             List<string> actions = ActionText.Actions(turn.PlayerMessage);
-            if (turn.Failed || actions.Count == 0)
+            if (turn.Failed || (actions.Count == 0 && turn.Voice == null))
                 return;
 
             ActionReading reading = turn.Reading ?? new ActionReading();
             bool positiveBlocked = false;
             foreach (ActionRule rule in analysis.ActionRules)
             {
-                if (!rule.Matches(reading, mood))
+                if (!rule.Matches(reading, mood, turn.Voice, actions.Count > 0) || (rule.Earned.Count > 0 && !Found(rule.Earned, turn, analysis)))
                     continue;
                 turn.Behaviours.RemoveAll(h => rule.Drop.Contains(h.Tag));
                 if (rule.DropPositive)
@@ -76,8 +80,10 @@ namespace Dialog
                 BehaviourDefinition behaviour = rule.Tag == null ? null : analysis.FindBehaviour(rule.Tag);
                 if (behaviour == null || (behaviour.Polarity == "positive" && positiveBlocked) || Blocked(rule, turn, analysis))
                     continue;
-                turn.Behaviours.Add(new BehaviourHit { Tag = behaviour.Id, Evidence = string.Join(" / ", actions), EvidenceFound = true });
+                turn.Behaviours.Add(new BehaviourHit { Tag = behaviour.Id, Evidence = rule.Voice.Count > 0 ? turn.PlayerMessage : string.Join(" / ", actions), EvidenceFound = true });
             }
+            if (actions.Count == 0)
+                return;
 
             // A gesture earns points once: "*smiles*" every turn is not a strategy.
             List<string> gestures = actions.Select(ActionText.Gesture).ToList();
@@ -92,8 +98,12 @@ namespace Dialog
 
         static bool Blocked(ActionRule rule, TurnAnalysis turn, AnalysisDefinition analysis)
         {
-            return turn.Behaviours.Any(h => h.Tag == rule.Tag || rule.Unless.Contains(h.Tag)
-                || (rule.Unless.Contains(AnyPositive) && IsPositive(h.Tag, analysis)));
+            return turn.Behaviours.Any(h => h.Tag == rule.Tag) || Found(rule.Unless, turn, analysis);
+        }
+
+        static bool Found(List<string> tags, TurnAnalysis turn, AnalysisDefinition analysis)
+        {
+            return turn.Behaviours.Any(h => tags.Contains(h.Tag) || (tags.Contains(AnyPositive) && IsPositive(h.Tag, analysis)));
         }
 
         static void DropPositive(TurnAnalysis turn, AnalysisDefinition analysis)
