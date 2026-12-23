@@ -278,12 +278,12 @@ namespace Dialog
 
             var schemaErrors = new List<string>();
             var settings = new XmlReaderSettings { ValidationType = ValidationType.Schema };
-            settings.Schemas.Add(null, xsdPath);
             settings.ValidationEventHandler += (sender, e) =>
                 schemaErrors.Add($"{fileName}:{e.Exception?.LineNumber}: {e.Message}");
 
             try
             {
+                settings.Schemas.Add(null, xsdPath);
                 XDocument doc;
                 using (XmlReader reader = XmlReader.Create(xmlPath, settings))
                     doc = XDocument.Load(reader, LoadOptions.SetLineInfo);

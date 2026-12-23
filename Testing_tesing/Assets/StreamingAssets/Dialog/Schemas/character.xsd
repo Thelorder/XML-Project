@@ -397,11 +397,8 @@
         <xs:element name="Background" type="NonEmptyText"/>
         <xs:element name="Personality" type="PersonalityType"/>
         <xs:element name="CommunicationStyle" type="CommunicationStyleType"/>
-<<<<<<< HEAD
         <xs:element name="VoiceSamples" type="VoiceSamplesType" minOccurs="0"/>
-=======
         <xs:element name="Voice" type="VoiceType" minOccurs="0"/>
->>>>>>> a4cc466 (Added text to speech to characetrs and on/off buttons for it)
         <xs:element name="Interests" type="InterestsType"/>
         <xs:element name="Boundaries" type="BoundariesType"/>
         <xs:element name="Triggers" type="TriggersType" minOccurs="0"/>
