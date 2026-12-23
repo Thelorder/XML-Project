@@ -316,7 +316,7 @@ namespace Dialog
                 return;
             UI.SetInteractPrompt(null);
             SetPlayerControls(false);
-            exitConfirm.Show(QuitGame, CloseExitConfirm);
+            exitConfirm.Show(ReturnToLogin, CloseExitConfirm);
         }
 
         void CloseExitConfirm()
@@ -325,14 +325,14 @@ namespace Dialog
             StartCoroutine(EnableControlsNextFrame());
         }
 
-        static void QuitGame()
+        void ReturnToLogin()
         {
-            Debug.Log("[Dialog] Leaving the game from the bar door.");
-#if UNITY_EDITOR
-            UnityEditor.EditorApplication.isPlaying = false;
-#else
-            Application.Quit();
-#endif
+            Debug.Log("[Dialog] Returning to login menu from the bar door.");
+            memories?.Pause();
+            AuthService.Logout();
+            SetPlayerControls(false);
+            if (FindAnyObjectByType<LoginUI>() == null)
+                gameObject.AddComponent<LoginUI>();
         }
 
         // Progress over all saved sessions (P during free play). Logged-in players only, like

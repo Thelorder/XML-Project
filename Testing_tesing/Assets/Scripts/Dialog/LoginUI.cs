@@ -39,6 +39,9 @@ namespace Dialog
         static readonly Color CardRim = new Color32(0xF5, 0xA7, 0x42, 64);
         static readonly Color FieldFill = new Color32(0x0E, 0x0A, 0x08, 255);
         static readonly Color FieldEdge = new Color32(0x3D, 0x31, 0x29, 255);
+        static readonly Color SecondaryFill = new Color32(0x28, 0x20, 0x1B, 255);
+        static readonly Color SecondaryHover = new Color32(0x38, 0x2C, 0x24, 255);
+        static readonly Color SecondaryPressed = new Color32(0x1E, 0x18, 0x14, 255);
         static readonly Color Danger = new Color32(0xFF, 0x7A, 0x6B, 255);
 
         Font sans, serif;
@@ -52,6 +55,7 @@ namespace Dialog
         Toggle rememberToggle;
         bool registerMode, leaving;
         float shownAt, nextFlicker, flickerUntil;
+        int shownFrame;
         readonly List<Behaviour> frozen = new List<Behaviour>();
         readonly List<(InputField field, Image edge)> fieldEdges = new List<(InputField, Image)>();
         static readonly Dictionary<int, Sprite> roundedCache = new Dictionary<int, Sprite>();
@@ -77,6 +81,7 @@ namespace Dialog
             SetMode(false);
             userField.text = PlayerPrefs.GetString("Dialog.LastUser", "");
             shownAt = Time.unscaledTime;
+            shownFrame = Time.frameCount;
             nextFlicker = shownAt + 4f;
         }
 
@@ -99,7 +104,7 @@ namespace Dialog
                 edge.color = Color.Lerp(edge.color, field.isFocused ? Amber : FieldEdge, dt * 14f);
 
             Keyboard kb = Keyboard.current;
-            if (kb == null) return;
+            if (kb == null || Time.frameCount <= shownFrame + 1) return;
             if (kb.tabKey.wasPressedThisFrame)
             {
                 InputField[] order = registerMode
@@ -195,6 +200,17 @@ namespace Dialog
             LoggedIn?.Invoke();
             Destroy(canvasGo);
             Destroy(this);
+        }
+
+        void QuitApp()
+        {
+            if (leaving) return;
+            Debug.Log("[Dialog] Quitting application from the login menu.");
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
 
         void ShowError(string msg) { errorText.text = msg; }
@@ -376,6 +392,8 @@ namespace Dialog
             submitButton.onClick.AddListener(Submit);
             Spacer(card.transform, 10);
             BuildSwitchRow(card.transform);
+            Spacer(card.transform, 12);
+            BuildExitButton(card.transform);
         }
 
         InputField LabeledField(Transform parent, string label, string placeholder, bool password)
@@ -473,6 +491,36 @@ namespace Dialog
             label.alignment = TextAnchor.MiddleCenter;
             Stretch(label.rectTransform, 0, 0);
             return b;
+        }
+
+        void BuildExitButton(Transform parent)
+        {
+            Image edge = Panel("Exit Edge", parent, FieldEdge);
+            edge.sprite = Rounded(12); edge.type = Image.Type.Sliced;
+            edge.gameObject.AddComponent<LayoutElement>().preferredHeight = 48;
+
+            Image bg = Panel("Exit", edge.transform, Color.white);
+            bg.sprite = Rounded(11); bg.type = Image.Type.Sliced;
+            Stretch(bg.rectTransform, 1.5f, 1.5f);
+
+            var b = bg.gameObject.AddComponent<Button>();
+            b.targetGraphic = bg;
+            b.transition = Selectable.Transition.ColorTint;
+            b.colors = new ColorBlock
+            {
+                normalColor = SecondaryFill,
+                highlightedColor = SecondaryHover,
+                pressedColor = SecondaryPressed,
+                selectedColor = SecondaryHover,
+                disabledColor = FieldFill,
+                colorMultiplier = 1f,
+                fadeDuration = 0.1f
+            };
+            b.onClick.AddListener(QuitApp);
+
+            Text label = Label(bg.transform, Spaced("Exit"), 16, Muted, FontStyle.Bold);
+            label.alignment = TextAnchor.MiddleCenter;
+            Stretch(label.rectTransform, 0, 0);
         }
 
         void BuildSwitchRow(Transform parent)

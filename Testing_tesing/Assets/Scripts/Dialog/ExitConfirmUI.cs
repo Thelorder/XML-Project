@@ -134,7 +134,7 @@ namespace Dialog
             title.alignment = TextAnchor.MiddleCenter;
 
             Text subtitle = CreateText("Subtitle", card.transform, 20, MutedColor);
-            subtitle.text = "Step out and close the game.";
+            subtitle.text = "Step out and return to the login menu.";
             subtitle.alignment = TextAnchor.MiddleCenter;
 
             // Spacer
@@ -155,11 +155,11 @@ namespace Dialog
             Button stayButton = CreateButton(row.transform, "Stay", StayColor, StayHover, StayPressed, CreamColor);
             stayButton.onClick.AddListener(Cancel);
 
-            Button leaveButton = CreateButton(row.transform, "Leave Game", AmberColor, AmberHover, AmberPressed, EspressoColor);
+            Button leaveButton = CreateButton(row.transform, "Exit", AmberColor, AmberHover, AmberPressed, EspressoColor);
             leaveButton.onClick.AddListener(Confirm);
 
             Text hint = CreateText("Hint", card.transform, 15, DimColor);
-            hint.text = "Enter  leave      Esc  stay";
+            hint.text = "Enter  exit      Esc  stay";
             hint.alignment = TextAnchor.MiddleCenter;
         }
 
