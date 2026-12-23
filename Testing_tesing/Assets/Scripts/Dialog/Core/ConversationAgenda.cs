@@ -13,8 +13,10 @@ namespace Dialog
     //     It loses "fade" with every turn since the character last brought up something themselves;
     //   - something of the character's own (<Own>): a worry, what happened today, a move, a story.
     //     These get more urgent while they wait.
-    // The highest one wins. When it is one of the character's own, that becomes the new thread and the
-    // player's next lines about it count in full again.
+    // The highest one wins; between own things that are nearly as urgent, chance decides. When it is one
+    // of the character's own, that becomes the new thread and the player's next lines about it count in
+    // full again. A thread that "holds" is never interrupted. Each character can have their own numbers
+    // and texts (<Agenda> in the character's XML).
     public class ConversationAgenda
     {
         public const string Care = "care";
@@ -33,18 +35,26 @@ namespace Dialog
         public const string Today = "today";
         public const string Move = "move";
         public const string Story = "story";
+        // One of the things they want to know about the player (<Curiosity>).
+        public const string Ask = "ask";
+        // Back to what they had started telling when the player changed the subject.
+        public const string Return = "return";
 
         readonly AgendaRules rules;
+        readonly Random random;
         // Turn in which the character last brought up something themselves.
         int threadStart;
 
-        public ConversationAgenda(AgendaRules rules)
+        public ConversationAgenda(AgendaRules rules, Random random)
         {
             this.rules = rules;
+            this.random = random;
         }
 
         // How the latest choice came about, for the tests: "question 7.0 > today 5.0".
         public string Reason { get; private set; } = "";
+
+        public string Goodbye => rules.Goodbye;
 
         public AgendaItem Thread(string id) => rules.Threads.Find(t => t.Id == id);
 
@@ -56,20 +66,23 @@ namespace Dialog
                 return null;
             float priority = best.Priority - (best.Fades ? rules.Fade * Math.Max(0, turn - threadStart - 1) : 0);
             Reason = $"{thread} {priority:0.0}";
+            var ready = new List<KeyValuePair<AgendaItem, float>>();
             foreach (KeyValuePair<string, int> waiting in own)
             {
                 AgendaItem item = rules.Own.Find(o => o.Id == waiting.Key);
                 if (item == null)
                     continue;
                 float urgency = item.Priority + item.Grow * waiting.Value;
-                if (urgency <= priority)
-                {
-                    Reason += $", {item.Id} {urgency:0.0}";
-                    continue;
-                }
-                Reason = $"{item.Id} {urgency:0.0} > {Reason}";
-                best = item;
-                priority = urgency;
+                Reason += $", {item.Id} {urgency:0.0}";
+                if (urgency > priority && !best.Holds)
+                    ready.Add(new KeyValuePair<AgendaItem, float>(item, urgency));
+            }
+            if (ready.Count > 0)
+            {
+                float top = ready.Max(r => r.Value);
+                ready.RemoveAll(r => r.Value < top - rules.Closeness);
+                best = ready[random.Next(ready.Count)].Key;
+                Reason = $"{best.Id} > {Reason}";
             }
             // Telling what is wrong starts a new thread as well: the player will come back to it.
             if (rules.Own.Contains(best) || thread == Care)
@@ -91,7 +104,7 @@ namespace Dialog
             if (confided && asks)
                 return AsksOn;
             int words = spoken.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Length;
-            if (confided && words > ThinWords)
+            if (confided && words > ThinWords || !asks && Comforts(spoken))
                 return Confided;
             if (asks)
                 return answersUs && words > ShortQuestion ? AnswerAndQuestion : Question;
@@ -126,14 +139,27 @@ namespace Dialog
             @"|\bwhat('?s| is)? (wrong|bothering|worrying|weighing|on your mind|the matter|going on with you)\b" +
             @"|\b(you|u) (look|seem|sound)\b[^.!?]*\b(tired|sad|worried|down|nervous|anxious|exhausted|tense|troubled|stressed|carr(y|ies)|weight|weigh)\b" +
             @"|\b(want|wanna|like) (to )?(talk|tell me) (a bit |more )?about (it|that)\b" +
+            @"|\bhow (are|r|do) (you|u) feel(ing)? about (it|that|this|tonight|saturday)\b" +
+            @"|\bwhat (did|do|were|was) (you|u) (want|wanna|going|gonna|about|trying)( to)? (say|tell)" +
             @"|\b(worried|concerned) about (you|u)\b|\bweighing on you\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         // "is everything okay?", "you look a bit tired": they noticed something and want to know.
         public static bool AsksWhatIsWrong(string spoken) => WhatIsWrong.IsMatch(spoken ?? "");
 
+        static readonly Regex Comfort = new Regex(
+            @"\bsorry (to hear|about that|for (you|u)|that (you|u|it|this))\b|\bsorry (that|this) (sounds|must)\b" +
+            @"|\b(that|this|it) (sounds|must be|must feel|must have been) (\w+ ){0,2}(lonely|hard|tough|scary|sad|heavy|exhausting|difficult|rough|painful|a lot)\b" +
+            @"|\b(its|it is|thats) (totally |completely )?(ok|okay|alright|normal) to (be|feel)\b|\b(you|u) (dont|do not) have to (be|pretend|prove|win)\b" +
+            @"|\bproud of (you|u)\b|\bbelieve in (you|u)\b|\bfor what its worth\b|\b(im|i am|ill be|i will be) here for (you|u)\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        // "im sorry, that sounds lonely": somebody being kind is never interrupted, whatever was said before.
+        public static bool Comforts(string spoken) =>
+            Comfort.IsMatch(Regex.Replace((spoken ?? "").Replace("'", "").Replace("’", ""), @"[,.!]+\s*", " "));
+
         static readonly Regex HowAreYou = new Regex(
-            @"\bhow (are|r) (you|u)\b|\bhow('?s| is| was| has)? (your|ur) (day|evening|night|week|shift)\b|\bhow have you been\b",
+            @"\bhow (are|r) (you|u)\b(?! feeling about)|\bhow('?s| is| was| has)? (your|ur) (day|evening|night|week|shift)\b|\bhow have you been\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         // "how was your day?": the best moment for what happened today.
@@ -171,10 +197,60 @@ namespace Dialog
     public class AgendaRules
     {
         public float Fade = 1f;
+        // Own things no further apart than this count as equally urgent.
+        public float Closeness;
         // Instead of a topic when the player says goodbye.
         public string Goodbye;
         public List<AgendaItem> Threads = new List<AgendaItem>();
         public List<AgendaItem> Own = new List<AgendaItem>();
+
+        // These rules with what a character does differently; null = nothing.
+        public AgendaRules With(AgendaChanges changes)
+        {
+            if (changes == null)
+                return this;
+            List<AgendaItem> Merge(List<AgendaItem> items) =>
+                items.Select(i => changes.Items.Find(c => c.Id == i.Id)?.Apply(i) ?? i).ToList();
+            return new AgendaRules
+            {
+                Fade = changes.Fade ?? Fade,
+                Closeness = Closeness,
+                Goodbye = changes.Goodbye ?? Goodbye,
+                Threads = Merge(Threads),
+                Own = Merge(Own),
+            };
+        }
+    }
+
+    // <Agenda> in a character's XML: only what differs from analysis.xml.
+    public class AgendaChanges
+    {
+        public float? Fade;
+        public string Goodbye;
+        public List<AgendaChange> Items = new List<AgendaChange>();
+    }
+
+    public class AgendaChange
+    {
+        public string Id;
+        public float? Priority;
+        public bool? Asks;
+        public float? Grow;
+        public string Text;
+
+        public AgendaItem Apply(AgendaItem i)
+        {
+            return new AgendaItem
+            {
+                Id = i.Id,
+                Priority = Priority ?? i.Priority,
+                Grow = Grow ?? i.Grow,
+                Fades = i.Fades,
+                Holds = i.Holds,
+                Asks = Asks ?? i.Asks,
+                Text = Text ?? i.Text,
+            };
+        }
     }
 
     public class AgendaItem
@@ -182,6 +258,8 @@ namespace Dialog
         public string Id;
         public float Priority;
         public bool Fades = true;
+        // Nothing of the character's own may push this aside.
+        public bool Holds;
         // Added per turn of waiting; only for the character's own things.
         public float Grow;
         // Whether the reply may contain a question.

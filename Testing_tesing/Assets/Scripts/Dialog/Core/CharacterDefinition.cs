@@ -38,6 +38,8 @@ namespace Dialog
         public string SecretGoal;
         // Why the character is glad of this conversation; null = not given.
         public string Incentive;
+        // Where their priorities differ from <Agenda> in analysis.xml; null = nowhere.
+        public AgendaChanges Agenda;
         public string Greeting;
         public ConversationRules Rules;
         public RapportRules Rapport;
@@ -103,6 +105,8 @@ namespace Dialog
         public string Humor;      // low | medium | high
         public string Verbosity;  // low | medium | high
         public string BoundaryStrictness; // relaxed | normal | strict
+        // Likes to guess things about people; the others leave that alone.
+        public bool Guesses;
         public string Description;
     }
 
@@ -132,6 +136,8 @@ namespace Dialog
         public string Description;
         // Words in a reply that show the feeling has come up (see ToldTracker).
         public List<string> Signs = new List<string>();
+        // Words with which the player names it. In a reply they may mean anything: "I get tired of waiting".
+        public List<string> Named = new List<string>();
         // If it has not come up by this turn, the game asks for it; 0 = never.
         public int ByTurn;
         // Details that are the truth behind it, told one after the other when the player asks.
@@ -159,6 +165,8 @@ namespace Dialog
     {
         public string Level;
         public string Text;
+        // "What brings you here?" is odd after ten minutes; 0 = any time.
+        public int UntilTurn;
         // Words that show the question has been asked.
         public List<string> Signs = new List<string>();
     }

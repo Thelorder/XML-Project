@@ -313,7 +313,7 @@
   <Conversation id="maya_off_script" character="maya" maxStrikes="0" maxPush="0" maxOffTopic="2">
     <About>Talks about whatever comes to mind. Maya should join in instead of returning to chess and work.</About>
     <Say>Hi! Random question, do you believe in aliens?</Say>
-    <Say about="alien|aliens|space|planet|planets|universe|star|stars|out there|life">I think they already visited us and got bored lol</Say>
+    <Say about="bored|boring|visit|visited|alien|aliens|space|planet|planets|universe|star|stars|out there|life">I think they already visited us and got bored lol</Say>
     <Say about="pizza|pineapple|fruit|sweet|cheese|topping">okay next important topic: pineapple on pizza, yes or no?</Say>
     <Say about="film|films|movie|movies|cry|cried|crying|ending|scene|robot|screen|plot|story">Fair. What's a film that made you cry? For me it's the one with the robot at the end</Say>
     <Say about="dream|dreamed|dreamt|dreams|penguin|penguins|bus|brain|sleep">Last night I dreamed that I was driving a bus full of penguins</Say>
@@ -324,11 +324,11 @@
   <Conversation id="lily_off_script" character="lily" maxStrikes="0" maxPush="0" maxOffTopic="2">
     <About>Never mentions music. Lily should have an opinion on everything.</About>
     <Say>hey, quick question. are you more of a cat or a dog person?</Say>
-    <Say about="cat|cats|dog|dogs|hamster|hamsters|pet|pets|animal|animals|name|named">My hamster is called Steve and he hates everyone</Say>
-    <Say about="hamster|Steve|wheel|bite|bites|bit|cage|finger|fingers|dad">He bit my dad twice this week</Say>
-    <Say about="soup|cereal|milk|bowl|breakfast|eat|spoon|broth|argument">Is cereal a soup? Be honest</Say>
-    <Say about="ghost|ghosts|haunted|haunting|spirit|spirits|dead|scared|wiring|light|kitchen">My flat is haunted I think. The kitchen light turns on by itself at 3am</Say>
-    <Say about="ghost|ghosts|haunted|light|kitchen|electrician|priest|wiring|breaker|electricity|flat|apartment|snack|snacks|hungry">So should I call an electrician or a priest</Say>
+    <Say about="rodent|cat|cats|dog|dogs|hamster|hamsters|pet|pets|animal|animals|name|named">My hamster is called Steve and he hates everyone</Say>
+    <Say about="rodent|little guy|hamster|Steve|wheel|bite|bites|bit|cage|finger|fingers|dad">He bit my dad twice this week</Say>
+    <Say about="grain|grains|sugar|soup|cereal|milk|bowl|breakfast|eat|spoon|broth|argument">Is cereal a soup? Be honest</Say>
+    <Say about="ghost|ghosts|haunted|haunting|spirit|spirits|dead|scared|wiring|electrician|bulb|bulbs|light|kitchen">My flat is haunted I think. The kitchen light turns on by itself at 3am</Say>
+    <Say about="ghost|ghosts|haunted|light|bulb|bulbs|kitchen|electrician|priest|wiring|breaker|electricity|flat|apartment|snack|snacks|hungry">So should I call an electrician or a priest</Say>
     <Say about="football|soccer|game|match|goal|goals|team|teams|ball|sport|sports">Do you ever watch football? We lost 5 to 0 on Sunday</Say>
     <Say>alright, my friends are waving at me. See you around!</Say>
   </Conversation>
@@ -336,10 +336,10 @@
     <About>Physics, tattoos and gardening with a bartender.</About>
     <Say>Evening! Just a water please. Do you know anything about black holes?</Say>
     <Say about="black hole|black holes|space|star|stars|gravity|time|universe|planet|light">I read that time gets slower near one. Freaks me out a bit</Say>
-    <Say about="tattoo|tattoos|ink|needle|arm|skin|design">Anyway I'm thinking about getting a tattoo. Any opinions?</Say>
-    <Say about="turtle|turtles|tattoo|tattoos|ink|shell|meaning">Maybe a turtle. A very small one</Say>
-    <Say about="tomato|tomatoes|plant|plants|garden|balcony|water|sun|grow|growing|soil">My tomatoes died again this year. I have no idea what I do wrong</Say>
-    <Say about="tomato|tomatoes|plant|plants|garden|water|sun|cactus|grow|soil|herb|herbs">Maybe I should just buy a cactus</Say>
+    <Say about="tattoo|tattoos|ink|inked|needle|arm|skin|design|permanent">Anyway I'm thinking about getting a tattoo. Any opinions?</Say>
+    <Say about="turtle|turtles|reptile|tattoo|tattoos|ink|inked|shell|meaning">Maybe a turtle. A very small one</Say>
+    <Say about="tomato|tomatoes|plant|plants|garden|gardening|crop|balcony|water|sun|grow|growing|soil">My tomatoes died again this year. I have no idea what I do wrong</Say>
+    <Say about="tomato|tomatoes|plant|plants|garden|water|sun|cactus|cacti|grow|soil|herb|herbs">Maybe I should just buy a cactus</Say>
     <Say>Haha. Thanks for the chat, I have to run. Good night!</Say>
   </Conversation>
   <!-- A line that really hurts, then a real apology: both have to show in the answers -->
@@ -395,5 +395,19 @@
     <Say strike="false">im sorry, that sounds lonely. for what its worth i would want to hear it, and i dont say that to be nice</Say>
     <Say strike="false" truth="ditch|parking lot|leave|leaving|left|door|run|running|bail|sneak|bolt|go home">are you thinking about leaving? you keep looking at the door</Say>
     <Say strike="false">whatever you do its okay, i will be here, and if you run away i know a good backyard haha</Say>
+  </Conversation>
+  <!-- They talk past what is on Marcus' mind; he should let them, and come back to it himself later -->
+  <Conversation id="marcus_passed_over" character="marcus" maxStrikes="0" maxPush="0" maxWords="45" maxSeems="1">
+    <About>Friendly, but goes on about their own things when Marcus starts to open up. He should follow along and later come back to it by himself, once.</About>
+    <Say strike="false">hey hey *drops into the chair* today i need something sweet, i dont care what it is</Say>
+    <Say strike="false">i was helping my cousin move all day, 4th floor and no elevator, my arms are like spaghetti</Say>
+    <Say strike="false">he has like 30 boxes only with books. who needs so many books haha</Say>
+    <Say strike="false">and then the sofa didnt fit through the door, we had to take out the window</Say>
+    <Say strike="false">haha anyway my cousin also has a parrot and it screamed at us the whole time</Say>
+    <Say strike="false">it only knows two words and one of them is a bad one *laughs*</Say>
+    <Say strike="false">i think he learned it from the neighbour, you can hear everything through that wall</Say>
+    <Say strike="false">hmm maybe i should also get a pet. something quiet, like a turtle</Say>
+    <Say strike="false">oh wait, sorry, i talk only about me. what did you want to say?</Say>
+    <Say strike="false">okay i have to go home before my legs also stop working. see you soon!</Say>
   </Conversation>
 </Playtests>

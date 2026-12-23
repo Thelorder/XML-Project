@@ -193,6 +193,7 @@ namespace Dialog
                 Id = (string)i.Attribute("id"),
                 Priority = Float(i, "priority"),
                 Fades = (bool?)i.Attribute("fades") ?? true,
+                Holds = (bool?)i.Attribute("holds") ?? false,
                 Grow = i.Attribute("grow") != null ? Float(i, "grow") : 0,
                 Asks = (bool?)i.Attribute("asks") ?? false,
                 Text = i.Value.Trim(),
@@ -200,9 +201,29 @@ namespace Dialog
             return new AgendaRules
             {
                 Fade = Float(e, "fade"),
+                Closeness = e.Attribute("closeness") != null ? Float(e, "closeness") : 0,
                 Goodbye = Text(e, "Goodbye"),
                 Threads = e.Elements("Thread").Select(Item).ToList(),
                 Own = e.Elements("Own").Select(Item).ToList(),
+            };
+        }
+
+        static AgendaChanges ReadAgendaChanges(XElement e)
+        {
+            if (e == null)
+                return null;
+            return new AgendaChanges
+            {
+                Fade = (float?)e.Attribute("fade"),
+                Goodbye = Text(e, "Goodbye"),
+                Items = e.Elements("Thread").Concat(e.Elements("Own")).Select(i => new AgendaChange
+                {
+                    Id = (string)i.Attribute("id"),
+                    Priority = (float?)i.Attribute("priority"),
+                    Asks = (bool?)i.Attribute("asks"),
+                    Grow = (float?)i.Attribute("grow"),
+                    Text = string.IsNullOrWhiteSpace(i.Value) ? null : i.Value.Trim(),
+                }).ToList(),
             };
         }
 
@@ -396,6 +417,7 @@ namespace Dialog
                 Humor = (string)style.Attribute("humor"),
                 Verbosity = (string)style.Attribute("verbosity"),
                 BoundaryStrictness = (string)style.Attribute("boundaries"),
+                Guesses = (bool?)style.Attribute("guesses") ?? false,
                 Description = style.Value.Trim(),
             };
 
@@ -434,6 +456,7 @@ namespace Dialog
                     Topic = (string)e.Attribute("topic"),
                     Description = e.Value.Trim(),
                     Signs = Signs(e),
+                    Named = Signs(e, "named"),
                     ByTurn = (int?)e.Attribute("byTurn") ?? 0,
                     Reveals = Tokens(e, "reveals"),
                 }).ToList();
@@ -466,12 +489,15 @@ namespace Dialog
                 c.Initiative = root.Element("Initiative").Elements("Move")
                     .Select(e => new InitiativeMove { Text = e.Value.Trim(), Asks = (bool?)e.Attribute("asks") ?? false }).ToList();
 
+            c.Agenda = ReadAgendaChanges(root.Element("Agenda"));
+
             XElement curiosity = root.Element("Curiosity");
             if (curiosity != null)
             {
                 c.Curiosity = curiosity.Elements("Ask").Select(e => new CuriosityAsk
                 {
                     Level = (string)e.Attribute("level"),
+                    UntilTurn = (int?)e.Attribute("untilTurn") ?? 0,
                     Text = e.Value.Trim(),
                     Signs = Signs(e),
                 }).ToList();
@@ -539,9 +565,9 @@ namespace Dialog
         }
 
         // Comma-separated phrases: signs="Cubs game, Wrigley Field".
-        static List<string> Signs(XElement e)
+        static List<string> Signs(XElement e, string attribute = "signs")
         {
-            return ((string)e.Attribute("signs") ?? "").Split(',').Select(s => s.Trim()).Where(s => s.Length > 0).ToList();
+            return ((string)e.Attribute(attribute) ?? "").Split(',').Select(s => s.Trim()).Where(s => s.Length > 0).ToList();
         }
 
         static List<ActionRule> ReadActionRules(XElement e)

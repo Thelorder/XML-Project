@@ -230,6 +230,8 @@
       <xs:enumeration value="today"/>
       <xs:enumeration value="story"/>
       <xs:enumeration value="move"/>
+      <xs:enumeration value="ask"/>
+      <xs:enumeration value="return"/>
     </xs:restriction>
   </xs:simpleType>
   <xs:simpleType name="Priority">
@@ -246,6 +248,8 @@
               <xs:attribute name="id" type="ThreadId" use="required"/>
               <xs:attribute name="priority" type="Priority" use="required"/>
               <xs:attribute name="fades" type="xs:boolean" default="true"/>
+              <!-- Nothing of the character's own may interrupt it -->
+              <xs:attribute name="holds" type="xs:boolean" default="false"/>
               <xs:attribute name="asks" type="xs:boolean" default="false"/>
             </xs:extension>
           </xs:simpleContent>
@@ -253,7 +257,7 @@
       </xs:element>
       <!-- Said when the player is leaving: nothing new is started then -->
       <xs:element name="Goodbye" type="NonEmptyText"/>
-      <xs:element name="Own" minOccurs="0" maxOccurs="4">
+      <xs:element name="Own" minOccurs="0" maxOccurs="6">
         <xs:complexType>
           <xs:simpleContent>
             <xs:extension base="NonEmptyText">
@@ -267,6 +271,8 @@
     </xs:sequence>
     <!-- What a thread loses per turn -->
     <xs:attribute name="fade" type="Priority" use="required"/>
+    <!-- Own things no further apart than this are equally urgent: chance decides -->
+    <xs:attribute name="closeness" type="Priority" default="0"/>
   </xs:complexType>
 
   <xs:simpleType name="Fraction">

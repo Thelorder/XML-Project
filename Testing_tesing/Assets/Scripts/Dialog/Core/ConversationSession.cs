@@ -67,6 +67,13 @@ namespace Dialog
         // What the next reply is about.
         readonly ConversationAgenda agenda;
         readonly HashSet<InitiativeMove> usedMoves = new HashSet<InitiativeMove>();
+        // What weighed on them in the reply the player is answering now.
+        EmotionalCue openedUp;
+        // Started telling it, but the player changed the subject: worth another try later, once.
+        EmotionalCue skipped;
+        int skippedTurn;
+        readonly List<CuriosityAsk> offeredAsks = new List<CuriosityAsk>();
+        readonly HashSet<EmotionalCue> returnedTo = new HashSet<EmotionalCue>();
 
         // What the latest reply was meant to be about ("question", "today", ...) and why, for the tests.
         public string Prompted { get; private set; }
@@ -85,7 +92,7 @@ namespace Dialog
             this.client = client;
             actor = data.Settings.Actor;
             analysis = data.Analysis;
-            agenda = new ConversationAgenda(analysis.Agenda);
+            agenda = new ConversationAgenda(analysis.Agenda.With(character.Agenda), this.random);
             Rapport = new RapportModel(character, analysis, memory?.StartChange ?? 0);
             analyzer = new TurnAnalyzer(client, data.Settings.Analyzer, character, analysis, memory);
 
@@ -115,7 +122,7 @@ namespace Dialog
             // Pacing is decided here instead: never two question-endings in a row.
             if (!mayAsk || LastNpcReplyAskedQuestion())
                 note += " Do not ask a question in this reply.";
-            if (LastNpcReply() is string last && ConversationAgenda.DescribesThem.IsMatch(last))
+            if (Prompted != ConversationAgenda.Move && LastNpcReply() is string last && ConversationAgenda.DescribesThem.IsMatch(last))
                 note += " No sentence about what they seem or sound like, or how they see things.";
             note += ActionNote(text);
             // Same for *actions*: without pacing every single reply gets one. When the player
@@ -173,6 +180,7 @@ namespace Dialog
                 {
                     Rapport.Apply(result);
                     told.NoteTriggers(result.Triggers);
+                    NoteSkipped(result);
                 }
                 turns.Add(result);
                 TurnAnalyzed?.Invoke(result);
@@ -182,6 +190,16 @@ namespace Dialog
                 else if (!IsOver && Rapport.Lost)
                     SayGoodbye(EndRapportLost);
             });
+        }
+
+        // They had started to open up, and the player went on about something else.
+        void NoteSkipped(TurnAnalysis result)
+        {
+            bool passedOver = result.Cue == "missed" || result.Behaviours.Any(b => b.Tag == "changes_subject");
+            if (openedUp == null || !passedOver || told.LastFeeling != null || returnedTo.Contains(openedUp))
+                return;
+            skipped = openedUp;
+            skippedTurn = PlayerTurns;
         }
 
         // Too many strikes or no rapport left: the character ends the conversation in their own words.
@@ -268,16 +286,26 @@ namespace Dialog
             mayAsk = false;
             string lastAbout = Prompted;
             Prompted = null;
+            openedUp = told.LastFeeling;
+            if (skipped != null && openedUp == skipped)
+                skipped = null; // it came up again by itself
             // Being hurt, or a goodbye, is all there is to talk about.
             if (remembers || Rapport.Hurt || lastTurn)
                 return "";
             if (ConversationAgenda.SaysGoodbye.IsMatch(playerMessage))
-                return " " + analysis.Agenda.Goodbye;
+                return " " + agenda.Goodbye;
 
             string spoken = ActionText.Spoken(playerMessage);
             // Even when they told it in words the signs do not know, the player is answering that.
             bool confided = told.LastFeeling != null || lastAbout == ConversationAgenda.Feeling || lastAbout == ConversationAgenda.Care || lastAbout == ConversationAgenda.AsksOn;
             string thread = ConversationAgenda.ThreadOf(playerMessage, LastNpcReplyAskedQuestion(), confided);
+            // "are you thinking about leaving?" is about what weighs on them, even if they never said so.
+            if ((thread == ConversationAgenda.Question || thread == ConversationAgenda.AnswerAndQuestion) && told.FeelingNamed(spoken) != null)
+                thread = ConversationAgenda.AsksOn;
+            // They picked one of several questions; if the signs did not recognise which, the first is used up.
+            if (offeredAsks.Count > 0 && !offeredAsks.Any(told.IsAsked))
+                told.NoteAsked(offeredAsks[0]);
+            offeredAsks.Clear();
 
             // Some characters are cold with everybody; what counts is that it did not get worse.
             bool willing = Rapport.Strikes == 0 && (Rapport.Band != RapportModel.Cold || Rapport.Value >= Character.Rapport.Start);
@@ -291,14 +319,21 @@ namespace Dialog
             EmotionalCue cue = Rapport.Band != RapportModel.Cold ? told.OverdueCue(PlayerTurns) : null;
             if (cue != null)
                 own[ConversationAgenda.Feeling] = PlayerTurns - cue.ByTurn;
+            if (skipped != null && willing)
+                own[ConversationAgenda.Return] = PlayerTurns - skippedTurn;
+            // They asked something: the answer is what matters, not a question back.
+            bool mayAskBack = !LastNpcReplyAskedQuestion() && !ConversationAgenda.Asks(spoken);
             int waited = agenda.TurnsOnThread(PlayerTurns);
-            InitiativeMove move = willing ? NextMove() : null;
+            InitiativeMove move = willing ? NextMove(mayAskBack) : null;
+            List<CuriosityAsk> asks = willing && mayAskBack ? NextAsks() : new List<CuriosityAsk>();
             bool story = Rapport.Band != RapportModel.Cold
                 && PromptBuilder.Untold(Character, Rapport.Band, told).Any(d => d.Level != PromptBuilder.Surface && !d.IsToday);
-            if (story && (move == null || random.Next(2) == 0))
+            if (story)
                 own[ConversationAgenda.Story] = waited;
-            else if (move != null)
+            if (move != null)
                 own[ConversationAgenda.Move] = waited;
+            if (asks.Count > 0)
+                own[ConversationAgenda.Ask] = waited;
 
             AgendaItem chosen = agenda.Choose(thread, PlayerTurns, own);
             if (chosen == null)
@@ -326,6 +361,19 @@ namespace Dialog
                     mayAsk = move.Asks;
                     note += " " + move.Text;
                     break;
+                case ConversationAgenda.Ask:
+                    offeredAsks.AddRange(asks);
+                    mayAsk = true;
+                    note += " " + string.Join("; ", asks.Select(a => a.Text)) + ".";
+                    break;
+                case ConversationAgenda.Return:
+                    note += " " + (told.Truth(skipped).Find(d => !told.IsTold(d) && IsOpen(d))?.Text ?? skipped.Description);
+                    returnedTo.Add(skipped);
+                    skipped = null;
+                    break;
+                case ConversationAgenda.Confided:
+                    note += OneStepDeeper();
+                    break;
                 case ConversationAgenda.Care:
                     note += TruthFor(playerMessage, true);
                     break;
@@ -343,7 +391,8 @@ namespace Dialog
 
         // What is behind the feeling they ask about: the next detail they do not know yet. The first
         // one comes out as soon as the two are on speaking terms, the deeper ones as rapport allows and only
-        // if they ask how the character is: "since when?" wants a date, not the next secret.
+        // if they ask how the character is: "since when?" wants a date, not the next secret. The first time
+        // the feeling itself comes along, because the prompt does not mention it (see PromptBuilder).
         string TruthFor(string playerMessage, bool deeper)
         {
             EmotionalCue cue = told.FeelingAskedAbout(playerMessage);
@@ -353,20 +402,38 @@ namespace Dialog
             if (Rapport.Band == RapportModel.Cold || truth.Count == 0)
                 return " " + cue.Description;
             Disclosure next = truth.Find(d => !told.IsTold(d));
-            if (next != null && (next == truth[0] || deeper && PromptBuilder.UnlockedLevels(Rapport.Band).Contains(next.Level)))
-                return " " + next.Text;
+            if (next != null && (next == truth[0] || deeper && IsOpen(next)))
+                return " " + (next == truth[0] ? cue.Description + " " : "") + next.Text;
             return " They already know this: " + truth.FindLast(told.IsTold)?.Text + " " + (deeper ? "Add how it feels, or one small thing you have not said yet." : "If they ask when, who or how, make up the concrete answer.");
         }
+
+        // Someone who listens kindly gets the next part without having to ask for it: hint, truth, what is behind it.
+        string OneStepDeeper()
+        {
+            EmotionalCue cue = told.LastFeeling;
+            Disclosure next = cue == null || Rapport.Value < Character.Rapport.Start ? null : told.Truth(cue).Find(d => !told.IsTold(d));
+            return next == null || !IsOpen(next) ? ""
+                : " If they were kind about it, trust them with a little more, plainly: " + next.Text;
+        }
+
+        bool IsOpen(Disclosure d) => PromptBuilder.UnlockedLevels(Rapport.Band).Contains(d.Level);
 
         static readonly Regex QuotedLine = new Regex(@"^[ \t]*(\*[^*\n]*\*[.,]?[ \t]*)?(""[^""\n]*""[ \t]*)+\r?$", RegexOptions.Multiline | RegexOptions.Compiled);
         const int MaxTodayRequests = 2;
 
-        // A move not used yet; one with a question only when the last reply had none.
-        InitiativeMove NextMove()
+        // A move not used yet.
+        InitiativeMove NextMove(bool mayAsk)
         {
-            bool mayAsk = !LastNpcReplyAskedQuestion();
             List<InitiativeMove> moves = Character.Initiative.Where(m => !usedMoves.Contains(m) && (mayAsk || !m.Asks)).ToList();
             return moves.Count == 0 ? null : moves[random.Next(moves.Count)];
+        }
+
+        // What they want to know about the player and have not asked, a few to choose from so that it can fit
+        // the topic.
+        List<CuriosityAsk> NextAsks()
+        {
+            IReadOnlyList<string> levels = PromptBuilder.UnlockedLevels(Rapport.Band);
+            return Character.Curiosity.Where(a => levels.Contains(a.Level) && !told.IsAsked(a) && (a.UntilTurn == 0 || PlayerTurns <= a.UntilTurn)).Take(3).ToList();
         }
 
         bool LastNpcReplyHadAction() => ActionText.HasAction(LastNpcReply() ?? "");

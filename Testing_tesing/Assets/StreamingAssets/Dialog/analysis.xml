@@ -216,11 +216,13 @@
             something, unless fades="false": the longer a thread runs, the easier it is to leave.
     Own:    what the character could bring up. It gains "grow" for every turn it has been waiting.
     The highest priority wins; an Own that wins becomes the new thread. asks: may contain a question.
+    holds: never interrupted. Own things within "closeness" of each other: chance decides.
+    A character can change any of this for themselves: <Agenda> in their own XML.
   -->
-  <Agenda fade="0.5">
-    <Thread id="care" priority="14" fades="false">They noticed that something is on your mind and ask about it. Tell them the truth now, in your own words, plainly, so that a stranger would understand what is going on. No hints, no "I'm fine", nothing else in this reply. This is the truth:</Thread>
-    <Thread id="asks_on" priority="13">You let show what is on your mind, and they ask something. Answer exactly what they asked, concretely. If it is about that, tell them plainly what is going on, no hints. For this you may use:</Thread>
-    <Thread id="confided" priority="10">You told them what weighs on you, and this is what they say to it. Stay with it: say honestly what their words do to you, or one more true thing about how it is. No story about something else.</Thread>
+  <Agenda fade="0.5" closeness="0.5">
+    <Thread id="care" priority="14" fades="false" holds="true">They noticed that something is on your mind and ask about it. Tell them the truth now, in your own words, plainly, so that a stranger would understand what is going on. No hints, no "I'm fine", nothing else in this reply. This is the truth:</Thread>
+    <Thread id="asks_on" priority="13" holds="true">You let show what is on your mind, and they ask something. Answer exactly what they asked, concretely. If it is about that, tell them plainly what is going on, no hints. For this you may use:</Thread>
+    <Thread id="confided" priority="10" holds="true">You told them what weighs on you, and this is what they say to it. If they changed the subject instead, simply go along with them. Otherwise stay with it: say honestly what their words do to you, or one more true thing about how it is. No story about something else.</Thread>
     <Thread id="question" priority="11">They asked you something. Answer exactly that, honestly and with one concrete detail, and stay there. If they asked several things, take the one that matters most to them.</Thread>
     <Thread id="answer_and_question" priority="11">They answered your question and asked one of their own. Say in a few words what you think of their answer, then answer their question.</Thread>
     <Thread id="answer" priority="7">This is their answer to what you asked. Show that you wanted to know: name the most interesting thing in it and say what you honestly feel or think about that, for them. No theory about it, and nothing about your own life, except if you know exactly the same thing.</Thread>
@@ -233,6 +235,8 @@
     <Own id="today" priority="4" grow="0.75">React to their words in one short sentence. Then tell them, as news and with some feeling, what happened to you earlier today:</Own>
     <Own id="story" priority="2" grow="0.75">React to their words in one short sentence. Then tell them one real detail from your life they do not know yet, the one closest to what you two are talking about.</Own>
     <Own id="move" priority="2" grow="0.75">React to their words in one short sentence. Then start something yourself:</Own>
+    <Own id="ask" priority="2" grow="0.75">React to their words in one short sentence. Then ask them ONE of these, the one closest to what you two are talking about, in your own words:</Own>
+    <Own id="return" priority="4" grow="1">React to their words in one short sentence. Then come back, by yourself, to what you had started to tell them earlier, the way people do ("anyway, what I was going to say"):</Own>
   </Agenda>
 
   <!-- End-of-conversation report: half Evaluator LLM, half computed from the labels above -->

@@ -91,6 +91,15 @@ namespace Dialog
                 c.ByTurn > 0 && turn >= c.ByTurn && !hinted.Contains(c) && !Truth(c).Any(told.Contains) && Requests(c) < MaxCueRequests);
         }
 
+        // Asked for by the game: counts as asked even if the signs do not recognise the wording.
+        public void NoteAsked(CuriosityAsk a) => asked.Add(a);
+
+        // The feeling the player's words name ("will you lose your job?"); null if none.
+        public EmotionalCue FeelingNamed(string playerMessage)
+        {
+            return character.EmotionalCues.FirstOrDefault(c => c.Signs.Count + c.Named.Count > 0 && Mentions(playerMessage, c.Signs.Concat(c.Named).ToList(), null));
+        }
+
         public void NoteCueRequest(EmotionalCue c)
         {
             cueRequests[c] = Requests(c) + 1;
@@ -100,7 +109,7 @@ namespace Dialog
         // character just showed, one shown earlier, or the first that is still a secret.
         public EmotionalCue FeelingAskedAbout(string playerMessage)
         {
-            return character.EmotionalCues.FirstOrDefault(c => c.Signs.Count > 0 && Mentions(playerMessage, c.Signs, null))
+            return FeelingNamed(playerMessage)
                 ?? LastFeeling
                 ?? character.EmotionalCues.FirstOrDefault(c => hinted.Contains(c) && Truth(c).Any(d => !IsTold(d)))
                 ?? character.EmotionalCues.OrderBy(c => c.ByTurn).FirstOrDefault(c => Truth(c).Any(d => !IsTold(d)))

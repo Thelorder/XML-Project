@@ -116,6 +116,8 @@
         <xs:attribute name="humor" type="LowMediumHigh" use="required"/>
         <xs:attribute name="verbosity" type="LowMediumHigh" use="required"/>
         <xs:attribute name="boundaries" type="BoundaryStrictness" use="required"/>
+        <!-- true: likes to guess things about people; the others are told not to -->
+        <xs:attribute name="guesses" type="xs:boolean" default="false"/>
       </xs:extension>
     </xs:simpleContent>
   </xs:complexType>
@@ -179,6 +181,8 @@
         <xs:attribute name="topic" type="xs:string"/>
         <!-- Phrases in a reply that show the feeling has come up -->
         <xs:attribute name="signs" type="SignList"/>
+        <!-- Further words with which the player names it ("you look tired"); in a reply they could mean anything -->
+        <xs:attribute name="named" type="SignList"/>
         <!-- If it has not come up by this turn, the game asks the character to let it show -->
         <xs:attribute name="byTurn" type="xs:positiveInteger"/>
         <!-- Ids of the Details that are the truth behind it, in the order they come out when the player asks -->
@@ -257,6 +261,8 @@
     <xs:simpleContent>
       <xs:extension base="NonEmptyText">
         <xs:attribute name="level" type="DisclosureLevel" use="required"/>
+        <!-- Not asked any more after this turn: "What brings you here?" is a question for the beginning -->
+        <xs:attribute name="untilTurn" type="xs:positiveInteger"/>
         <!-- Phrases in a question that show this has been asked -->
         <xs:attribute name="signs" type="SignList"/>
       </xs:extension>
@@ -349,6 +355,68 @@
     </xs:sequence>
   </xs:complexType>
 
+  <!-- What this character's replies are about, where that differs from <Agenda> in analysis.xml.
+       Everything left out (a number, the text, a whole entry) stays as it is there. -->
+  <xs:simpleType name="AgendaPriority">
+    <xs:restriction base="xs:decimal"><xs:minInclusive value="0"/><xs:maxInclusive value="100"/></xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="CharacterAgendaType">
+    <xs:sequence>
+      <!-- What the player is on -->
+      <xs:element name="Thread" minOccurs="0" maxOccurs="9">
+        <xs:complexType>
+          <xs:simpleContent>
+            <xs:extension base="xs:string">
+              <xs:attribute name="id" use="required">
+                <xs:simpleType>
+                  <xs:restriction base="xs:string">
+                    <xs:enumeration value="care"/>
+                    <xs:enumeration value="asks_on"/>
+                    <xs:enumeration value="confided"/>
+                    <xs:enumeration value="question"/>
+                    <xs:enumeration value="answer_and_question"/>
+                    <xs:enumeration value="answer"/>
+                    <xs:enumeration value="shares"/>
+                    <xs:enumeration value="statement"/>
+                    <xs:enumeration value="thin"/>
+                  </xs:restriction>
+                </xs:simpleType>
+              </xs:attribute>
+              <xs:attribute name="priority" type="AgendaPriority"/>
+              <!-- The reply may contain a question -->
+              <xs:attribute name="asks" type="xs:boolean"/>
+            </xs:extension>
+          </xs:simpleContent>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="Goodbye" type="NonEmptyText" minOccurs="0"/>
+      <!-- What the character brings up on their own -->
+      <xs:element name="Own" minOccurs="0" maxOccurs="6">
+        <xs:complexType>
+          <xs:simpleContent>
+            <xs:extension base="xs:string">
+              <xs:attribute name="id" use="required">
+                <xs:simpleType>
+                  <xs:restriction base="xs:string">
+                    <xs:enumeration value="feeling"/>
+                    <xs:enumeration value="today"/>
+                    <xs:enumeration value="story"/>
+                    <xs:enumeration value="move"/>
+                    <xs:enumeration value="ask"/>
+                    <xs:enumeration value="return"/>
+                  </xs:restriction>
+                </xs:simpleType>
+              </xs:attribute>
+              <xs:attribute name="priority" type="AgendaPriority"/>
+              <xs:attribute name="grow" type="AgendaPriority"/>
+            </xs:extension>
+          </xs:simpleContent>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="fade" type="AgendaPriority"/>
+  </xs:complexType>
+
   <!-- Per-character points for behaviours from analysis.xml (ids are checked by the game) -->
   <xs:complexType name="BehaviourOverridesType">
     <xs:sequence>
@@ -405,6 +473,7 @@
         <xs:element name="Today" type="TodayType" minOccurs="0"/>
         <xs:element name="Curiosity" type="CuriosityType" minOccurs="0"/>
         <xs:element name="Initiative" type="InitiativeType" minOccurs="0"/>
+        <xs:element name="Agenda" type="CharacterAgendaType" minOccurs="0"/>
         <xs:element name="Goals" type="GoalsType"/>
         <!-- First line the character says when the player walks up -->
         <xs:element name="Greeting" type="NonEmptyText"/>
@@ -434,6 +503,10 @@
     </xs:unique>
     <xs:unique name="UniqueCueId">
       <xs:selector xpath="EmotionalCues/Cue"/>
+      <xs:field xpath="@id"/>
+    </xs:unique>
+    <xs:unique name="UniqueAgendaId">
+      <xs:selector xpath="Agenda/Thread|Agenda/Own"/>
       <xs:field xpath="@id"/>
     </xs:unique>
     <xs:unique name="UniqueOverride">
