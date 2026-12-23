@@ -107,6 +107,8 @@ namespace Dialog
             XElement root = doc.Root;
             XElement ollama = root.Element("Ollama");
             XElement history = root.Element("History");
+            XElement speech = root.Element("Speech");
+            XElement microphone = root.Element("Microphone");
             return new GameSettings
             {
                 OllamaUrl = ((string)ollama.Attribute("url")).TrimEnd('/'),
@@ -115,15 +117,17 @@ namespace Dialog
                 Actor = ReadModelRole(root.Element("Actor")),
                 Analyzer = ReadModelRole(root.Element("Analyzer")),
                 Evaluator = ReadModelRole(root.Element("Evaluator")),
-                Speech = root.Element("Speech") is XElement speech ? new SpeechSettings
+                Microphone = microphone == null ? null : new MicrophoneSettings
                 {
-                    Role = ReadModelRole(speech),
-                    ShowDetails = (bool?)speech.Attribute("showDetails") ?? false,
-                    KeepRecordings = (bool?)speech.Attribute("keepRecordings") ?? false,
-                } : null,
+                    Role = ReadModelRole(microphone),
+                    ShowDetails = (bool?)microphone.Attribute("showDetails") ?? false,
+                    KeepRecordings = (bool?)microphone.Attribute("keepRecordings") ?? false,
+                },
                 HistoryEnabled = (bool?)history?.Attribute("enabled") ?? true,
                 StoreTranscripts = (bool?)history?.Attribute("storeTranscripts") ?? true,
                 NpcMemory = (bool?)history?.Attribute("npcMemory") ?? true,
+                SpeechEnabled = (bool?)speech?.Attribute("enabled") ?? true,
+                SpeechVolume = Math.Max(0, Math.Min(100, (int?)speech?.Attribute("volume") ?? 100)),
             };
         }
 
@@ -329,12 +333,12 @@ namespace Dialog
 
             var schemaErrors = new List<string>();
             var settings = new XmlReaderSettings { ValidationType = ValidationType.Schema };
-            settings.Schemas.Add(null, xsdPath);
             settings.ValidationEventHandler += (sender, e) =>
                 schemaErrors.Add($"{fileName}:{e.Exception?.LineNumber}: {e.Message}");
 
             try
             {
+                settings.Schemas.Add(null, xsdPath);
                 XDocument doc;
                 using (XmlReader reader = XmlReader.Create(xmlPath, settings))
                     doc = XDocument.Load(reader, LoadOptions.SetLineInfo);
@@ -427,6 +431,23 @@ namespace Dialog
                 Guesses = (bool?)style.Attribute("guesses") ?? false,
                 Description = style.Value.Trim(),
             };
+
+            XElement voice = root.Element("Voice");
+            if (voice != null)
+            {
+                c.Voice = new VoiceProfile
+                {
+                    PreferredVoices = ((string)voice.Attribute("preferred") ?? "")
+                        .Split(',')
+                        .Select(s => s.Trim())
+                        .Where(s => s.Length > 0)
+                        .ToList(),
+                    Gender = (string)voice.Attribute("gender") ?? "neutral",
+                    Rate = Math.Max(-10, Math.Min(10, (int?)voice.Attribute("rate") ?? 0)),
+                    Pitch = Math.Max(-10, Math.Min(10, (int?)voice.Attribute("pitch") ?? 0)),
+                    Volume = Math.Max(0, Math.Min(100, (int?)voice.Attribute("volume") ?? 100)),
+                };
+            }
 
             XElement interests = root.Element("Interests");
             c.Likes = interests.Elements("Like").Select(e => e.Value.Trim()).ToList();

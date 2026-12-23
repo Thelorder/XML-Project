@@ -18,7 +18,7 @@ namespace Dialog.Testing
         {
             this.data = data;
             this.log = log;
-            listener = new SpeechListener(client, data.Settings.Speech.Role, data.Analysis.Voice);
+            listener = new SpeechListener(client, data.Settings.Microphone.Role, data.Analysis.Voice);
         }
 
         // onDone(recordings whose tone the model heard correctly, recordings)
@@ -51,6 +51,12 @@ namespace Dialog.Testing
                 listener.Listen(VoiceMeter.ToWav(VoiceMeter.Resample(samples, rate, VoiceMeter.Rate), VoiceMeter.Rate), (text, tone) =>
                 {
                     measure.ReadText(text);
+                    if (!measure.TextFits)
+                    {
+                        log(FormattableString.Invariant($"{name}: made up, {measure.Speed:0} syllables/s: \"{text}\""));
+                        Next(i + 1);
+                        return;
+                    }
                     var reading = new VoiceReading { Text = text, Heard = tone, Measure = measure };
                     if (IsNormal(files[i]))
                         normal = normal ?? measure;

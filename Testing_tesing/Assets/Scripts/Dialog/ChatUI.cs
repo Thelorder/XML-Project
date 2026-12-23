@@ -43,9 +43,13 @@ namespace Dialog
         RectTransform logContent;
         InputField inputField;
         Button sendButton;
-        // Record button and tone of voice; stays hidden without <Speech> in settings.xml.
+        // Record button and tone of voice; stays hidden without <Microphone> in settings.xml.
         public VoiceInput Voice { get; private set; }
         VoiceReading pendingVoice;
+        // Switches the character's spoken voice on and off.
+        Button voiceButton;
+        Text voiceButtonText;
+        Image voiceButtonImage;
 
         GameObject rapportPanel;
         RectTransform barFill;
@@ -121,6 +125,7 @@ namespace Dialog
             SetInteractPrompt(null);
             inputField.text = "";
             SetStatus("");
+            RefreshVoiceButton();
             RefreshState();
             // Next frame, so the E that opened the chat is not typed into the field.
             focusInput = true;
@@ -252,6 +257,7 @@ namespace Dialog
                 streamingLine.text = FormatLine("assistant", reply);
             streamingLine = null;
             SetStatus("");
+            RefreshVoiceButton();
             RefreshState();
             FocusInput();
         }
@@ -342,6 +348,30 @@ namespace Dialog
                 return;
             EventSystem.current?.SetSelectedGameObject(inputField.gameObject);
             inputField.ActivateInputField();
+        }
+
+        void ToggleVoiceMute()
+        {
+            DialogSpeech speech = DialogManager.Instance?.Speech;
+            if (speech == null)
+                return;
+            speech.Muted = !speech.Muted;
+            RefreshVoiceButton();
+            FocusInput();
+        }
+
+        void RefreshVoiceButton()
+        {
+            if (voiceButton == null)
+                return;
+            DialogSpeech speech = DialogManager.Instance?.Speech;
+            bool available = speech != null && speech.IsEnabled;
+            voiceButton.gameObject.SetActive(available);
+            if (!available)
+                return;
+            bool on = !speech.Muted;
+            voiceButtonText.text = on ? "Voice: On" : "Voice: Off";
+            voiceButtonImage.color = on ? AccentColor : FieldColor;
         }
 
         Text AddLine(string role, string content)
@@ -537,8 +567,28 @@ namespace Dialog
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = false;
 
-            titleText = CreateText("Title", panel, 38, Color.white);
+            var header = new GameObject("Header", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            header.transform.SetParent(panel, false);
+            var headerLayout = header.GetComponent<HorizontalLayoutGroup>();
+            headerLayout.spacing = 10;
+            headerLayout.childAlignment = TextAnchor.MiddleLeft;
+            headerLayout.childControlWidth = headerLayout.childControlHeight = true;
+            headerLayout.childForceExpandWidth = false;
+            headerLayout.childForceExpandHeight = false;
+
+            titleText = CreateText("Title", header.transform, 38, Color.white);
             titleText.fontStyle = FontStyle.Bold;
+            titleText.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+
+            voiceButton = CreateButton(header.transform, "Voice: On");
+            var voiceLayout = voiceButton.gameObject.AddComponent<LayoutElement>();
+            voiceLayout.preferredWidth = 140;
+            voiceLayout.preferredHeight = 40;
+            voiceButtonImage = voiceButton.GetComponent<Image>();
+            voiceButtonText = voiceButton.GetComponentInChildren<Text>();
+            voiceButtonText.fontSize = 20;
+            voiceButton.onClick.AddListener(ToggleVoiceMute);
+
             turnText = CreateText("Turns", panel, 20, MutedColor);
 
             // Scrolling message log.

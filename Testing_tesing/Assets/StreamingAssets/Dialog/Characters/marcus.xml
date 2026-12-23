@@ -22,6 +22,8 @@
     <Sample to="My goldfish died.">Ah, I'm sorry. How long did you have the little guy?</Sample>
   </VoiceSamples>
 
+  <Voice preferred="Mark,David,George" gender="male" rate="0" pitch="-1" volume="100"/>
+
   <Interests>
     <Like>baseball, especially the Chicago Cubs</Like>
     <Like>old soul records on the jukebox</Like>

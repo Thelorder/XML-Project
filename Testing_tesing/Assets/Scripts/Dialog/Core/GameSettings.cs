@@ -11,15 +11,18 @@ namespace Dialog
         public ModelRole Analyzer;
         public ModelRole Evaluator;
         // null = no speech input, the player can only type.
-        public SpeechSettings Speech;
+        public MicrophoneSettings Microphone;
         public bool HistoryEnabled = true;
         // false = session files keep scores and labels but not what was said.
         public bool StoreTranscripts = true;
         // Characters remember earlier conversations with the same player (NpcMemory).
         public bool NpcMemory = true;
+        // Local Windows text-to-speech for character replies.
+        public bool SpeechEnabled = true;
+        public int SpeechVolume = 100;
     }
 
-    public class SpeechSettings
+    public class MicrophoneSettings
     {
         // Writes down recordings and says how they sound; must be a model that accepts audio.
         public ModelRole Role;

@@ -85,8 +85,8 @@ namespace Dialog
             }
 
             var roles = new List<(string, ModelRole)> { ("Actor", settings.Actor), ("Analyzer", settings.Analyzer), ("Evaluator", settings.Evaluator) };
-            if (settings.Speech != null)
-                roles.Add(("Speech", settings.Speech.Role));
+            if (settings.Microphone != null)
+                roles.Add(("Microphone", settings.Microphone.Role));
             foreach (var group in roles.GroupBy(r => r.Item2.Model))
             {
                 if (IsInstalled(group.Key, installed))

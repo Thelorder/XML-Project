@@ -11,8 +11,10 @@
   <!-- Strict and repeatable: scores the whole conversation at the end -->
   <Evaluator model="gemma4:e4b" temperature="0.1" contextLength="8192" maxTokens="1500"/>
   <!-- Writes down what is said into the microphone and how it sounds; the model must accept audio.
-       Remove this line to allow typing only. Recordings are thrown away unless keepRecordings="true". -->
-  <Speech model="gemma4:e4b" temperature="0" contextLength="8192" maxTokens="300" showDetails="true" keepRecordings="false"/>
+       Remove this line to allow typing only. showDetails="true" shows the measurements in the chat. Recordings are thrown away unless keepRecordings="true". -->
+  <Microphone model="gemma4:e4b" temperature="0" contextLength="8192" maxTokens="300" showDetails="false" keepRecordings="false"/>
   <!-- Session reports saved locally under an anonymous player id -->
   <History enabled="true" storeTranscripts="true" npcMemory="true"/>
+  <!-- Speaks character lines through Windows TTS -->
+  <Speech enabled="true" volume="100"/>
 </GameSettings>

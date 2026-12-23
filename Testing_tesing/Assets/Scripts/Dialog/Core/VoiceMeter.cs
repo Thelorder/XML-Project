@@ -23,6 +23,8 @@ namespace Dialog
         public float Speed;   // syllables per second, pauses left out
         public float Breaks;  // places where everybody pauses: 1 for the end of a sentence, 0.5 for a comma
         public float SecondsPerBreak => PauseSeconds / Math.Max(1f, Breaks);
+        // Nobody speaks faster than this. Given a short noise, the model sometimes makes up a whole sentence.
+        public bool TextFits => Speed <= 12f;
 
         public void ReadText(string text)
         {

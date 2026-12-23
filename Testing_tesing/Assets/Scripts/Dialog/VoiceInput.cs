@@ -12,10 +12,6 @@ namespace Dialog
     // The tone of voice is shown as a small tag; clicking it takes it off.
     public class VoiceInput : MonoBehaviour
     {
-        // For the text-to-speech: true while a character is talking aloud, so that the
-        // microphone does not pick up their voice as the player's.
-        public static bool CharacterIsSpeaking;
-
         static readonly Color RecordingColor = new Color(0.78f, 0.2f, 0.2f);
 
         public event Action<string> Heard;
@@ -75,12 +71,12 @@ namespace Dialog
             Refresh();
         }
 
-        // Called by DialogManager; without it (no <Speech> in settings.xml) there is no button.
+        // Called by DialogManager; without it (no <Microphone> in settings.xml) there is no button.
         public void SetUp(GameData gameData, ILlmClient client, VoiceStore voices)
         {
             data = gameData;
             store = voices;
-            listener = new SpeechListener(client, data.Settings.Speech.Role, data.Analysis.Voice);
+            listener = new SpeechListener(client, data.Settings.Microphone.Role, data.Analysis.Voice);
             column.SetActive(true);
         }
 
@@ -119,7 +115,7 @@ namespace Dialog
                 return;
             float seconds = Time.realtimeSinceStartup - startedAt;
             recordLabel.text = $"Stop  0:{(int)seconds:00}";
-            if (seconds >= SpeechListener.MaxSeconds || CharacterIsSpeaking)
+            if (seconds >= SpeechListener.MaxSeconds)
                 FinishRecording();
         }
 
@@ -133,16 +129,14 @@ namespace Dialog
 
         void StartRecording()
         {
-            if (CharacterIsSpeaking)
-            {
-                Status?.Invoke("Wait until they have finished speaking.");
-                return;
-            }
             if (Microphone.devices.Length == 0)
             {
                 Status?.Invoke("No microphone found. You can still type.");
                 return;
             }
+
+            // The player starts talking: the character stops, or the microphone would record them too.
+            DialogManager.Instance?.Speech?.StopSpeaking();
 
             bool again = Keyboard.current != null && Keyboard.current.shiftKey.isPressed;
             checking = again || store.Load(AuthService.CurrentUserId) == null;
@@ -232,21 +226,22 @@ namespace Dialog
 
         void FinishLine(byte[] wav, VoiceMeasure measure, string text, string tone)
         {
-            if (text.Length == 0)
+            measure.ReadText(text);
+            if (text.Length == 0 || !measure.TextFits)
             {
+                Debug.Log($"[Voice] not used, {measure.Speed:0} syllables/s: {text}");
                 Status?.Invoke("I could not make out any words. Try again, or type it.");
                 return;
             }
-            measure.ReadText(text);
             VoiceMeasure normal = store.Load(AuthService.CurrentUserId);
             var reading = new VoiceReading { Text = text, Heard = tone, Measure = measure, Change = normal != null ? new VoiceChange(measure, normal) : null };
             data.Analysis.Voice.Judge(reading);
             Reading = reading;
             Debug.Log($"[Voice] heard {tone}, used {reading.Tone ?? "nothing"} ({reading.Why}): {reading.Change}\n{text}");
-            if (data.Settings.Speech.KeepRecordings)
+            if (data.Settings.Microphone.KeepRecordings)
                 store.KeepRecording(wav, reading);
 
-            Status?.Invoke(!data.Settings.Speech.ShowDetails ? "Check the text, then send it."
+            Status?.Invoke(!data.Settings.Microphone.ShowDetails ? "Check the text, then send it."
                 : $"{(reading.Tone != null ? $"You sound {reading.Tone}" : "No special tone")} ({reading.Why}).  Measured: {reading.Change}.  Gemma's guess: {tone}.");
             Heard?.Invoke(text);
         }
