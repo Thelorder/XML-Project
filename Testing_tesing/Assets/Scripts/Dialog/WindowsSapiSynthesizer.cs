@@ -21,8 +21,10 @@ namespace Dialog
     public sealed class SynthesizedClip
     {
         public int Generation;
+        public string Text;
         public float[] Samples;
         public int SampleRate;
+        public SapiVisemeEvent[] Visemes;
     }
 
     // In-process Windows SAPI5 text-to-speech synthesizer.
@@ -203,6 +205,9 @@ namespace Dialog
         const uint COINIT_APARTMENTTHREADED = 0x2;
         const uint CLSCTX_ALL = 1 | 4 | 16;
         const uint SPF_IS_XML = 8;
+        const ushort SPEI_VISEME = 8;
+        const ulong SPFEI_FLAGCHECK = (1UL << 30) | (1UL << 33);
+        const ulong SPFEI_VISEME = (1UL << SPEI_VISEME) | SPFEI_FLAGCHECK;
 
         void WorkerLoop()
         {
@@ -245,14 +250,16 @@ namespace Dialog
                         if (job.Generation != activeGeneration)
                             continue;
 
-                        float[] samples = Synthesize(spVoice, tokensById, job);
+                        float[] samples = Synthesize(spVoice, tokensById, job, out SapiVisemeEvent[] visemes);
                         if (samples != null && samples.Length > 0 && job.Generation == activeGeneration && !stopping)
                         {
                             readyClips.Enqueue(new SynthesizedClip
                             {
                                 Generation = job.Generation,
+                                Text = job.Text,
                                 Samples = samples,
-                                SampleRate = SampleRate
+                                SampleRate = SampleRate,
+                                Visemes = visemes
                             });
                         }
                     }
@@ -329,8 +336,9 @@ namespace Dialog
             }
         }
 
-        static float[] Synthesize(ISpVoice spVoice, Dictionary<string, ISpObjectToken> tokensById, SynthJob job)
+        static float[] Synthesize(ISpVoice spVoice, Dictionary<string, ISpObjectToken> tokensById, SynthJob job, out SapiVisemeEvent[] visemes)
         {
+            visemes = null;
             ISpStream spStream = null;
             IStream baseStream = null;
             IntPtr pWfx = IntPtr.Zero;
@@ -342,6 +350,8 @@ namespace Dialog
 
                 spVoice.SetRate(job.Rate);
                 spVoice.SetVolume((ushort)job.Volume);
+                spVoice.SetInterest(SPFEI_VISEME, SPFEI_VISEME);
+                DrainVisemeEvents(spVoice, null);
 
                 spStream = CreateCom<ISpStream>(CLSID_SpStream, IID_ISpStream);
                 if (CreateStreamOnHGlobal(IntPtr.Zero, true, out baseStream) != 0 || baseStream == null)
@@ -371,11 +381,16 @@ namespace Dialog
                 string xml = job.Pitch != 0 ? $"<pitch absmiddle='{job.Pitch}'>{escaped}</pitch>" : escaped;
                 uint flags = job.Pitch != 0 ? SPF_IS_XML : 0u;
                 int hrSpeak = spVoice.Speak(xml, flags, out _);
+                var captured = new List<SapiVisemeEvent>();
+                DrainVisemeEvents(spVoice, captured);
                 spStream.Close();
                 spVoice.SetOutput(null, false);
 
                 if (hrSpeak != 0)
                     return null;
+
+                if (captured.Count > 0)
+                    visemes = captured.ToArray();
 
                 baseStream.Stat(out System.Runtime.InteropServices.ComTypes.STATSTG stat, 1);
                 int byteCount = (int)Math.Min(stat.cbSize, int.MaxValue);
@@ -423,6 +438,48 @@ namespace Dialog
             }
         }
 
+        static void DrainVisemeEvents(ISpVoice spVoice, List<SapiVisemeEvent> target)
+        {
+            const int batchSize = 64;
+            int elemSize = Marshal.SizeOf(typeof(SPEVENT));
+            IntPtr buffer = Marshal.AllocHGlobal(elemSize * batchSize);
+            try
+            {
+                while (spVoice.GetEvents(batchSize, buffer, out uint fetched) == 0 && fetched > 0)
+                {
+                    if (target != null)
+                    {
+                        for (uint i = 0; i < fetched; i++)
+                        {
+                            IntPtr elemPtr = IntPtr.Add(buffer, (int)i * elemSize);
+                            SPEVENT ev = Marshal.PtrToStructure<SPEVENT>(elemPtr);
+                            if (ev.eEventId != SPEI_VISEME)
+                                continue;
+                            float timeSec = (float)(ev.ullAudioStreamOffset / (double)(SampleRate * 2));
+                            int visemeId = (int)(ev.lParam.ToInt64() & 0xFFFF);
+                            float durationSec = ((ev.wParam.ToUInt64() >> 16) & 0xFFFF) / 1000f;
+                            target.Add(new SapiVisemeEvent
+                            {
+                                TimeSeconds = timeSec,
+                                VisemeId = visemeId,
+                                DurationSeconds = durationSec
+                            });
+                        }
+                    }
+                    if (fetched < batchSize)
+                        break;
+                }
+            }
+            catch
+            {
+                // Ignore if a voice driver does not expose SAPI viseme events; caller falls back to text+PCM.
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(buffer);
+            }
+        }
+
         static void ReleaseTokens(Dictionary<string, ISpObjectToken> tokensById)
         {
             foreach (ISpObjectToken token in tokensById.Values)
@@ -466,6 +523,17 @@ namespace Dialog
 
         [DllImport("kernel32.dll")]
         static extern bool GlobalUnlock(IntPtr hMem);
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct SPEVENT
+        {
+            public ushort eEventId;
+            public ushort elParamType;
+            public uint ulStreamNum;
+            public ulong ullAudioStreamOffset;
+            public UIntPtr wParam;
+            public IntPtr lParam;
+        }
 
         [StructLayout(LayoutKind.Sequential)]
         struct WAVEFORMATEX

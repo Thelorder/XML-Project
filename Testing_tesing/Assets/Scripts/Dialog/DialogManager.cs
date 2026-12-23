@@ -26,6 +26,7 @@ namespace Dialog
 
         OllamaClient client;
         ConversationSession current;
+        NpcConversationAnimator currentNpcAnimator;
         ReportUI report;
         ExitConfirmUI exitConfirm;
         ProgressUI progress;
@@ -177,6 +178,8 @@ namespace Dialog
 
         void OnDestroy()
         {
+            currentNpcAnimator?.EndConversation();
+            currentNpcAnimator = null;
             Speech?.StopAndDetach();
             memories?.Pause();
             current?.Close("quit");
@@ -211,6 +214,8 @@ namespace Dialog
             SetPlayerControls(false);
             UI.Open(current);
             Speech?.Attach(current);
+            currentNpcAnimator = npc.ConversationAnimator != null ? npc.ConversationAnimator : npc.GetComponent<NpcConversationAnimator>();
+            currentNpcAnimator?.BeginConversation(current, Speech, Camera.main != null ? Camera.main.transform : null);
         }
 
         // What this character remembers of the logged-in player, or null (guest, first meeting, memory off).
@@ -232,6 +237,8 @@ namespace Dialog
             ConversationSession session = current;
             current = null;
             reporting = evaluating = true;
+            currentNpcAnimator?.EndConversation();
+            currentNpcAnimator = null;
             Speech?.StopAndDetach();
             UI.Close();
             StartCoroutine(FinishConversation(session, reason));
