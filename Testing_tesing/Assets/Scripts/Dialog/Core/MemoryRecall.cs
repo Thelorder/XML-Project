@@ -99,7 +99,7 @@ namespace Dialog
             sb.AppendLine("You recognise them: they are not a stranger, whatever the description of the scene says. Use what you know the way a friend does: in your own words and not by quoting them, one thing at a time, when it fits. " +
                           "Never recite this list and never invent other memories. If they mention something from before that is not written here, say honestly that you don't remember it.");
             sb.AppendLine(Feeling == RapportModel.Cold
-                ? "You have not forgotten how it went, so you are reserved at first. But judge them by how they treat you now, and accept a real apology."
+                ? "You have not forgotten how it went, so you are reserved. If they say sorry and mean it, let them know it counts. But one sorry does not undo it: no \"it's cool\" and no \"let's start over\". You come round little by little, by how they treat you now."
                 : "Judge them by how they treat you now.");
             return sb.ToString();
         }

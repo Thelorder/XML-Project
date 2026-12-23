@@ -211,6 +211,8 @@
           <xs:attribute name="well" type="Points" use="required"/>
           <xs:attribute name="repeatWell" type="Points" default="0"/>
           <xs:attribute name="badly" type="Points" use="required"/>
+          <!-- true = the first careless word about a topic costs nothing, unless the message was unkind -->
+          <xs:attribute name="forgiveFirst" type="xs:boolean" default="false"/>
           <!-- Rubric criterion these points count towards in the report -->
           <xs:attribute name="criterion" type="IdType"/>
         </xs:complexType>
@@ -257,6 +259,8 @@
       <xs:element name="Warning" type="NonEmptyText" minOccurs="0"/>
       <!-- Added when one more boundary strike will end the conversation -->
       <xs:element name="LastWarning" type="NonEmptyText"/>
+      <!-- Added after an insult, or when they were thrown out last time, until the rapport is back where it started -->
+      <xs:element name="Wary" type="NonEmptyText" minOccurs="0"/>
       <!-- Used to make the character end the conversation (too many strikes, or rapport lost) -->
       <xs:element name="Leave" type="NonEmptyText"/>
     </xs:sequence>
@@ -303,11 +307,15 @@
               <xs:attribute name="fades" type="xs:boolean" default="true"/>
               <!-- Nothing of the character's own may interrupt it -->
               <xs:attribute name="holds" type="xs:boolean" default="false"/>
+              <!-- The same, but only for lines with at least this many words -->
+              <xs:attribute name="holdsFrom" type="xs:positiveInteger"/>
               <xs:attribute name="asks" type="xs:boolean" default="false"/>
             </xs:extension>
           </xs:simpleContent>
         </xs:complexType>
       </xs:element>
+      <!-- Right after a plain insult, instead of a topic -->
+      <xs:element name="Insult" type="NonEmptyText"/>
       <!-- Said when the player is leaving: nothing new is started then -->
       <xs:element name="Goodbye" type="NonEmptyText"/>
       <xs:element name="Own" minOccurs="0" maxOccurs="6">

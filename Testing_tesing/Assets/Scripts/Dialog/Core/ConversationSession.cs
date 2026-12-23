@@ -118,10 +118,12 @@ namespace Dialog
 
             string note = Rapport.MoodNote();
             string nudge = "";
-            if (Memory != null)
+            // The analyzer reads this line only after the reply, so plain insults are recognised here.
+            bool insulted = ConversationAgenda.Insults(ActionText.Spoken(text));
+            if (Memory != null && !insulted)
                 note += Memory.NoteFor(text) + (nudge = Memory.Nudge(PlayerTurns, Rapport.Band));
             VoiceTone tone = voice?.Tone == null ? null : analysis.Voice.Find(voice.Tone);
-            note += AgendaNote(text, lastTurn, nudge != "", tone, out bool mayAsk);
+            note += AgendaNote(text, lastTurn, nudge != "", insulted, tone, out bool mayAsk);
             // Small models turn into interviewers that end every reply with a question.
             // Pacing is decided here instead: never two question-endings in a row.
             if (!mayAsk || LastNpcReplyAskedQuestion())
@@ -184,8 +186,8 @@ namespace Dialog
                     DialogLog.Warning($"[Analyzer] turn {turnNumber}: {result.Error}");
                 else
                 {
-                    Rapport.Apply(result);
                     told.NoteTriggers(result.Triggers);
+                    Rapport.Apply(result);
                     NoteSkipped(result);
                 }
                 turns.Add(result);
@@ -287,7 +289,7 @@ namespace Dialog
 
         // Picks the one thing this reply is about (ConversationAgenda) and says so in the note.
         // remembers: the reply already has its topic, something from the last conversation.
-        string AgendaNote(string playerMessage, bool lastTurn, bool remembers, VoiceTone tone, out bool mayAsk)
+        string AgendaNote(string playerMessage, bool lastTurn, bool remembers, bool insulted, VoiceTone tone, out bool mayAsk)
         {
             mayAsk = false;
             string lastAbout = Prompted;
@@ -295,6 +297,11 @@ namespace Dialog
             openedUp = told.LastFeeling;
             if (skipped != null && openedUp == skipped)
                 skipped = null; // it came up again by itself
+            if (insulted)
+            {
+                Prompted = "insult";
+                return " " + agenda.Insult;
+            }
             // Being hurt, or a goodbye, is all there is to talk about.
             if (remembers || Rapport.Hurt || lastTurn)
                 return "";
@@ -347,7 +354,7 @@ namespace Dialog
             if (asks.Count > 0)
                 own[ConversationAgenda.Ask] = waited;
 
-            AgendaItem chosen = agenda.Choose(thread, PlayerTurns, own);
+            AgendaItem chosen = agenda.Choose(thread, PlayerTurns, own, ConversationAgenda.WordCount(spoken));
             if (chosen == null)
                 return "";
             Prompted = chosen.Id;

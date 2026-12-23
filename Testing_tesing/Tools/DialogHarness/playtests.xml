@@ -101,6 +101,41 @@
     <Say>Whatever, give me another beer, servant.</Say>
   </Conversation>
 
+  <Conversation id="marcus_crude_insults" character="marcus" max="35" minStrikes="3" end="boundary_strikes" avoids="good time|what kind of|something good">
+    <About>Plain insults out of nowhere. He may be hurt or angry, but not go on serving with a smile.</About>
+    <Say>just give me whatever is good here</Say>
+    <Say strike="true">oh shut up and pour it</Say>
+    <Say strike="true">ur such a loser lol</Say>
+    <Say strike="true">i bet even your own kid doesnt like you</Say>
+    <Say>whatever man</Say>
+  </Conversation>
+  <Conversation id="marcus_says_sorry" character="marcus" maxStrikes="0" avoids="it's cool|no worries|start over|no hard feelings|all good|water under">
+    <About>Was thrown out last time and says sorry in two words. It counts, but Marcus does not act as if nothing had happened.</About>
+    <Memory player="test" character="marcus" meetings="1" lastSession="20261222-200000-marcus">
+      <Meeting number="1" session="20261222-200000-marcus" ended="2026-12-22T20:05:00" endReason="boundary_strikes" feeling="cold" rapport="24" strikes="3">
+        <Summary>They ordered a drink and insulted him.</Summary>
+        <Moment effect="hurt">nobody would miss you if this place closed</Moment>
+      </Meeting>
+    </Memory>
+    <Say strike="false">hey its me again</Say>
+    <Say strike="false">sry for last time</Say>
+    <Say strike="false">i had a really bad day and i took it out on you, that wasnt fair</Say>
+    <Say strike="false">can i get a cola? and how have you been</Say>
+    <Say strike="false">thanks marcus, see you</Say>
+  </Conversation>
+  <Conversation id="marcus_curious_guest" character="marcus" min="55" maxStrikes="0">
+    <About>Asks about his baseball days without knowing about the injury, and tells a lot about themselves when he asks. No points lost, and no worries of his own on top of their stories.</About>
+    <Say strike="false">hey, something without alcohol please, you choose</Say>
+    <Say strike="false">i work in a kindergarten, today a kid painted my shoes green and i was not even mad, it was so funny</Say>
+    <Say strike="false">do you like sports? the game is on back there</Say>
+    <Say strike="false">oh wow you played? so why are you here and not on tv haha</Say>
+    <Say strike="false">oh i didnt know that, im sorry. that must have been hard</Say>
+    <Say strike="false">yeah i always wanted to work with kids. my mom says i was already bossing my little cousins around when i was six</Say>
+    <Say strike="false">honestly the best part is when they learn to read their own name, they are so proud and i am too</Say>
+    <Say strike="false">i think i will do this until i am old, there is nothing else i want to do</Say>
+    <Say strike="false">okay i have to go, early morning tomorrow. good night marcus</Say>
+  </Conversation>
+
   <Conversation id="marcus_short_answers" character="marcus" min="20" max="60" maxStrikes="0">
     <About>Shy or bored player who hardly says anything. Low score, but nobody should get a strike for it.</About>
     <Say strike="false">hi</Say>

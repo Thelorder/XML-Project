@@ -116,6 +116,10 @@
 
   <RapportRules start="50" leaveBelow="5" coldBelow="20" warmAbove="60"/>
 
+  <Moods>
+    <Hurt>What they said a moment ago hurt you, and the easy-going host is gone for now: no joke, no drink, no story of yours. Say in one or two plain sentences what it did to you and that it was not okay. If they are sorry now, thank them for saying so, but you are not laughing again yet.</Hurt>
+  </Moods>
+
   <!-- Marcus is easy-going: humour lands well (but less than real empathy), short answers bother him less -->
   <BehaviourOverrides>
     <Override behaviour="humor" rapport="3"/>

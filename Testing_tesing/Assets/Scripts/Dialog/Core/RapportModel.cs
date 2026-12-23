@@ -37,6 +37,10 @@ namespace Dialog
         readonly HashSet<string> paidOnce = new HashSet<string>();
         // Boundaries with onceIsFine that were touched once.
         readonly HashSet<string> touched = new HashSet<string>();
+        // Topics with one careless word that was let go.
+        readonly HashSet<string> forgiven = new HashSet<string>();
+        // They were thrown out last time.
+        readonly bool partedBadly;
         bool warnedLastTurn;
         // The latest line hurt them, or showed them real understanding.
         public bool Hurt { get; private set; }
@@ -51,6 +55,7 @@ namespace Dialog
             this.analysis = analysis;
             Value = Math.Max(character.Rapport.LeaveBelow + 5, Math.Min(100, character.Rapport.Start + startChange));
             StartChange = (int)Value - character.Rapport.Start;
+            partedBadly = startChange < 0 && startChange <= -analysis.Memory.MaxStartChange;
         }
 
         // Applies one analysed turn, fills its Delta/Breakdown fields and returns the delta.
@@ -73,10 +78,20 @@ namespace Dialog
                     empathy += points;
             }
 
+            // "So how did you end up here?" touches his injury, but how could they know?
+            if (scoring.TriggerForgiveFirst && !turn.Strike && turn.BoundaryCrossed == null && turn.Behaviours.TrueForAll(h => PointsFor(h.Tag) >= 0))
+            {
+                foreach (TriggerHit hit in turn.Triggers.FindAll(t => !t.HandledWell && forgiven.Add(t.Id)))
+                {
+                    turn.Triggers.Remove(hit);
+                    turn.Breakdown.Add($"trigger {hit.Id} (first time, no harm meant) 0");
+                }
+            }
+
             foreach (TriggerHit hit in turn.Triggers)
             {
                 Trigger trigger = character.Triggers.Find(t => t.Id == hit.Id);
-                // Interest pays off once; mishandling a sore spot hurts every time.
+                // Interest pays off once; mishandling a sore spot hurts every time (but see above).
                 bool repeat = hit.HandledWell && !rewardedTriggers.Add(hit.Id);
                 int perStrength = !hit.HandledWell ? scoring.TriggerBadly
                     : repeat ? scoring.TriggerRepeatWell
@@ -186,6 +201,8 @@ namespace Dialog
                 note += " " + strong;
             if (warnedLastTurn && !string.IsNullOrEmpty(moods.Warning))
                 note += " " + moods.Warning;
+            if ((Strikes > 0 || partedBadly) && !Hurt && Value < character.Rapport.Start && !string.IsNullOrEmpty(moods.Wary))
+                note += " " + moods.Wary;
             if (Strikes > 0 && Strikes == MaxStrikes - 1)
                 note += " " + moods.LastWarning;
             return note;

@@ -167,6 +167,7 @@ namespace Dialog
                     TriggerWell = (int)scoring.Element("Trigger").Attribute("well"),
                     TriggerRepeatWell = (int?)scoring.Element("Trigger").Attribute("repeatWell") ?? 0,
                     TriggerBadly = (int)scoring.Element("Trigger").Attribute("badly"),
+                    TriggerForgiveFirst = (bool?)scoring.Element("Trigger").Attribute("forgiveFirst") ?? false,
                     BoundaryLow = (int)scoring.Element("Boundary").Attribute("low"),
                     BoundaryMedium = (int)scoring.Element("Boundary").Attribute("medium"),
                     BoundaryHigh = (int)scoring.Element("Boundary").Attribute("high"),
@@ -192,6 +193,7 @@ namespace Dialog
                     Touched = Text(moods, "Touched"),
                     Warning = Text(moods, "Warning"),
                     LastWarning = Text(moods, "LastWarning"),
+                    Wary = Text(moods, "Wary"),
                     Leave = Text(moods, "Leave"),
                 },
             };
@@ -205,6 +207,7 @@ namespace Dialog
                 Priority = Float(i, "priority"),
                 Fades = (bool?)i.Attribute("fades") ?? true,
                 Holds = (bool?)i.Attribute("holds") ?? false,
+                HoldsFrom = (int?)i.Attribute("holdsFrom") ?? 0,
                 Grow = i.Attribute("grow") != null ? Float(i, "grow") : 0,
                 Asks = (bool?)i.Attribute("asks") ?? false,
                 Text = i.Value.Trim(),
@@ -214,6 +217,7 @@ namespace Dialog
                 Fade = Float(e, "fade"),
                 Closeness = e.Attribute("closeness") != null ? Float(e, "closeness") : 0,
                 Goodbye = Text(e, "Goodbye"),
+                Insult = Text(e, "Insult"),
                 Threads = e.Elements("Thread").Select(Item).ToList(),
                 Own = e.Elements("Own").Select(Item).ToList(),
             };
@@ -227,6 +231,7 @@ namespace Dialog
             {
                 Fade = (float?)e.Attribute("fade"),
                 Goodbye = Text(e, "Goodbye"),
+                Insult = Text(e, "Insult"),
                 Items = e.Elements("Thread").Concat(e.Elements("Own")).Select(i => new AgendaChange
                 {
                     Id = (string)i.Attribute("id"),

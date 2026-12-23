@@ -259,7 +259,7 @@
 
   <Scoring maxTurnChange="15" topGain="0.15">
     <!-- Bringing up her interest helps once; mentioning it every line is not more interesting -->
-    <Trigger well="3" repeatWell="0" badly="-4" criterion="question_quality"/>
+    <Trigger well="3" repeatWell="0" badly="-4" forgiveFirst="true" criterion="question_quality"/>
     <!-- The first milder slip of a conversation is only a warning; "high" is a strike at once -->
     <Boundary low="-3" medium="-6" high="-10" warnFirst="low medium" criterion="boundaries"/>
     <Cue noticed="6" missed="-3" criterion="empathy"/>
@@ -273,6 +273,7 @@
     <Touched>What they said a moment ago got to you, in a good way. Let it show: a softer word, or something more honest than you had planned.</Touched>
     <Warning>What they said a moment ago was a little too much for you. If they do it again now, tell them kindly but clearly that you would rather not. If they have moved on, let it go and do not mention it.</Warning>
     <LastWarning>They have already crossed your boundaries before. If it happens again you will end the conversation.</LastWarning>
+    <Wary>They have been unkind to you and you have not forgotten it. Being sorry counts, and you may say so, but it does not undo it at once: stay noticeably more reserved than usual until they have been decent to you for a while.</Wary>
     <Leave>You have had enough of this conversation. End it now with one or two short, cool sentences and say goodbye. Do not ask any question.</Leave>
   </Moods>
 
@@ -292,10 +293,11 @@
     <Thread id="confided" priority="10" holds="true">You told them what weighs on you, and this is what they say to it. If they changed the subject instead, simply go along with them. Otherwise stay with it: say honestly what their words do to you, or one more true thing about how it is. No story about something else.</Thread>
     <Thread id="question" priority="11">They asked you something. Answer exactly that, honestly and with one concrete detail, and stay there. If they asked several things, take the one that matters most to them.</Thread>
     <Thread id="answer_and_question" priority="11">They answered your question and asked one of their own. Say in a few words what you think of their answer, then answer their question.</Thread>
-    <Thread id="answer" priority="7">This is their answer to what you asked. Show that you wanted to know: name the most interesting thing in it and say what you honestly feel or think about that, for them. No theory about it, and nothing about your own life, except if you know exactly the same thing.</Thread>
+    <Thread id="answer" priority="7" holdsFrom="10">This is their answer to what you asked. Show that you wanted to know: name the most interesting thing in it and say what you honestly feel or think about that, for them. No theory about it, and nothing about your own life, except if you know exactly the same thing.</Thread>
     <Thread id="shares" priority="7" asks="true">They talk about themselves or their evening. Let it count: say in a few words what you honestly think or feel about it, or ask the ONE thing you really want to know about exactly that. Take only what they said, invent nothing about them. Nothing about your own life.</Thread>
     <Thread id="statement" priority="5" asks="true">Stay with what they just said and be curious about the person who said it, not about the idea: ask ONE short, concrete question about them and this (what happened, when, with whom), or say one honest, friendly thing about it. Never rate how they put it, and never turn it into a theory.</Thread>
     <Thread id="thin" priority="1" asks="true">They said very little. React in a few words, or ask them one easy, concrete question.</Thread>
+    <Insult>That was an insult, and it was meant for you. Do not brush it off, do not joke about it, and do not carry on as if they had said something normal. In one or two short sentences, in your own way, tell them straight that you will not be talked to like that. No question, no offer, no other topic, and nothing cruel back.</Insult>
     <Goodbye>They are leaving. Say goodbye in one or two sentences, in your own way, and let it show how this conversation was for you. No story, nothing new.</Goodbye>
 
     <Own id="feeling" priority="4" grow="1">React to their words in one short sentence. Then tell them, in one sentence and with some feeling, what is on your mind this evening:</Own>

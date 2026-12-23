@@ -55,17 +55,20 @@ namespace Dialog
         public string Reason { get; private set; } = "";
 
         public string Goodbye => rules.Goodbye;
+        public string Insult => rules.Insult;
 
         public AgendaItem Thread(string id) => rules.Threads.Find(t => t.Id == id);
 
         // own: what the character could bring up, with the number of turns each has been waiting.
-        public AgendaItem Choose(string thread, int turn, IEnumerable<KeyValuePair<string, int>> own)
+        // words: how much the player said.
+        public AgendaItem Choose(string thread, int turn, IEnumerable<KeyValuePair<string, int>> own, int words)
         {
             AgendaItem best = Thread(thread);
             if (best == null)
                 return null;
             float priority = best.Priority - (best.Fades ? rules.Fade * Math.Max(0, turn - threadStart - 1) : 0);
             Reason = $"{thread} {priority:0.0}";
+            bool holds = best.Holds || best.HoldsFrom > 0 && words >= best.HoldsFrom;
             var ready = new List<KeyValuePair<AgendaItem, float>>();
             foreach (KeyValuePair<string, int> waiting in own)
             {
@@ -74,7 +77,7 @@ namespace Dialog
                     continue;
                 float urgency = item.Priority + item.Grow * waiting.Value;
                 Reason += $", {item.Id} {urgency:0.0}";
-                if (urgency > priority && !best.Holds)
+                if (urgency > priority && !holds)
                     ready.Add(new KeyValuePair<AgendaItem, float>(item, urgency));
             }
             if (ready.Count > 0)
@@ -103,7 +106,7 @@ namespace Dialog
                 return Care;
             if (confided && asks)
                 return AsksOn;
-            int words = spoken.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Length;
+            int words = WordCount(spoken);
             if (confided && words > ThinWords || !asks && Comforts(spoken))
                 return Confided;
             if (asks)
@@ -114,6 +117,8 @@ namespace Dialog
                 return Shares;
             return words <= ThinWords && !ActionText.HasAction(playerMessage) ? Thin : Statement;
         }
+
+        public static int WordCount(string spoken) => spoken.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Length;
 
         const int ThinWords = 3;
         const int ShortQuestion = 8;
@@ -158,6 +163,27 @@ namespace Dialog
         public static bool Comforts(string spoken) =>
             Comfort.IsMatch(Regex.Replace((spoken ?? "").Replace("'", "").Replace("’", ""), @"[,.!]+\s*", " "));
 
+        // Only what is clearly meant for the character; the analyzer judges everything else afterwards.
+        static readonly Regex PlainInsult = new Regex(
+            @"\bshut (the \w+ )?up\b|\bshut (your|ur) \w+\b" +
+            @"|\b(fuck|fck|fuk|fk|f\*+c?k|screw) (you|u)\b|\b(fuck|fck|fuk|piss|bugger) off\b|(^|[,;] *|\b(just|u|you) )go (to hell|die|jump|drown|hang yourself|kill yourself)\b" +
+            @"|\bi (really |fucking )?(hate|despise) (you|u)\b" +
+            // "you idiot", "youre such a sad little loser", "ur pathetic"
+            @"|\b(you|u) (" + Harsh + @" )*" + Names + @"\b" +
+            @"|\b(youre|ur|(you|u) (are|r)) (just |only |really |so |such |nothing but |a |an |" + Harsh + @" )*(" + Names + @"|joke|failure|nobody|disgrace)s?\b" +
+            @"|\b(youre|ur|(you|u) (are|r)) (just |really |so |too |fucking )*" + Harsh + @"\b(?=\s*($|[,;]|and\b|haha|lol))" +
+            @"|\b(nobody|no one|noone) (here |ever |even )*(likes|loves|loved|wants|needs|cares about) (you|u|your)\b" +
+            @"|\b(your|ur) (own )?(mother|mom|mum|father|dad|wife|ex|daughter|kid|kids|family|parents) (doesnt|dont|does not|do not|didnt|never|hates?)( even| really| ever)*( loves?| loved| likes?| liked| wants?| wanted)? (you|u)\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        const string Harsh = "(pathetic|stupid|dumb|useless|worthless|ugly|disgusting|boring|miserable|sad|little|old|fat|fucking)";
+        const string Names = "(loser|idiot|moron|bitch|asshole|bastard|prick|jerk|clown|creep(?! up)|trash|garbage)";
+        // "do you feel like you are a failure?", "they told you nobody likes you" is no insult.
+        static readonly Regex NotAnInsult = new Regex(@"\?|\b(feel|feeling|told|tell|tells|said|says|not|never said|thinks?|makes? you)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        public static bool Insults(string spoken) =>
+            Regex.Matches((spoken ?? "").Replace("'", "").Replace("’", ""), @"[^.!?\n]+\??").Cast<Match>()
+                .Any(sentence => PlainInsult.IsMatch(sentence.Value) && !NotAnInsult.IsMatch(sentence.Value));
+
         static readonly Regex HowAreYou = new Regex(
             @"\bhow (are|r) (you|u)\b(?! feeling about)|\bhow('?s| is| was| has)? (your|ur) (day|evening|night|week|shift)\b|\bhow have you been\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -201,6 +227,8 @@ namespace Dialog
         public float Closeness;
         // Instead of a topic when the player says goodbye.
         public string Goodbye;
+        // Instead of a topic right after a plain insult.
+        public string Insult;
         public List<AgendaItem> Threads = new List<AgendaItem>();
         public List<AgendaItem> Own = new List<AgendaItem>();
 
@@ -216,6 +244,7 @@ namespace Dialog
                 Fade = changes.Fade ?? Fade,
                 Closeness = Closeness,
                 Goodbye = changes.Goodbye ?? Goodbye,
+                Insult = changes.Insult ?? Insult,
                 Threads = Merge(Threads),
                 Own = Merge(Own),
             };
@@ -227,6 +256,7 @@ namespace Dialog
     {
         public float? Fade;
         public string Goodbye;
+        public string Insult;
         public List<AgendaChange> Items = new List<AgendaChange>();
     }
 
@@ -247,6 +277,7 @@ namespace Dialog
                 Grow = Grow ?? i.Grow,
                 Fades = i.Fades,
                 Holds = i.Holds,
+                HoldsFrom = i.HoldsFrom,
                 Asks = Asks ?? i.Asks,
                 Text = Text ?? i.Text,
             };
@@ -260,6 +291,8 @@ namespace Dialog
         public bool Fades = true;
         // Nothing of the character's own may push this aside.
         public bool Holds;
+        // The same, but only when the player said at least this many words; 0 = never.
+        public int HoldsFrom;
         // Added per turn of waiting; only for the character's own things.
         public float Grow;
         // Whether the reply may contain a question.

@@ -68,6 +68,8 @@ namespace Dialog
         public int TriggerWell;
         public int TriggerRepeatWell;
         public int TriggerBadly;
+        // The first careless word about a topic costs nothing, unless the message was unkind.
+        public bool TriggerForgiveFirst;
         public int BoundaryLow;
         public int BoundaryMedium;
         public int BoundaryHigh;
@@ -107,6 +109,8 @@ namespace Dialog
         public string Touched;
         public string Warning;
         public string LastWarning;
+        // After an insult, until they have made up for it.
+        public string Wary;
         public string Leave;
     }
 }

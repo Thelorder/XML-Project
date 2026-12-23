@@ -431,6 +431,7 @@
           </xs:simpleContent>
         </xs:complexType>
       </xs:element>
+      <xs:element name="Insult" type="NonEmptyText" minOccurs="0"/>
       <xs:element name="Goodbye" type="NonEmptyText" minOccurs="0"/>
       <!-- What the character brings up on their own -->
       <xs:element name="Own" minOccurs="0" maxOccurs="6">
