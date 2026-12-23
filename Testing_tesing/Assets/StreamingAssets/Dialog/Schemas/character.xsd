@@ -107,6 +107,48 @@
     </xs:sequence>
   </xs:complexType>
 
+  <xs:simpleType name="VoiceGender">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="female"/>
+      <xs:enumeration value="male"/>
+      <xs:enumeration value="neutral"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Optional text-to-speech profile for this character. -->
+  <xs:complexType name="VoiceType">
+    <!-- Comma-separated preferred Windows voice names in priority order (substring match) -->
+    <xs:attribute name="preferred" type="xs:string"/>
+    <xs:attribute name="gender" type="VoiceGender" default="neutral"/>
+    <!-- SAPI speech rate (-10..10) -->
+    <xs:attribute name="rate" default="0">
+      <xs:simpleType>
+        <xs:restriction base="xs:integer">
+          <xs:minInclusive value="-10"/>
+          <xs:maxInclusive value="10"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <!-- SAPI pitch adjustment (-10..10) -->
+    <xs:attribute name="pitch" default="0">
+      <xs:simpleType>
+        <xs:restriction base="xs:integer">
+          <xs:minInclusive value="-10"/>
+          <xs:maxInclusive value="10"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <!-- Volume percentage (0..100) -->
+    <xs:attribute name="volume" default="100">
+      <xs:simpleType>
+        <xs:restriction base="xs:integer">
+          <xs:minInclusive value="0"/>
+          <xs:maxInclusive value="100"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+  </xs:complexType>
+
   <xs:complexType name="CommunicationStyleType">
     <xs:simpleContent>
       <xs:extension base="xs:string">
@@ -355,7 +397,11 @@
         <xs:element name="Background" type="NonEmptyText"/>
         <xs:element name="Personality" type="PersonalityType"/>
         <xs:element name="CommunicationStyle" type="CommunicationStyleType"/>
+<<<<<<< HEAD
         <xs:element name="VoiceSamples" type="VoiceSamplesType" minOccurs="0"/>
+=======
+        <xs:element name="Voice" type="VoiceType" minOccurs="0"/>
+>>>>>>> a4cc466 (Added text to speech to characetrs and on/off buttons for it)
         <xs:element name="Interests" type="InterestsType"/>
         <xs:element name="Boundaries" type="BoundariesType"/>
         <xs:element name="Triggers" type="TriggersType" minOccurs="0"/>

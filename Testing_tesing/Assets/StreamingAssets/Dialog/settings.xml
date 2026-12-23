@@ -12,4 +12,6 @@
   <Evaluator model="gemma4:e4b" temperature="0.1" contextLength="8192" maxTokens="1500"/>
   <!-- Session reports saved locally under an anonymous player id -->
   <History enabled="true" storeTranscripts="true" npcMemory="true"/>
+  <!-- Speaks character lines through Windows TTS -->
+  <Speech enabled="true" volume="100"/>
 </GameSettings>

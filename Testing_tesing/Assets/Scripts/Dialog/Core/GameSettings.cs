@@ -15,6 +15,9 @@ namespace Dialog
         public bool StoreTranscripts = true;
         // Characters remember earlier conversations with the same player (NpcMemory).
         public bool NpcMemory = true;
+        // Local Windows text-to-speech for character replies.
+        public bool SpeechEnabled = true;
+        public int SpeechVolume = 100;
     }
 
     public class ModelRole

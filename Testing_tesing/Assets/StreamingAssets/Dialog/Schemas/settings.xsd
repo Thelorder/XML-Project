@@ -58,6 +58,20 @@
             <xs:attribute name="npcMemory" type="xs:boolean" default="true"/>
           </xs:complexType>
         </xs:element>
+        <!-- Optional Windows text-to-speech playback settings -->
+        <xs:element name="Speech" minOccurs="0">
+          <xs:complexType>
+            <xs:attribute name="enabled" type="xs:boolean" default="true"/>
+            <xs:attribute name="volume" default="100">
+              <xs:simpleType>
+                <xs:restriction base="xs:integer">
+                  <xs:minInclusive value="0"/>
+                  <xs:maxInclusive value="100"/>
+                </xs:restriction>
+              </xs:simpleType>
+            </xs:attribute>
+          </xs:complexType>
+        </xs:element>
       </xs:sequence>
     </xs:complexType>
   </xs:element>

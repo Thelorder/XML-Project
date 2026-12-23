@@ -15,6 +15,7 @@ namespace Dialog
         public static DialogManager Instance { get; private set; }
 
         public ChatUI UI { get; private set; }
+        public DialogSpeech Speech { get; private set; }
         public GameData Data { get; private set; }
         public GameSettings Settings => Data.Settings;
         public bool IsInConversation => current != null || reporting;
@@ -39,6 +40,7 @@ namespace Dialog
         // Setup problems (F1). Characters in here, or every character while the models are
         // not ready, cannot be talked to.
         StartupUI startup;
+        StartupIssue speechStartupIssue;
         List<string> loadErrors;
         readonly HashSet<string> unavailable = new HashSet<string>();
         bool modelsReady;
@@ -84,6 +86,10 @@ namespace Dialog
             progress = GetComponent<ProgressUI>();
             if (progress == null)
                 progress = gameObject.AddComponent<ProgressUI>();
+            Speech = GetComponent<DialogSpeech>();
+            if (Speech == null)
+                Speech = gameObject.AddComponent<DialogSpeech>();
+            speechStartupIssue = Speech.Initialize(Data);
             if (Settings.HistoryEnabled)
             {
                 history = new HistoryStore(Path.Combine(Application.persistentDataPath, "history"),
@@ -113,7 +119,10 @@ namespace Dialog
             NpcPlacement[] npcs = FindObjectsByType<NpcInteractable>(FindObjectsSortMode.None)
                 .Select(n => new NpcPlacement { ObjectName = n.name, CharacterId = n.characterId, ScenarioId = n.scenarioId })
                 .ToArray();
-            startup.Add(StartupChecks.CheckData(Data, loadErrors, npcs, unavailable), false);
+            List<StartupIssue> dataIssues = StartupChecks.CheckData(Data, loadErrors, npcs, unavailable);
+            if (speechStartupIssue != null)
+                dataIssues.Add(speechStartupIssue);
+            startup.Add(dataIssues, false);
 
             UI.ShowNotice("Checking Ollama...");
             client.ListModels((installed, error) =>
@@ -163,6 +172,7 @@ namespace Dialog
 
         void OnDestroy()
         {
+            Speech?.StopAndDetach();
             memories?.Pause();
             current?.Close("quit");
             reportCall?.Abort();
@@ -195,6 +205,7 @@ namespace Dialog
             current = new ConversationSession(character, scenario, Data, client, RecallMemory(character));
             SetPlayerControls(false);
             UI.Open(current);
+            Speech?.Attach(current);
         }
 
         // What this character remembers of the logged-in player, or null (guest, first meeting, memory off).
@@ -216,6 +227,7 @@ namespace Dialog
             ConversationSession session = current;
             current = null;
             reporting = evaluating = true;
+            Speech?.StopAndDetach();
             UI.Close();
             StartCoroutine(FinishConversation(session, reason));
         }

@@ -14,6 +14,7 @@
   </Personality>
 
   <CommunicationStyle directness="high" humor="high" verbosity="medium" boundaries="relaxed">Relaxed, friendly bar talk with plenty of humour and baseball metaphors. Asks people about themselves; opens up about his own life once someone shows real interest.</CommunicationStyle>
+  <Voice preferred="Mark,David,George" gender="male" rate="0" pitch="-1" volume="100"/>
 
   <Interests>
     <Like>baseball, especially the Chicago Cubs</Like>

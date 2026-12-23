@@ -20,6 +20,7 @@ namespace Dialog
         public string PersonalityDescription;
 
         public CommunicationStyle Style;
+        public VoiceProfile Voice = new VoiceProfile();
 
         public List<string> Likes = new List<string>();
         public List<string> Dislikes = new List<string>();
@@ -74,6 +75,15 @@ namespace Dialog
         public string Verbosity;  // low | medium | high
         public string BoundaryStrictness; // relaxed | normal | strict
         public string Description;
+    }
+
+    public class VoiceProfile
+    {
+        public List<string> PreferredVoices = new List<string>();
+        public string Gender = "neutral"; // female | male | neutral
+        public int Rate;    // -10..10
+        public int Pitch;   // -10..10
+        public int Volume = 100; // 0..100
     }
 
     public class Boundary

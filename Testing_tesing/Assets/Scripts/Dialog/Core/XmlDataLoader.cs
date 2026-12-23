@@ -107,6 +107,7 @@ namespace Dialog
             XElement root = doc.Root;
             XElement ollama = root.Element("Ollama");
             XElement history = root.Element("History");
+            XElement speech = root.Element("Speech");
             return new GameSettings
             {
                 OllamaUrl = ((string)ollama.Attribute("url")).TrimEnd('/'),
@@ -118,6 +119,8 @@ namespace Dialog
                 HistoryEnabled = (bool?)history?.Attribute("enabled") ?? true,
                 StoreTranscripts = (bool?)history?.Attribute("storeTranscripts") ?? true,
                 NpcMemory = (bool?)history?.Attribute("npcMemory") ?? true,
+                SpeechEnabled = (bool?)speech?.Attribute("enabled") ?? true,
+                SpeechVolume = Math.Max(0, Math.Min(100, (int?)speech?.Attribute("volume") ?? 100)),
             };
         }
 
@@ -366,6 +369,23 @@ namespace Dialog
                 BoundaryStrictness = (string)style.Attribute("boundaries"),
                 Description = style.Value.Trim(),
             };
+
+            XElement voice = root.Element("Voice");
+            if (voice != null)
+            {
+                c.Voice = new VoiceProfile
+                {
+                    PreferredVoices = ((string)voice.Attribute("preferred") ?? "")
+                        .Split(',')
+                        .Select(s => s.Trim())
+                        .Where(s => s.Length > 0)
+                        .ToList(),
+                    Gender = (string)voice.Attribute("gender") ?? "neutral",
+                    Rate = Math.Max(-10, Math.Min(10, (int?)voice.Attribute("rate") ?? 0)),
+                    Pitch = Math.Max(-10, Math.Min(10, (int?)voice.Attribute("pitch") ?? 0)),
+                    Volume = Math.Max(0, Math.Min(100, (int?)voice.Attribute("volume") ?? 100)),
+                };
+            }
 
             XElement interests = root.Element("Interests");
             c.Likes = interests.Elements("Like").Select(e => e.Value.Trim()).ToList();
