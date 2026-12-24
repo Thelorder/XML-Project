@@ -11,7 +11,6 @@ namespace Dialog
     //   left   - total score, skills radar, one bar per rubric criterion, message breakdown bar
     //   middle - rapport curve and the player's messages ("!" = flagged); click one for details
     //   right  - overview, strengths, weaknesses, hint (with a rewritten line), recurring habits
-    // Plus an "Analysing..." overlay shown while the evaluator runs.
     public class ReportUI : MonoBehaviour
     {
         static readonly Color BackdropColor = new Color(0.05f, 0.05f, 0.06f, 0.97f);
@@ -25,14 +24,8 @@ namespace Dialog
         static readonly Color MidColor = new Color(1f, 0.72f, 0.3f);
         static readonly Color NeutralColor = new Color(0.6f, 0.6f, 0.65f);
 
-        public bool IsOpen => root != null && root.gameObject.activeSelf;
-
         Font font;
         RectTransform root;
-        GameObject overlay;
-        Text overlayTitle;
-        Text overlayStatus;
-        GameObject reportPanel;
 
         // Rebuilt on every Show.
         RectTransform content;
@@ -54,7 +47,7 @@ namespace Dialog
 
         void Update()
         {
-            if (!reportPanel.activeSelf || Time.frameCount <= shownFrame + 1)
+            if (!root.gameObject.activeSelf || Time.frameCount <= shownFrame + 1)
                 return;
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && (keyboard.escapeKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame))
@@ -62,26 +55,6 @@ namespace Dialog
         }
 
         // ---------- Public API ----------
-
-        public void ShowProgress(string characterName)
-        {
-            root.gameObject.SetActive(true);
-            reportPanel.SetActive(false);
-            overlay.SetActive(true);
-            overlayTitle.text = Lang.F($"Analysing your conversation with {characterName}...");
-            overlayStatus.text = Lang.T("Reading the transcript");
-        }
-
-        public void SetProgressStatus(string text)
-        {
-            overlayStatus.text = Lang.T(text);
-        }
-
-        // chunks = streamed pieces of the evaluator's answer so far.
-        public void SetProgress(int chunks)
-        {
-            overlayStatus.text = Lang.F($"Writing feedback {new string('.', 1 + chunks / 8 % 3)}  ({chunks})");
-        }
 
         public void Show(SessionReport newReport, AnalysisDefinition analysisDefinition, Action closed)
         {
@@ -91,21 +64,14 @@ namespace Dialog
             shownFrame = Time.frameCount;
 
             root.gameObject.SetActive(true);
-            overlay.SetActive(false);
-            reportPanel.SetActive(true);
             if (content != null)
                 Destroy(content.gameObject);
             BuildReport();
         }
 
-        public void Hide()
-        {
-            root.gameObject.SetActive(false);
-        }
-
         void CloseReport()
         {
-            Hide();
+            root.gameObject.SetActive(false);
             Action closed = onClosed;
             onClosed = null;
             closed?.Invoke();
@@ -129,28 +95,13 @@ namespace Dialog
             Image backdrop = Panel("Backdrop", root, BackdropColor);
             Stretch(backdrop.rectTransform, 0, 0);
             backdrop.raycastTarget = true; // blocks clicks to anything behind
-
-            overlay = new GameObject("Overlay", typeof(RectTransform));
-            overlay.transform.SetParent(root, false);
-            Stretch((RectTransform)overlay.transform, 0, 0);
-            overlayTitle = Label("Title", overlay.transform, 40, Color.white);
-            overlayTitle.alignment = TextAnchor.MiddleCenter;
-            Place(overlayTitle.rectTransform, new Vector2(0.5f, 0.55f), new Vector2(1400, 60));
-            overlayStatus = Label("Status", overlay.transform, 24, MutedColor);
-            overlayStatus.alignment = TextAnchor.MiddleCenter;
-            overlayStatus.fontStyle = FontStyle.Italic;
-            Place(overlayStatus.rectTransform, new Vector2(0.5f, 0.48f), new Vector2(1000, 40));
-
-            reportPanel = new GameObject("Report", typeof(RectTransform));
-            reportPanel.transform.SetParent(root, false);
-            Stretch((RectTransform)reportPanel.transform, 0, 0);
         }
 
         void BuildReport()
         {
             var go = new GameObject("Content", typeof(RectTransform));
             content = go.GetComponent<RectTransform>();
-            content.SetParent(reportPanel.transform, false);
+            content.SetParent(root, false);
             Stretch(content, 0, 0);
 
             BuildHeader();

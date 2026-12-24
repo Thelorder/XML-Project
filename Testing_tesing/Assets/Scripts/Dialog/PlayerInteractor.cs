@@ -17,6 +17,8 @@ namespace Dialog
 
             if (Keyboard.current != null && Keyboard.current.pKey.wasPressedThisFrame && manager.ShowProgress())
                 return;
+            if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame && manager.OpenReport())
+                return;
 
             NpcInteractable target = null;
             if (Physics.Raycast(transform.position, transform.forward, out RaycastHit hit, range))

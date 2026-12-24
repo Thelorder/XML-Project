@@ -18,7 +18,8 @@ namespace Dialog
         public DialogSpeech Speech { get; private set; }
         public GameData Data { get; private set; }
         public GameSettings Settings => Data.Settings;
-        public bool IsInConversation => current != null || reporting;
+        // Talking, or reading the report or the progress screen.
+        public bool IsInConversation => current != null || reading;
         public bool IsExitPromptOpen => exitConfirm != null && exitConfirm.IsOpen;
 
         // Disabled while a conversation is open.
@@ -30,14 +31,23 @@ namespace Dialog
         ReportUI report;
         ExitConfirmUI exitConfirm;
         ProgressUI progress;
+        HourglassUI hourglass;
         HistoryStore history;
         // What the characters remember of the player; null when switched off in settings.xml.
         MemoryKeeper memories;
-        // Between the end of a conversation and closing its report.
-        bool reporting;
-        // The models are still working on the report.
-        bool evaluating;
+        // The report or the progress screen is open.
+        bool reading;
+        // The coach is still reading the last conversation. The player can walk around, but the model is
+        // busy, so nobody can be talked to.
+        bool analysing;
+        WaitEstimate estimate;
+        const string EstimatePreference = "Dialog.ReportTime";
         ILlmCall reportCall;
+        // The game is closed before the coach is done: keep what is known without it.
+        System.Action saveUnfinished;
+        // Finished and not opened yet. offered = the player has been asked once; after that R opens it.
+        SessionReport unread;
+        bool offered;
         // Setup problems (F1). Characters in here, or every character while the models are
         // not ready, cannot be talked to.
         StartupUI startup;
@@ -88,6 +98,7 @@ namespace Dialog
             progress = GetComponent<ProgressUI>();
             if (progress == null)
                 progress = gameObject.AddComponent<ProgressUI>();
+            hourglass = gameObject.AddComponent<HourglassUI>();
             Speech = GetComponent<DialogSpeech>();
             if (Speech == null)
                 Speech = gameObject.AddComponent<DialogSpeech>();
@@ -162,10 +173,15 @@ namespace Dialog
             });
         }
 
-        // Nobody is talking and no report is being written: time to note what the last conversations were about.
         void Update()
         {
-            if (memories != null && modelsReady && current == null && !evaluating)
+            if (analysing)
+                estimate.Tick(Time.realtimeSinceStartup);
+            // Not into the login, the exit question or the progress screen.
+            if (unread != null && !offered && !IsInConversation && !IsExitPromptOpen && playerControls.All(b => b == null || b.enabled))
+                OfferReport();
+            // Nobody is talking and no report is being written: time to note what the last conversations were about.
+            if (memories != null && modelsReady && current == null && !analysing)
                 memories.WorkWhenIdle(AuthService.CurrentUserId, AuthService.CurrentUserName);
         }
 
@@ -176,6 +192,8 @@ namespace Dialog
                 return "The game data failed to load (F1 for details).";
             if (unavailable.Contains(characterId) || FindCharacter(characterId) == null)
                 return "Setup problem with this character (F1 for details).";
+            if (analysing)
+                return "Your last conversation is still being analysed.";
             return modelsReady ? null : modelsProblem;
         }
 
@@ -187,6 +205,7 @@ namespace Dialog
             memories?.Pause();
             current?.Close("quit");
             reportCall?.Abort();
+            saveUnfinished?.Invoke();
             if (Instance == this)
                 Instance = null;
         }
@@ -198,7 +217,8 @@ namespace Dialog
 
         public void StartConversation(NpcInteractable npc)
         {
-            if (IsInConversation || IsExitPromptOpen || client == null)
+            // While the coach is busy the prompt in front of the character says so.
+            if (IsInConversation || IsExitPromptOpen || analysing || client == null)
                 return;
 
             string problem = UnavailableReason(npc.characterId);
@@ -213,6 +233,7 @@ namespace Dialog
 
             ScenarioDefinition scenario = Data.FindScenario(npc.scenarioId, character.Id);
             memories?.Pause();
+            hourglass.Hide();
             current = new ConversationSession(character, scenario, Data, client, RecallMemory(character));
             SetPlayerControls(false);
             UI.Open(current, LanguageChoice.Translator);
@@ -241,21 +262,27 @@ namespace Dialog
                 return;
             ConversationSession session = current;
             current = null;
-            reporting = evaluating = true;
             currentNpcAnimator?.EndConversation();
             currentNpcAnimator = null;
             Speech?.StopAndDetach();
             UI.Close();
-            StartCoroutine(FinishConversation(session, reason));
+            StartCoroutine(EnableControlsNextFrame());
+            StartCoroutine(Analyse(session, reason));
         }
 
-        // Waits for the last turn's analysis, then evaluates, saves and shows the report.
-        IEnumerator FinishConversation(ConversationSession session, string reason)
+        // Waits for the last turn's analysis, then evaluates and saves the conversation. The player walks around meanwhile.
+        IEnumerator Analyse(ConversationSession session, string reason)
         {
-            report.ShowProgress(session.Character.Name);
+            string playerId = PlayerId;
+            var reporter = new ConversationReporter(Data, client, history);
+            estimate = new WaitEstimate(PlayerPrefs.GetString(EstimatePreference), LanguageChoice.Translator != null, Time.realtimeSinceStartup);
             if (session.IsAnalyzing)
             {
-                report.SetProgressStatus("Finishing the last message");
+                StartAnalysing(session, () =>
+                {
+                    session.Close(reason);
+                    Save(reporter.Build(ReportInput.FromSession(session, playerId), null, null), session.Character);
+                });
                 float giveUp = Time.realtimeSinceStartup + 60f;
                 while (session.IsAnalyzing && Time.realtimeSinceStartup < giveUp)
                     yield return null;
@@ -264,51 +291,108 @@ namespace Dialog
             Debug.Log($"[Dialog] Conversation with {session.Character.Name} ended ({session.EndReason}) after " +
                       $"{session.PlayerTurns} turn(s), rapport {session.Rapport.Value:0}, strikes {session.Rapport.Strikes}.");
 
-            // Nothing was said: no report.
+            // Nothing was said: no report. An older one can still be opened.
             if (session.PlayerTurns == 0)
             {
-                report.Hide();
-                evaluating = false;
-                FinishReporting();
+                analysing = false;
+                saveUnfinished = null;
+                if (unread != null)
+                    hourglass.ShowReady();
+                else
+                    hourglass.Hide();
                 yield break;
             }
 
-            string playerId = string.IsNullOrEmpty(AuthService.CurrentUserId) ? HistoryStore.GuestId : AuthService.CurrentUserId;
-            var reporter = new ConversationReporter(Data, client, history);
-            report.SetProgressStatus("Reading the transcript");
-            reportCall = reporter.Run(ReportInput.FromSession(session, playerId), report.SetProgress, result =>
+            ReportInput input = ReportInput.FromSession(session, playerId);
+            StartAnalysing(session, () => Save(reporter.Build(input, null, null), session.Character));
+            reportCall = reporter.Run(input, estimate.Wrote, result =>
             {
                 reportCall = null;
-                evaluating = false;
+                saveUnfinished = null;
                 Debug.Log($"[Report] {result.CharacterName}: {result.Total}/{result.MaxTotal} " +
                           $"({string.Join(", ", result.Criteria.Select(c => $"{c.Id} {c.Score:0.0} [llm {(c.EvaluatorScore.HasValue ? c.EvaluatorScore.Value.ToString("0") : "-")}, labels {c.LabelScore:0.0}]"))})");
-                if (history != null)
-                {
-                    string path = history.Save(result, Settings.StoreTranscripts, out string error);
-                    if (path != null)
-                        Debug.Log("[Report] Saved " + path);
-                    else
-                        Debug.LogWarning("[Report] Session not saved: " + error);
-                    if (path != null && playerId != HistoryStore.GuestId)
-                        memories?.Remember(playerId, session.Character);
-                }
-                ShowReport(result);
+                Save(result, session.Character);
+                Translate(result, () => FinishAnalysing(result, playerId));
             });
         }
 
+        void StartAnalysing(ConversationSession session, System.Action onQuit)
+        {
+            analysing = true;
+            unread = null;
+            saveUnfinished = onQuit;
+            hourglass.ShowWaiting(session.Character.Name, estimate);
+        }
+
+        void FinishAnalysing(SessionReport result, string playerId)
+        {
+            analysing = false;
+            string times = estimate.Learn(result.EvaluatorOk);
+            Debug.Log($"[Report] Next estimate (reading | per piece | pieces | translating): {times}");
+            PlayerPrefs.SetString(EstimatePreference, times);
+            // Logged out in the meantime: the report is saved, but it is nobody else's business.
+            if (playerId != PlayerId)
+            {
+                hourglass.Hide();
+                return;
+            }
+            unread = result;
+            offered = false;
+            hourglass.ShowReady();
+        }
+
+        // The pop-up when a report is ready. "Later" leaves the card in the corner.
+        void OfferReport()
+        {
+            offered = true;
+            SetPlayerControls(false);
+            exitConfirm.Ask(Lang.T("REPORT"), Lang.T("Your report is ready"), Lang.F($"Do you want to see how it went with {unread.CharacterName}?"),
+                Lang.T("Later"), Lang.T("Open"), Lang.T("Enter  open      Esc  later"), () => OpenReport(), CloseExitConfirm);
+        }
+
+        // R during free play, or from the pop-up.
+        public bool OpenReport()
+        {
+            if (unread == null || IsInConversation || IsExitPromptOpen)
+                return false;
+            reading = true;
+            SetPlayerControls(false);
+            hourglass.Hide();
+            report.Show(unread, Data.Analysis, CloseScreen);
+            unread = null;
+            return true;
+        }
+
+        void Save(SessionReport result, CharacterDefinition character)
+        {
+            if (history == null)
+                return;
+            string path = history.Save(result, Settings.StoreTranscripts, out string error);
+            if (path == null)
+            {
+                Debug.LogWarning("[Report] Session not saved: " + error);
+                return;
+            }
+            Debug.Log("[Report] Saved " + path);
+            if (result.PlayerId != HistoryStore.GuestId)
+                memories?.Remember(result.PlayerId, character);
+        }
+
+        static string PlayerId => string.IsNullOrEmpty(AuthService.CurrentUserId) ? HistoryStore.GuestId : AuthService.CurrentUserId;
+
         // The coach writes in English; a Bulgarian player gets the feedback translated first.
-        void ShowReport(SessionReport result)
+        void Translate(SessionReport result, System.Action onDone)
         {
             if (LanguageChoice.Translator == null)
             {
-                report.Show(result, Data.Analysis, FinishReporting);
+                onDone();
                 return;
             }
-            report.SetProgressStatus("Translating the feedback");
+            estimate?.Translating();
             reportCall = ReportTranslator.Translate(LanguageChoice.Translator, result, () =>
             {
                 reportCall = null;
-                report.Show(result, Data.Analysis, FinishReporting);
+                onDone();
             });
         }
 
@@ -317,7 +401,7 @@ namespace Dialog
         public bool ShowLastReport()
         {
             // Logged in only: closing the report re-enables the player, which must not skip the login.
-            if (history == null || IsInConversation || IsExitPromptOpen || string.IsNullOrEmpty(AuthService.CurrentUserId))
+            if (history == null || IsInConversation || IsExitPromptOpen || analysing || string.IsNullOrEmpty(AuthService.CurrentUserId))
                 return false;
             string playerId = AuthService.CurrentUserId;
             SessionReport last = history.LoadRecent(playerId, 1).FirstOrDefault();
@@ -325,10 +409,9 @@ namespace Dialog
                 return false;
             last.CharacterName = FindCharacter(last.CharacterId)?.Name ?? last.CharacterId;
             last.PreviousTotal = history.LoadRecent(playerId, 2, last.CharacterId).Skip(1).Select(r => (int?)r.Total).FirstOrDefault();
-            reporting = true;
+            reading = true;
             SetPlayerControls(false);
-            report.ShowProgress(last.CharacterName);
-            ShowReport(last);
+            Translate(last, () => report.Show(last, Data.Analysis, CloseScreen));
             return true;
         }
 
@@ -351,6 +434,9 @@ namespace Dialog
         {
             Debug.Log("[Dialog] Returning to login menu from the bar door.");
             memories?.Pause();
+            if (!analysing)
+                hourglass.Hide();
+            unread = null;
             AuthService.Logout();
             SetPlayerControls(false);
             if (FindAnyObjectByType<LoginUI>() == null)
@@ -364,18 +450,19 @@ namespace Dialog
             if (history == null || IsInConversation || IsExitPromptOpen || string.IsNullOrEmpty(AuthService.CurrentUserId))
                 return false;
             List<SessionReport> sessions = history.LoadRecent(AuthService.CurrentUserId, int.MaxValue);
-            reporting = true;
+            reading = true;
             SetPlayerControls(false);
             string playerId = AuthService.CurrentUserId;
-            progress.Show(sessions, Data, Data.Analysis, FinishReporting,
-                memories == null ? (System.Action)null : () => memories.ForgetPlayer(playerId));
+            // A conversation that is still being analysed would be remembered again right after forgetting.
+            progress.Show(sessions, Data, Data.Analysis, CloseScreen,
+                memories == null || analysing ? (System.Action)null : () => memories.ForgetPlayer(playerId));
             return true;
         }
 
-        void FinishReporting()
+        void CloseScreen()
         {
-            reporting = false;
-            // Wait a frame so the key that closed the report isn't also seen by MouseLook.
+            reading = false;
+            // Wait a frame so the key that closed the screen isn't also seen by MouseLook.
             StartCoroutine(EnableControlsNextFrame());
         }
 

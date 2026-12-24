@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace Dialog
 {
-    // Confirmation modal shown when the player presses Esc at the bar door.
+    // Confirmation modal shown when the player presses Esc at the bar door, and when a report can be opened.
     // Built in code to match the Blue Moon palette used by LoginUI.
     public class ExitConfirmUI : MonoBehaviour
     {
@@ -28,6 +28,7 @@ namespace Dialog
 
         Font font;
         RectTransform root;
+        Text eyebrow, title, subtitle, stayLabel, leaveLabel, hint;
         Action onCancel;
         Action onConfirm;
         int shownFrame;
@@ -56,6 +57,19 @@ namespace Dialog
 
         public void Show(Action confirm, Action cancel)
         {
+            Ask(Lang.T("EXIT DOOR"), Lang.T("Leave the Blue Moon?"), Lang.T("Step out and return to the login menu."),
+                Lang.T("Stay"), Lang.T("Exit"), Lang.T("Enter  exit      Esc  stay"), confirm, cancel);
+        }
+
+        // Any other question with two answers. no = Esc, yes = Enter.
+        public void Ask(string about, string question, string details, string no, string yes, string keys, Action confirm, Action cancel)
+        {
+            eyebrow.text = about;
+            title.text = question;
+            subtitle.text = details;
+            stayLabel.text = no;
+            leaveLabel.text = yes;
+            hint.text = keys;
             onConfirm = confirm;
             onCancel = cancel;
             shownFrame = Time.frameCount;
@@ -123,18 +137,15 @@ namespace Dialog
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = false;
 
-            Text eyebrow = CreateText("Eyebrow", card.transform, 14, AmberColor);
-            FixedText.Set(eyebrow, "EXIT DOOR");
+            eyebrow = CreateText("Eyebrow", card.transform, 14, AmberColor);
             eyebrow.fontStyle = FontStyle.Bold;
             eyebrow.alignment = TextAnchor.MiddleCenter;
 
-            Text title = CreateText("Title", card.transform, 34, CreamColor);
-            FixedText.Set(title, "Leave the Blue Moon?");
+            title = CreateText("Title", card.transform, 34, CreamColor);
             title.fontStyle = FontStyle.Bold;
             title.alignment = TextAnchor.MiddleCenter;
 
-            Text subtitle = CreateText("Subtitle", card.transform, 20, MutedColor);
-            FixedText.Set(subtitle, "Step out and return to the login menu.");
+            subtitle = CreateText("Subtitle", card.transform, 20, MutedColor);
             subtitle.alignment = TextAnchor.MiddleCenter;
 
             // Spacer
@@ -152,20 +163,19 @@ namespace Dialog
             rowLayout.childForceExpandWidth = true;
             rowLayout.childForceExpandHeight = true;
 
-            Button stayButton = CreateButton(row.transform, "Stay", StayColor, StayHover, StayPressed, CreamColor);
+            Button stayButton = CreateButton(row.transform, "Stay", StayColor, StayHover, StayPressed, CreamColor, out stayLabel);
             stayButton.onClick.AddListener(Cancel);
 
-            Button leaveButton = CreateButton(row.transform, "Exit", AmberColor, AmberHover, AmberPressed, EspressoColor);
+            Button leaveButton = CreateButton(row.transform, "Exit", AmberColor, AmberHover, AmberPressed, EspressoColor, out leaveLabel);
             leaveButton.onClick.AddListener(Confirm);
 
-            Text hint = CreateText("Hint", card.transform, 15, DimColor);
-            FixedText.Set(hint, "Enter  exit      Esc  stay");
+            hint = CreateText("Hint", card.transform, 15, DimColor);
             hint.alignment = TextAnchor.MiddleCenter;
         }
 
-        Button CreateButton(Transform parent, string label, Color normal, Color hover, Color pressed, Color textColor)
+        Button CreateButton(Transform parent, string name, Color normal, Color hover, Color pressed, Color textColor, out Text text)
         {
-            Image bg = CreatePanel("Button " + label, parent, Color.white);
+            Image bg = CreatePanel("Button " + name, parent, Color.white);
             var button = bg.gameObject.AddComponent<Button>();
             button.targetGraphic = bg;
             ColorBlock colors = button.colors;
@@ -176,8 +186,7 @@ namespace Dialog
             colors.fadeDuration = 0.08f;
             button.colors = colors;
 
-            Text text = CreateText("Label", bg.transform, 21, textColor);
-            FixedText.Set(text, label);
+            text = CreateText("Label", bg.transform, 21, textColor);
             text.fontStyle = FontStyle.Bold;
             text.alignment = TextAnchor.MiddleCenter;
             Stretch(text.rectTransform, 0f, 0f);

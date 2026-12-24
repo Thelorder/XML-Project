@@ -71,6 +71,7 @@
     <Text en="{0} is thinking...">{0} мисли...</Text>
     <Text en="Could not get a reply: {0}">Няма отговор: {0}</Text>
     <Text en="the translation did not work ({0})">преводът не се получи ({0})</Text>
+    <Text en="unexpected answer from the translator">неочакван отговор от преводача</Text>
     <Text en="{0} has ended the conversation. Press Esc to close.">{0} прекрати разговора. Натисни Esc, за да затвориш.</Text>
     <Text en="The conversation has ended. Press Esc to close.">Разговорът приключи. Натисни Esc, за да затвориш.</Text>
     <Text en="Leaving now ends the conversation early (minimum {0} turns). Press Esc again to leave.">Ако си тръгнеш сега, разговорът свършва твърде рано (минимум {0} реплики). Натисни Esc още веднъж, за да си тръгнеш.</Text>
@@ -103,11 +104,18 @@
     <Text en="Oh, hello! I was just guessing who would walk in next, and I got it wrong, which is nice for once. Sit down, the club is late anyway.">О, здравей! Тъкмо гадаех кой ще влезе след малко и сбърках, което за разнообразие е приятно. Седни, клубът и без това закъснява.</Text>
   </Group>
   <Group name="Report">
-    <Text en="Analysing your conversation with {0}...">Разглеждаме разговора ти с {0}...</Text>
-    <Text en="Finishing the last message">Довършване на последната реплика</Text>
-    <Text en="Reading the transcript">Прочитане на разговора</Text>
-    <Text en="Writing feedback {0}  ({1})">Писане на обратната връзка {0}  ({1})</Text>
-    <Text en="Translating the feedback">Превеждане на обратната връзка</Text>
+    <Text en="Analysing the conversation with {0}">Анализ на разговора с {0}</Text>
+    <Text en="about {0} min left">още около {0} мин</Text>
+    <Text en="about {0} s left">още около {0} сек</Text>
+    <Text en="almost done...">почти готово...</Text>
+    <Text en="Your last conversation is still being analysed.">Последният ти разговор още се анализира.</Text>
+    <Text en="[R]  Open the report">[R]  Отвори отчета</Text>
+    <Text en="REPORT">ОТЧЕТ</Text>
+    <Text en="Your report is ready">Отчетът ти е готов</Text>
+    <Text en="Do you want to see how it went with {0}?">Искаш ли да видиш как мина разговорът с {0}?</Text>
+    <Text en="Later">По-късно</Text>
+    <Text en="Open">Отвори</Text>
+    <Text en="Enter  open      Esc  later">Enter  отвори      Esc  по-късно</Text>
     <Text en="Conversation with {0}">Разговор с {0}</Text>
     <Text en="{0} of {1} turns">{0} от {1} реплики</Text>
     <Text en="last time with {0}: {1}  ({2:+0;-0;±0})">предишния път с {0}: {1}  ({2:+0;-0;±0})</Text>
