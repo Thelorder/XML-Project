@@ -59,6 +59,7 @@ namespace Dialog
         RectTransform pipRow;
         Image[] strikePips = new Image[0];
         float shownRapport;
+        RapportHint rapportHint;
 
         ConversationSession session;
         // Between the session and this window: translates when the game is in Bulgarian.
@@ -431,6 +432,7 @@ namespace Dialog
             }
             UpdateStrikePips();
             UpdateRapportBar();
+            rapportHint.SetUp(session);
         }
 
         // Eases the bar towards the real value, like a chess evaluation bar settling.
@@ -548,7 +550,8 @@ namespace Dialog
             labelRect.anchorMax = new Vector2(1f, 0f);
             labelRect.pivot = new Vector2(0.5f, 0f);
             labelRect.sizeDelta = new Vector2(0, 24);
-            labelRect.anchoredPosition = new Vector2(0, 16);
+            labelRect.anchoredPosition = new Vector2(0, 20);
+            rapportHint = rapportPanel.AddComponent<RapportHint>();
         }
 
         void BuildChatPanel(RectTransform root)

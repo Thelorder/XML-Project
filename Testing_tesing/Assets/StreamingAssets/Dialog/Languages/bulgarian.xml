@@ -256,6 +256,24 @@
     <Text en="chess">шах</Text>
     <Text en="pixel">Пиксел</Text>
   </Group>
+  <Group name="Controls and the explanation of the rapport bar">
+    <Text en="Controls">Управление</Text>
+    <Text en="Walk">Ходи</Text>
+    <Text en="Look around">Огледай се</Text>
+    <Text en="Mouse">Мишка</Text>
+    <Text en="Talk to the person in front of you">Заговори човека пред теб</Text>
+    <Text en="See your progress">Виж напредъка си</Text>
+    <Text en="Leave, when you stand at the door">Излез, когато си до вратата</Text>
+    <Text en="[H]  Hide">[H]  Скрий</Text>
+    <Text en="[H]  Controls">[H]  Управление</Text>
+    <Text en="How much {0} trusts you. Every message you send can change it.">Колко ти се доверява {0}. Всяко твое съобщение може да го промени.</Text>
+    <Text en="Right now {0} is on guard.">В момента {0} е нащрек.</Text>
+    <Text en="Right now {0} is getting used to you.">В момента {0} свиква с теб.</Text>
+    <Text en="Right now {0} trusts you.">В момента {0} ти има доверие.</Text>
+    <Text en="Listening, understanding and open questions fill the bar. Pressure, unwanted advice and insults empty it.">Слушането, разбирането и отворените въпроси пълнят лентата. Натискът, нежеланите съвети и обидите я изпразват.</Text>
+    <Text en="With each line you pass, {0} tells you more personal things.">С всяка премината линия {0} ти разказва по-лични неща.</Text>
+    <Text en="A square turns red when you cross a boundary. When all are red, or the bar is empty, {0} ends the conversation.">Квадратче става червено, когато прекрачиш граница. Когато всички са червени или лентата е празна, {0} слага край на разговора.</Text>
+  </Group>
   <Group name="Explanations in the report">
     <Text en="You showed that you understood by putting it in your own words. People open up when they feel heard.">Показа, че разбираш, като го каза със свои думи. Хората се отварят, когато се чувстват чути.</Text>
     <Text en="You picked up something they had just said. That shows you were listening, not only waiting for your turn.">Хвана се за нещо, което току-що ти казаха. Това показва, че слушаш, а не само чакаш реда си.</Text>

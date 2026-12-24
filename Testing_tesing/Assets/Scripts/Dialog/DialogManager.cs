@@ -32,6 +32,7 @@ namespace Dialog
         ExitConfirmUI exitConfirm;
         ProgressUI progress;
         HourglassUI hourglass;
+        ControlsUI controls;
         HistoryStore history;
         // What the characters remember of the player; null when switched off in settings.xml.
         MemoryKeeper memories;
@@ -99,6 +100,7 @@ namespace Dialog
             if (progress == null)
                 progress = gameObject.AddComponent<ProgressUI>();
             hourglass = gameObject.AddComponent<HourglassUI>();
+            controls = gameObject.AddComponent<ControlsUI>();
             Speech = GetComponent<DialogSpeech>();
             if (Speech == null)
                 Speech = gameObject.AddComponent<DialogSpeech>();
@@ -177,8 +179,10 @@ namespace Dialog
         {
             if (analysing)
                 estimate.Tick(Time.realtimeSinceStartup);
-            // Not into the login, the exit question or the progress screen.
-            if (unread != null && !offered && !IsInConversation && !IsExitPromptOpen && playerControls.All(b => b == null || b.enabled))
+            // No login, conversation or other window is open.
+            bool free = !IsInConversation && !IsExitPromptOpen && playerControls.All(b => b == null || b.enabled);
+            controls.Follow(free, PlayerId);
+            if (unread != null && !offered && free)
                 OfferReport();
             // Nobody is talking and no report is being written: time to note what the last conversations were about.
             if (memories != null && modelsReady && current == null && !analysing)
@@ -234,6 +238,7 @@ namespace Dialog
             ScenarioDefinition scenario = Data.FindScenario(npc.scenarioId, character.Id);
             memories?.Pause();
             hourglass.Hide();
+            controls.Learned();
             current = new ConversationSession(character, scenario, Data, client, RecallMemory(character));
             SetPlayerControls(false);
             UI.Open(current, LanguageChoice.Translator);

@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using static Dialog.CardParts;
 
 namespace Dialog
 {
@@ -7,11 +8,6 @@ namespace Dialog
     // with the estimated time and the player can walk around. Afterwards it says how to open the report.
     public class HourglassUI : MonoBehaviour
     {
-        static readonly Color CardColor = new Color32(0x17, 0x11, 0x0E, 235);
-        static readonly Color RimColor = new Color32(0xF5, 0xA7, 0x42, 72);
-        static readonly Color CreamColor = new Color32(0xF3, 0xE7, 0xD6, 255);
-        static readonly Color MutedColor = new Color32(0xB5, 0xA5, 0x93, 255);
-        static readonly Color AmberColor = new Color32(0xF5, 0xA7, 0x42, 255);
         static readonly Color GlassColor = new Color32(0xF3, 0xE7, 0xD6, 34);
 
         // Size of one half of the glass, and of the wooden plates above and below.
@@ -86,16 +82,7 @@ namespace Dialog
 
         void BuildUI()
         {
-            var canvasGo = new GameObject("Hourglass Canvas", typeof(Canvas), typeof(CanvasScaler));
-            canvasGo.transform.SetParent(transform, false);
-            var canvas = canvasGo.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 5; // below every window
-            var scaler = canvasGo.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.matchWidthOrHeight = 0.5f;
-            root = canvasGo.GetComponent<RectTransform>();
+            root = CreateCanvas("Hourglass Canvas", transform, 5); // below every window
 
             Image rim = CreateImage("Rim", root, RimColor);
             RectTransform rect = rim.rectTransform;
@@ -169,38 +156,6 @@ namespace Dialog
             }
             texture.Apply();
             return Sprite.Create(texture, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f));
-        }
-
-        static Image CreateImage(string name, Transform parent, Color color)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
-            go.transform.SetParent(parent, false);
-            var image = go.GetComponent<Image>();
-            image.color = color;
-            image.raycastTarget = false;
-            return image;
-        }
-
-        static Text CreateText(string name, Transform parent, int size, Color color)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Text));
-            go.transform.SetParent(parent, false);
-            var text = go.GetComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = size;
-            text.color = color;
-            text.horizontalOverflow = HorizontalWrapMode.Wrap;
-            text.verticalOverflow = VerticalWrapMode.Overflow;
-            text.raycastTarget = false;
-            return text;
-        }
-
-        static void Stretch(RectTransform rect, float left, float bottom, float right, float top)
-        {
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = new Vector2(left, bottom);
-            rect.offsetMax = new Vector2(-right, -top);
         }
     }
 }
