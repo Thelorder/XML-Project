@@ -622,7 +622,10 @@ namespace Dialog
             // Input row: text field + send button.
             var row = new GameObject("Input Row", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             row.transform.SetParent(panel, false);
-            row.AddComponent<LayoutElement>().preferredHeight = 96;
+            var rowSize = row.AddComponent<LayoutElement>();
+            rowSize.preferredHeight = 124; // four lines of text
+            // Or it would share the free height with the messages above.
+            rowSize.flexibleHeight = 0;
             var rowLayout = row.GetComponent<HorizontalLayoutGroup>();
             rowLayout.spacing = 10;
             rowLayout.childControlWidth = rowLayout.childControlHeight = true;
