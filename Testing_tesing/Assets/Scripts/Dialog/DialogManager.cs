@@ -63,6 +63,7 @@ namespace Dialog
 
             loadErrors = new List<string>();
             Data = XmlDataLoader.LoadAll(Path.Combine(Application.streamingAssetsPath, "Dialog"), loadErrors);
+            loadErrors.AddRange(LanguageChoice.Errors);
             foreach (string error in loadErrors)
                 Debug.LogError("[Dialog] " + error);
             Debug.Log($"[Dialog] Loaded {Data.Characters.Count} character(s): {string.Join(", ", Data.Characters.Select(c => c.Id))}");
@@ -123,6 +124,8 @@ namespace Dialog
             List<StartupIssue> dataIssues = StartupChecks.CheckData(Data, loadErrors, npcs, unavailable);
             if (speechStartupIssue != null)
                 dataIssues.Add(speechStartupIssue);
+            if (Settings.Translator != null)
+                dataIssues.Add(new StartupIssue(IssueLevel.Info, LanguageChoice.Describe()));
             startup.Add(dataIssues, false);
             if (Settings.Microphone != null && Data.Analysis.Voice.Tones.Count > 0)
             {
@@ -130,7 +133,7 @@ namespace Dialog
                     Path.Combine(Application.streamingAssetsPath, "Dialog", "Schemas", "voice.xsd")));
             }
 
-            UI.ShowNotice("Checking Ollama...");
+            UI.ShowNotice(Lang.T("Checking Ollama..."));
             client.ListModels((installed, error) =>
             {
                 if (this == null)
@@ -143,18 +146,18 @@ namespace Dialog
                 if (!ok)
                 {
                     modelsProblem = installed == null ? "Ollama is not running (F1 for details)." : "A model is not installed (F1 for details).";
-                    UI.ShowNotice(modelsProblem);
+                    UI.ShowNotice(Lang.T(modelsProblem));
                     return;
                 }
 
-                UI.ShowNotice($"Loading {Settings.Actor.Model}...");
+                UI.ShowNotice(Lang.F($"Loading {Settings.Actor.Model}..."));
                 client.Warmup(Settings.Actor, warmed =>
                 {
                     if (this == null)
                         return;
                     modelsReady = warmed;
-                    modelsProblem = warmed ? null : $"Could not load {Settings.Actor.Model} in Ollama (see the Console).";
-                    UI.ShowNotice(modelsProblem);
+                    modelsProblem = warmed ? null : "The model could not be loaded in Ollama (see the Console).";
+                    UI.ShowNotice(Lang.T(modelsProblem));
                 });
             });
         }
@@ -201,7 +204,7 @@ namespace Dialog
             string problem = UnavailableReason(npc.characterId);
             if (problem != null)
             {
-                UI.ShowNotice(problem);
+                UI.ShowNotice(Lang.T(problem));
                 return;
             }
             CharacterDefinition character = FindCharacter(npc.characterId);
@@ -212,10 +215,12 @@ namespace Dialog
             memories?.Pause();
             current = new ConversationSession(character, scenario, Data, client, RecallMemory(character));
             SetPlayerControls(false);
-            UI.Open(current);
-            Speech?.Attach(current);
+            UI.Open(current, LanguageChoice.Translator);
+            // The voices only speak English, so in Bulgarian the mouth moves without sound.
+            DialogSpeech speech = Lang.IsBulgarian ? null : Speech;
+            speech?.Attach(current);
             currentNpcAnimator = npc.ConversationAnimator != null ? npc.ConversationAnimator : npc.GetComponent<NpcConversationAnimator>();
-            currentNpcAnimator?.BeginConversation(current, Speech, Camera.main != null ? Camera.main.transform : null);
+            currentNpcAnimator?.BeginConversation(current, speech, Camera.main != null ? Camera.main.transform : null);
         }
 
         // What this character remembers of the logged-in player, or null (guest, first meeting, memory off).
@@ -287,6 +292,22 @@ namespace Dialog
                     if (path != null && playerId != HistoryStore.GuestId)
                         memories?.Remember(playerId, session.Character);
                 }
+                ShowReport(result);
+            });
+        }
+
+        // The coach writes in English; a Bulgarian player gets the feedback translated first.
+        void ShowReport(SessionReport result)
+        {
+            if (LanguageChoice.Translator == null)
+            {
+                report.Show(result, Data.Analysis, FinishReporting);
+                return;
+            }
+            report.SetProgressStatus("Translating the feedback");
+            reportCall = ReportTranslator.Translate(LanguageChoice.Translator, result, () =>
+            {
+                reportCall = null;
                 report.Show(result, Data.Analysis, FinishReporting);
             });
         }
@@ -306,7 +327,8 @@ namespace Dialog
             last.PreviousTotal = history.LoadRecent(playerId, 2, last.CharacterId).Skip(1).Select(r => (int?)r.Total).FirstOrDefault();
             reporting = true;
             SetPlayerControls(false);
-            report.Show(last, Data.Analysis, FinishReporting);
+            report.ShowProgress(last.CharacterName);
+            ShowReport(last);
             return true;
         }
 

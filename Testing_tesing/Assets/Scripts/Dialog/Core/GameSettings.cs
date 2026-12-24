@@ -20,6 +20,15 @@ namespace Dialog
         // Local Windows text-to-speech for character replies.
         public bool SpeechEnabled = true;
         public int SpeechVolume = 100;
+        // null = the game can only be played in English.
+        public TranslatorSettings Translator;
+    }
+
+    // Google Cloud Translation. Its key is secret and not in here, see GoogleTranslateProtocol.
+    public class TranslatorSettings
+    {
+        public string Url;
+        public int TimeoutSeconds;
     }
 
     public class MicrophoneSettings

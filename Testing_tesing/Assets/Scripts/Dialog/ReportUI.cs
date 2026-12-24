@@ -68,19 +68,19 @@ namespace Dialog
             root.gameObject.SetActive(true);
             reportPanel.SetActive(false);
             overlay.SetActive(true);
-            overlayTitle.text = $"Analysing your conversation with {characterName}...";
-            overlayStatus.text = "Reading the transcript";
+            overlayTitle.text = Lang.F($"Analysing your conversation with {characterName}...");
+            overlayStatus.text = Lang.T("Reading the transcript");
         }
 
         public void SetProgressStatus(string text)
         {
-            overlayStatus.text = text;
+            overlayStatus.text = Lang.T(text);
         }
 
         // chunks = streamed pieces of the evaluator's answer so far.
         public void SetProgress(int chunks)
         {
-            overlayStatus.text = $"Writing feedback {new string('.', 1 + chunks / 8 % 3)}  ({chunks})";
+            overlayStatus.text = Lang.F($"Writing feedback {new string('.', 1 + chunks / 8 % 3)}  ({chunks})");
         }
 
         public void Show(SessionReport newReport, AnalysisDefinition analysisDefinition, Action closed)
@@ -184,11 +184,11 @@ namespace Dialog
         {
             Text title = Label("Title", content, 40, Color.white);
             title.fontStyle = FontStyle.Bold;
-            title.text = $"Conversation with {report.CharacterName}";
+            title.text = Lang.F($"Conversation with {report.CharacterName}");
             Anchor(title.rectTransform, new Vector2(0.03f, 0.9f), new Vector2(0.7f, 0.97f));
 
             Text sub = Label("Subtitle", content, 22, MutedColor);
-            sub.text = $"{DescribeEnd()}   ·   {report.PlayerTurns} of {report.MaxTurns} turns   ·   {report.Difficulty}";
+            sub.text = $"{DescribeEnd()}   ·   {Lang.F($"{report.PlayerTurns} of {report.MaxTurns} turns")}   ·   {Lang.T(report.Difficulty)}";
             Anchor(sub.rectTransform, new Vector2(0.03f, 0.865f), new Vector2(0.7f, 0.905f));
 
             Text total = Label("Total", content, 64, ScoreColor(report.Total / (float)Math.Max(1, report.MaxTotal)));
@@ -203,11 +203,11 @@ namespace Dialog
             if (report.PreviousTotal.HasValue)
             {
                 int diff = report.Total - report.PreviousTotal.Value;
-                previous.text = $"last time with {report.CharacterName}: {report.PreviousTotal.Value}  ({diff:+0;-0;±0})";
+                previous.text = Lang.F($"last time with {report.CharacterName}: {report.PreviousTotal.Value}  ({diff:+0;-0;±0})");
             }
             else
             {
-                previous.text = $"first recorded conversation with {report.CharacterName}";
+                previous.text = Lang.F($"first recorded conversation with {report.CharacterName}");
             }
             Anchor(previous.rectTransform, new Vector2(0.6f, 0.865f), new Vector2(0.97f, 0.9f));
         }
@@ -218,9 +218,11 @@ namespace Dialog
             note.fontStyle = FontStyle.Italic;
             var notes = new List<string>();
             if (!report.EvaluatorOk)
-                notes.Add("The coach model could not finish, so scores are based on the per-message analysis only.");
+                notes.Add(Lang.T("The coach model could not finish, so scores are based on the per-message analysis only."));
             if (!report.Complete)
-                notes.Add($"Short conversation ({report.PlayerTurns} of at least {report.MinTurns} turns): scores are held back.");
+                notes.Add(Lang.F($"Short conversation ({report.PlayerTurns} of at least {report.MinTurns} turns): scores are held back."));
+            if (report.PartlyEnglish)
+                notes.Add(Lang.T("The translator did not answer, so part of the feedback is in English."));
             note.text = string.Join("  ", notes);
             Anchor(note.rectTransform, new Vector2(0.03f, 0.03f), new Vector2(0.75f, 0.08f));
 
@@ -230,7 +232,7 @@ namespace Dialog
             button.targetGraphic = bg;
             button.onClick.AddListener(CloseReport);
             Text label = Label("Label", bg.transform, 26, Color.white);
-            label.text = "Continue";
+            label.text = Lang.T("Continue");
             label.fontStyle = FontStyle.Bold;
             label.alignment = TextAnchor.MiddleCenter;
             Stretch(label.rectTransform, 0, 0);
@@ -255,7 +257,7 @@ namespace Dialog
             {
                 Text t = Label("Axis " + i, radar, 17, MutedColor);
                 t.alignment = TextAnchor.MiddleCenter;
-                t.text = report.Criteria[i].Label;
+                t.text = Lang.T(report.Criteria[i].Label);
                 Place(t.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(170, 44));
                 t.rectTransform.anchoredPosition = RadarPoint(i, report.Criteria.Count, 95f * 1.3f);
             }
@@ -282,7 +284,7 @@ namespace Dialog
             layout.childForceExpandHeight = false;
 
             Text label = Label("Label", bg.transform, 20, Color.white);
-            label.text = c.Label;
+            label.text = Lang.T(c.Label);
             label.gameObject.AddComponent<LayoutElement>().preferredWidth = 210;
 
             Image track = Panel("Track", bg.transform, TrackColor);
@@ -343,9 +345,9 @@ namespace Dialog
 
             Text legend = Label("Legend", row.transform, 20, Color.white);
             legend.supportRichText = true;
-            legend.text = $"<color={Hex(GoodColor)}>■</color>  Helpful moves   {positive}\n" +
-                          $"<color={Hex(NeutralColor)}>■</color>  Neutral   {neutral}\n" +
-                          $"<color={Hex(BadColor)}>■</color>  Hurt rapport   {negative}";
+            legend.text = $"<color={Hex(GoodColor)}>■</color>  {Lang.T("Helpful moves")}   {positive}\n" +
+                          $"<color={Hex(NeutralColor)}>■</color>  {Lang.T("Neutral")}   {neutral}\n" +
+                          $"<color={Hex(BadColor)}>■</color>  {Lang.T("Hurt rapport")}   {negative}";
             legend.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
         }
 
@@ -353,7 +355,7 @@ namespace Dialog
 
         void BuildConversationColumn(RectTransform column)
         {
-            Heading(column, $"Rapport with {report.CharacterName}");
+            Heading(column, Lang.F($"Rapport with {report.CharacterName}"));
             var chartGo = new GameObject("Rapport Chart", typeof(RectTransform));
             chartGo.transform.SetParent(column, false);
             chartGo.AddComponent<LayoutElement>().preferredHeight = 130;
@@ -363,8 +365,8 @@ namespace Dialog
                 Text start = Label("Start", column, 18, MutedColor);
                 start.fontStyle = FontStyle.Italic;
                 start.text = report.StartChange > 0
-                    ? $"Started {report.StartChange} points higher than usual: {report.CharacterName} remembered your last conversation fondly."
-                    : $"Started {-report.StartChange} points lower than usual: {report.CharacterName} had not forgotten how your last conversation went.";
+                    ? Lang.F($"Started {report.StartChange} points higher than usual: {report.CharacterName} remembered your last conversation fondly.")
+                    : Lang.F($"Started {-report.StartChange} points lower than usual: {report.CharacterName} had not forgotten how your last conversation went.");
             }
 
             Heading(column, "Messages  (click one for details)");
@@ -386,7 +388,7 @@ namespace Dialog
             if (first != null)
                 ShowTurnDetail(first);
             else
-                detailText.text = "<color=#999999>No messages.</color>";
+                detailText.text = $"<color=#999999>{Lang.T("No messages.")}</color>";
         }
 
         // ---------- Charts (built from Images, see UiShapes) ----------
@@ -476,48 +478,51 @@ namespace Dialog
             Text line = Label("Line", bg.transform, 19, Color.white);
             line.supportRichText = true;
             string flag = t.Flagged ? $"<color={Hex(BadColor)}><b>!</b></color>  " : "    ";
-            line.text = $"{flag}<color=#999999>{t.Number}.</color>  {WithActions(t.Player ?? "(not stored)")}";
+            line.text = $"{flag}<color=#999999>{t.Number}.</color>  {WithActions(t.PlayerShown ?? t.Player ?? Lang.T("(not stored)"))}";
 
             Text tags = Label("Tags", bg.transform, 16, MutedColor);
             tags.supportRichText = true;
-            string delta = t.AnalysisFailed ? "not analysed" : $"{t.Delta:+0;-0;±0}";
+            string delta = t.AnalysisFailed ? Lang.T("not analysed") : $"{t.Delta:+0;-0;±0}";
             tags.text = $"       {TagList(t)}   <color={Hex(t.Delta > 0 ? GoodColor : t.Delta < 0 ? BadColor : MutedColor)}>{delta}</color>";
         }
 
         void ShowTurnDetail(TurnRecord t)
         {
             var lines = new List<string>();
-            lines.Add($"<b>Message {t.Number}</b>   rapport {t.RapportAfter:0} ({t.Delta:+0;-0;±0}){(t.Strike ? $"   <color={Hex(BadColor)}>strike</color>" : "")}");
+            lines.Add($"<b>{Lang.F($"Message {t.Number}")}</b>   {Lang.F($"rapport {t.RapportAfter:0} ({t.Delta:+0;-0;±0})")}{(t.Strike ? $"   <color={Hex(BadColor)}>{Lang.T("strike")}</color>" : "")}");
             if (t.Npc != null)
-                lines.Add($"<color=#ffdb8c>{report.CharacterName}:</color> {WithActions(t.Npc)}");
+                lines.Add($"<color=#ffdb8c>{Lang.T(report.CharacterName)}:</color> {WithActions(t.NpcShown ?? report.ForPlayer(t.Npc))}");
             foreach (string flag in t.Flags)
-                lines.Add($"<color={Hex(BadColor)}>!</color> {Escape(flag)}");
+                lines.Add($"<color={Hex(BadColor)}>!</color> {Escape(report.ForPlayer(flag))}");
             foreach (string tag in t.Tags)
             {
                 BehaviourDefinition b = analysis.FindBehaviour(tag);
-                lines.Add($"<color={Hex(PolarityColor(tag))}>{Pretty(tag)}</color>: {Escape(!string.IsNullOrEmpty(b?.Explain) ? b.Explain : b?.Description ?? "")}");
+                lines.Add($"<color={Hex(PolarityColor(tag))}>{Pretty(tag)}</color>: {Escape(Lang.T(!string.IsNullOrEmpty(b?.Explain) ? b.Explain : b?.Description ?? ""))}");
             }
-            if (t.Cue == "noticed") lines.Add($"<color={Hex(GoodColor)}>Noticed how {report.CharacterName} was feeling</color>");
-            if (t.Cue == "missed") lines.Add($"<color={Hex(BadColor)}>Missed a hint about how {report.CharacterName} was feeling</color>");
-            if (t.Boundary != null) lines.Add($"<color={Hex(BadColor)}>Crossed a boundary: {Pretty(t.Boundary)}{(t.Strike ? "" : " (first time: a warning, no strike)")}</color>");
+            if (t.Cue == "noticed") lines.Add($"<color={Hex(GoodColor)}>{Lang.F($"Noticed how {report.CharacterName} was feeling")}</color>");
+            if (t.Cue == "missed") lines.Add($"<color={Hex(BadColor)}>{Lang.F($"Missed a hint about how {report.CharacterName} was feeling")}</color>");
+            if (t.Boundary != null) lines.Add($"<color={Hex(BadColor)}>{Lang.F($"Crossed a boundary: {Pretty(t.Boundary)}")}{(t.Strike ? "" : " " + Lang.T("(first time: a warning, no strike)"))}</color>");
             foreach (TriggerHit h in t.Triggers)
-                lines.Add($"<color={Hex(h.HandledWell ? GoodColor : BadColor)}>Touched on {Pretty(h.Id)} ({(h.HandledWell ? "well" : "badly")})</color>");
+                lines.Add($"<color={Hex(h.HandledWell ? GoodColor : BadColor)}>{(h.HandledWell ? Lang.F($"Touched on {Pretty(h.Id)} (well)") : Lang.F($"Touched on {Pretty(h.Id)} (badly)"))}</color>");
             if (t.AnalysisFailed)
-                lines.Add("<color=#999999>This message could not be analysed.</color>");
+                lines.Add($"<color=#999999>{Lang.T("This message could not be analysed.")}</color>");
             SetDetail(lines);
         }
 
         void ShowCriterionDetail(CriterionScore c)
         {
             var lines = new List<string>();
-            lines.Add($"<b>{c.Label}</b>   {c.Score:0.0} / 5   <color=#999999>(coach {(c.EvaluatorScore.HasValue ? c.EvaluatorScore.Value.ToString("0") : "-")}, message analysis {c.LabelScore:0.0})</color>");
+            lines.Add($"<b>{Lang.T(c.Label)}</b>   {c.Score:0.0} / 5   <color=#999999>{Lang.F($"(coach {(c.EvaluatorScore.HasValue ? c.EvaluatorScore.Value.ToString("0") : "-")}, message analysis {c.LabelScore:0.0})")}</color>");
             if (!string.IsNullOrEmpty(c.Comment))
-                lines.Add(Escape(c.Comment));
+                lines.Add(Escape(report.ForPlayer(c.Comment)));
             if (c.EvidenceLine > 0 && !string.IsNullOrEmpty(c.EvidenceQuote))
             {
                 TurnRecord turn = report.Turns.FirstOrDefault(t => t.Line == c.EvidenceLine);
-                string where = turn != null ? $"message {turn.Number}" : $"line {c.EvidenceLine}";
-                lines.Add($"<color=#999999>Evidence ({where}{(c.EvidenceVerified ? "" : ", not found word for word")}):</color> \"{Escape(c.EvidenceQuote)}\"");
+                string where = turn != null ? Lang.F($"message {turn.Number}") : Lang.F($"line {c.EvidenceLine}");
+                // The coach quotes the English; a Bulgarian player gets the whole message as they wrote it.
+                string quote = turn?.PlayerShown ?? c.EvidenceQuote;
+                bool exact = c.EvidenceVerified || turn?.PlayerShown != null;
+                lines.Add($"<color=#999999>{Lang.T("Evidence")} ({where}{(exact ? "" : ", " + Lang.T("not found word for word"))}):</color> \"{Escape(quote)}\"");
             }
             SetDetail(lines);
         }
@@ -536,33 +541,33 @@ namespace Dialog
 
             if (report.EvaluatorOk)
             {
-                Section(list, "Overview", Escape(report.Overview));
+                Section(list, "Overview", Escape(report.ForPlayer(report.Overview)));
                 Section(list, "What went well", Bullets(report.Strengths, GoodColor, "+"));
                 Section(list, "What to work on", Bullets(report.Weaknesses, BadColor, "-"));
 
-                string hint = Escape(report.Recommendation ?? "");
+                string hint = Escape(report.ForPlayer(report.Recommendation) ?? "");
                 TurnRecord rewritten = report.Turns.FirstOrDefault(t => t.Line == report.RewriteLine);
                 if (rewritten != null && !string.IsNullOrEmpty(report.RewriteText))
                 {
-                    hint += $"\n\n<color=#999999>Instead of (message {rewritten.Number}):</color>\n<i>\"{Escape(rewritten.Player)}\"</i>" +
-                            $"\n<color=#999999>you could say:</color>\n<color={Hex(GoodColor)}>\"{Escape(report.RewriteText)}\"</color>";
+                    hint += $"\n\n<color=#999999>{Lang.F($"Instead of (message {rewritten.Number}):")}</color>\n<i>\"{Escape(rewritten.PlayerShown ?? rewritten.Player)}\"</i>" +
+                            $"\n<color=#999999>{Lang.T("you could say:")}</color>\n<color={Hex(GoodColor)}>\"{Escape(report.ForPlayer(report.RewriteText))}\"</color>";
                 }
                 Section(list, "Hint", hint);
             }
             else
             {
-                Section(list, "Overview", "Detailed feedback is not available for this conversation. " +
-                    "The scores on the left come from the per-message analysis; click a message to see what was noticed.");
+                Section(list, "Overview", Lang.T("Detailed feedback is not available for this conversation. " +
+                    "The scores on the left come from the per-message analysis; click a message to see what was noticed."));
             }
 
             if (report.Patterns.Count > 0)
             {
                 var lines = report.Patterns.Select(p =>
                 {
-                    string name = Pretty(p.Behaviour);
+                    string name = $"<color={Hex(p.Repeated ? BadColor : GoodColor)}>{Pretty(p.Behaviour)}</color>";
                     return p.Repeated
-                        ? $"<color={Hex(BadColor)}>{name}</color>: again this time (also in {p.Sessions} of your last {p.OutOf} conversations)"
-                        : $"<color={Hex(GoodColor)}>{name}</color>: avoided this time (it showed up in {p.Sessions} of your last {p.OutOf})";
+                        ? Lang.F($"{name}: again this time (also in {p.Sessions} of your last {p.OutOf} conversations)")
+                        : Lang.F($"{name}: avoided this time (it showed up in {p.Sessions} of your last {p.OutOf})");
                 });
                 Section(list, "Recurring habits", string.Join("\n", lines));
             }
@@ -617,7 +622,7 @@ namespace Dialog
         {
             Text t = Label("Heading", parent, 22, AccentColor);
             t.fontStyle = FontStyle.Bold;
-            t.text = text;
+            t.text = Lang.T(text);
         }
 
         static void Spacer(Transform parent, float height)
@@ -630,7 +635,7 @@ namespace Dialog
         string TagList(TurnRecord t)
         {
             if (t.Tags.Count == 0)
-                return "<color=#777777>no labels</color>";
+                return $"<color=#777777>{Lang.T("no labels")}</color>";
             return string.Join("  ·  ", t.Tags.Select(tag => $"<color={Hex(PolarityColor(tag))}>{Pretty(tag)}</color>"));
         }
 
@@ -645,17 +650,17 @@ namespace Dialog
             string name = report.CharacterName;
             switch (report.EndReason)
             {
-                case ConversationSession.EndTurnLimit: return "Ran its full length";
-                case ConversationSession.EndBoundaryStrikes: return $"{name} ended it: too many boundaries crossed";
-                case ConversationSession.EndRapportLost: return $"{name} lost interest and left";
-                case "player_left_early": return "You left early";
-                default: return "You ended the conversation";
+                case ConversationSession.EndTurnLimit: return Lang.T("Ran its full length");
+                case ConversationSession.EndBoundaryStrikes: return Lang.F($"{name} ended it: too many boundaries crossed");
+                case ConversationSession.EndRapportLost: return Lang.F($"{name} lost interest and left");
+                case "player_left_early": return Lang.T("You left early");
+                default: return Lang.T("You ended the conversation");
             }
         }
 
-        static string Bullets(List<string> items, Color color, string mark)
+        string Bullets(List<string> items, Color color, string mark)
         {
-            return items.Count == 0 ? null : string.Join("\n", items.Select(s => $"<color={Hex(color)}><b>{mark}</b></color>  {Escape(s)}"));
+            return items.Count == 0 ? null : string.Join("\n", items.Select(s => $"<color={Hex(color)}><b>{mark}</b></color>  {Escape(report.ForPlayer(s))}"));
         }
 
         static Color ScoreColor(float fraction)
@@ -665,7 +670,7 @@ namespace Dialog
 
         static string Pretty(string id)
         {
-            return id.Replace('_', ' ');
+            return Lang.T(id.Replace('_', ' '));
         }
 
         static string Hex(Color c)

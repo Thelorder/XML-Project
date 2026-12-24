@@ -116,10 +116,10 @@ namespace Dialog
         }
 
         // One starred word in the middle of a sentence is stress, not a gesture - unless it looks
-        // like a verb ("nice *smiles* thanks").
+        // like a verb ("nice *smiles* thanks", "добре *кимва* благодаря").
         static bool IsEmphasis(string text, Match m, string inner)
         {
-            if (inner.Any(char.IsWhiteSpace) || inner.EndsWith("s") || inner.EndsWith("ing"))
+            if (inner.Any(char.IsWhiteSpace) || inner.EndsWith("s") || inner.EndsWith("ing") || Regex.IsMatch(inner, "(м|ва|ша)$"))
                 return false;
             string before = text.Substring(0, m.Index).TrimEnd();
             string after = text.Substring(m.Index + m.Length);

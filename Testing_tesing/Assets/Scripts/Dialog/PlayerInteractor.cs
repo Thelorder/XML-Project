@@ -27,7 +27,7 @@ namespace Dialog
                 DoorExit door = DoorExit.FindInRange(transform.position, transform.forward);
                 if (door != null)
                 {
-                    manager.UI.SetInteractPrompt(door.PromptText);
+                    manager.UI.SetInteractPrompt(Lang.T(door.PromptText));
                     if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
                         manager.OpenExitConfirm();
                     return;
@@ -40,7 +40,7 @@ namespace Dialog
             CharacterDefinition character = manager.FindCharacter(target.characterId);
             string name = character != null ? character.Name : target.characterId;
             string problem = manager.UnavailableReason(target.characterId);
-            manager.UI.SetInteractPrompt(problem == null ? $"[E]  Talk to {name}" : $"{name}: {problem}");
+            manager.UI.SetInteractPrompt(problem == null ? Lang.F($"[E]  Talk to {name}") : $"{Lang.T(name)}: {Lang.T(problem)}");
 
             if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
                 manager.StartConversation(target);

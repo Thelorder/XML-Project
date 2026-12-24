@@ -124,17 +124,17 @@ namespace Dialog
             layout.childForceExpandHeight = false;
 
             Text eyebrow = CreateText("Eyebrow", card.transform, 14, AmberColor);
-            eyebrow.text = "EXIT DOOR";
+            FixedText.Set(eyebrow, "EXIT DOOR");
             eyebrow.fontStyle = FontStyle.Bold;
             eyebrow.alignment = TextAnchor.MiddleCenter;
 
             Text title = CreateText("Title", card.transform, 34, CreamColor);
-            title.text = "Leave the Blue Moon?";
+            FixedText.Set(title, "Leave the Blue Moon?");
             title.fontStyle = FontStyle.Bold;
             title.alignment = TextAnchor.MiddleCenter;
 
             Text subtitle = CreateText("Subtitle", card.transform, 20, MutedColor);
-            subtitle.text = "Step out and return to the login menu.";
+            FixedText.Set(subtitle, "Step out and return to the login menu.");
             subtitle.alignment = TextAnchor.MiddleCenter;
 
             // Spacer
@@ -159,7 +159,7 @@ namespace Dialog
             leaveButton.onClick.AddListener(Confirm);
 
             Text hint = CreateText("Hint", card.transform, 15, DimColor);
-            hint.text = "Enter  exit      Esc  stay";
+            FixedText.Set(hint, "Enter  exit      Esc  stay");
             hint.alignment = TextAnchor.MiddleCenter;
         }
 
@@ -177,7 +177,7 @@ namespace Dialog
             button.colors = colors;
 
             Text text = CreateText("Label", bg.transform, 21, textColor);
-            text.text = label;
+            FixedText.Set(text, label);
             text.fontStyle = FontStyle.Bold;
             text.alignment = TextAnchor.MiddleCenter;
             Stretch(text.rectTransform, 0f, 0f);

@@ -61,6 +61,8 @@ namespace Dialog
         float shownRapport;
 
         ConversationSession session;
+        // Between the session and this window: translates when the game is in Bulgarian.
+        TranslatedChat chat;
         Text lastPlayerLine;
         Text streamingLine;
         string streamingText;
@@ -96,15 +98,17 @@ namespace Dialog
             noticeText.gameObject.SetActive(!string.IsNullOrEmpty(text));
         }
 
-        public void Open(ConversationSession newSession)
+        // translator: null = the game is in English.
+        public void Open(ConversationSession newSession, ITranslator translator = null)
         {
             session = newSession;
-            session.NpcReplyStarted += OnNpcReplyStarted;
-            session.NpcToken += OnNpcToken;
-            session.NpcReplyCompleted += OnNpcReplyCompleted;
-            session.ReplyFailed += OnReplyFailed;
-            session.TurnAnalyzed += OnTurnAnalyzed;
-            session.Ended += OnEnded;
+            chat = new TranslatedChat(session, translator);
+            chat.ReplyStarted += OnNpcReplyStarted;
+            chat.Token += OnNpcToken;
+            chat.ReplyCompleted += OnNpcReplyCompleted;
+            chat.ReplyFailed += OnReplyFailed;
+            chat.TurnAnalyzed += OnTurnAnalyzed;
+            chat.Ended += OnEnded;
 
             confirmLeave = false;
             queuedSubmit = false;
@@ -112,11 +116,11 @@ namespace Dialog
                 Destroy(child.gameObject);
 
             CharacterDefinition c = session.Character;
-            titleText.text = c.Name;
+            titleText.text = Lang.T(c.Name);
             if (session.Scenario != null)
-                AddNote($"{session.Scenario.Title}. {session.Scenario.PlayerBrief}");
+                AddNote($"{Lang.T(session.Scenario.Title)}. {Lang.T(session.Scenario.PlayerBrief)}");
             foreach (ChatMessage message in session.Transcript)
-                AddLine(message.role, message.content);
+                AddLine(message.role, message.shown ?? message.content);
 
             SetUpRapportBar();
             chatPanel.SetActive(true);
@@ -126,6 +130,7 @@ namespace Dialog
             inputField.text = "";
             SetStatus("");
             RefreshVoiceButton();
+            Voice.Show(!Lang.IsBulgarian);
             RefreshState();
             // Next frame, so the E that opened the chat is not typed into the field.
             focusInput = true;
@@ -133,15 +138,8 @@ namespace Dialog
 
         public void Close()
         {
-            if (session != null)
-            {
-                session.NpcReplyStarted -= OnNpcReplyStarted;
-                session.NpcToken -= OnNpcToken;
-                session.NpcReplyCompleted -= OnNpcReplyCompleted;
-                session.ReplyFailed -= OnReplyFailed;
-                session.TurnAnalyzed -= OnTurnAnalyzed;
-                session.Ended -= OnEnded;
-            }
+            chat?.Close();
+            chat = null;
             session = null;
             streamingLine = null;
             lastPlayerLine = null;
@@ -184,7 +182,7 @@ namespace Dialog
 
         void Submit()
         {
-            if (session == null || session.IsOver || session.IsActorBusy || Voice.IsBusy)
+            if (session == null || session.IsOver || session.IsActorBusy || chat.IsBusy || Voice.IsBusy)
                 return;
 
             string text = inputField.text.Trim();
@@ -204,10 +202,10 @@ namespace Dialog
             confirmLeave = false;
             pendingText = text;
             pendingVoice = Voice.Reading != null && Voice.Reading.StillFits(text) ? Voice.Reading : null;
-            // Add the player's line first: SendPlayerMessage raises NpcReplyStarted before it
+            // Add the player's line first: Send raises ReplyStarted before it
             // returns, and that adds the character's "..." line below whatever is last.
             lastPlayerLine = AddLine("user", text);
-            if (!session.SendPlayerMessage(text, pendingVoice))
+            if (!chat.Send(text, pendingVoice))
             {
                 Destroy(lastPlayerLine.gameObject);
                 lastPlayerLine = null;
@@ -238,7 +236,7 @@ namespace Dialog
         {
             streamingText = "";
             streamingLine = AddLine("assistant", "...");
-            SetStatus($"{session.Character.Name} is thinking...");
+            SetStatus(Lang.F($"{session.Character.Name} is thinking..."));
             RefreshState();
         }
 
@@ -256,6 +254,7 @@ namespace Dialog
             if (streamingLine != null)
                 streamingLine.text = FormatLine("assistant", reply);
             streamingLine = null;
+            scrollToBottom = true;
             SetStatus("");
             RefreshVoiceButton();
             RefreshState();
@@ -273,7 +272,7 @@ namespace Dialog
             // Give the message back so the player can resend it.
             inputField.text = pendingText;
             Voice.Restore(pendingVoice);
-            SetStatus("Could not get a reply: " + error);
+            SetStatus(Lang.F($"Could not get a reply: {error}"));
             Debug.LogError("[Dialog] Actor LLM error: " + error);
             RefreshState();
             FocusInput();
@@ -303,8 +302,8 @@ namespace Dialog
             queuedSubmit = false;
             string name = session.Character.Name;
             SetStatus(reason == ConversationSession.EndBoundaryStrikes || reason == ConversationSession.EndRapportLost
-                ? $"{name} has ended the conversation. Press Esc to close."
-                : "The conversation has ended. Press Esc to close.");
+                ? Lang.F($"{name} has ended the conversation. Press Esc to close.")
+                : Lang.T("The conversation has ended. Press Esc to close."));
             RefreshState();
         }
 
@@ -319,22 +318,22 @@ namespace Dialog
             }
 
             confirmLeave = true;
-            SetStatus($"Leaving now ends the conversation early (minimum {session.Character.Rules.MinTurns} turns). Press Esc again to leave.");
+            SetStatus(Lang.F($"Leaving now ends the conversation early (minimum {session.Character.Rules.MinTurns} turns). Press Esc again to leave."));
         }
 
         void RefreshState()
         {
             CharacterDefinition c = session.Character;
-            turnText.text = $"Turn {session.PlayerTurns} / {c.Rules.MaxTurns}" +
-                (session.ReachedMinTurns ? "" : $"   ·   at least {c.Rules.MinTurns} before leaving") +
-                $"   ·   {c.Difficulty}";
+            turnText.text = Lang.F($"Turn {session.PlayerTurns} / {c.Rules.MaxTurns}") +
+                (session.ReachedMinTurns ? "" : "   ·   " + Lang.F($"at least {c.Rules.MinTurns} before leaving")) +
+                $"   ·   {Lang.T(c.Difficulty)}";
 
             // Typing is allowed while the analyzer works; sending waits for it (queuedSubmit).
-            bool canType = !session.IsOver && !session.IsActorBusy;
+            bool canType = !session.IsOver && !session.IsActorBusy && !chat.IsBusy;
             inputField.interactable = canType;
             sendButton.interactable = canType;
             Voice.SetAvailable(canType);
-            hintText.text = session.IsOver ? "Esc  close" : "Enter  send      Esc  leave";
+            hintText.text = Lang.T(session.IsOver ? "Esc  close" : "Enter  send      Esc  leave");
         }
 
         void SetStatus(string text)
@@ -365,7 +364,7 @@ namespace Dialog
             if (voiceButton == null)
                 return;
             DialogSpeech speech = DialogManager.Instance?.Speech;
-            bool available = speech != null && speech.IsEnabled;
+            bool available = speech != null && speech.IsEnabled && !Lang.IsBulgarian;
             voiceButton.gameObject.SetActive(available);
             if (!available)
                 return;
@@ -396,7 +395,7 @@ namespace Dialog
 
         string FormatLine(string role, string content)
         {
-            string speaker = role == "user" ? "You" : session.Character.Name;
+            string speaker = Lang.T(role == "user" ? "You" : session.Character.Name);
             // Break up '<' so the player can't inject rich-text tags.
             string text = string.Join(" ", ActionText.Split(content).Select(p =>
             {
@@ -542,7 +541,7 @@ namespace Dialog
             pipLayout.childForceExpandWidth = false;
 
             Text label = CreateText("Label", panel, 16, MutedColor);
-            label.text = "Rapport";
+            FixedText.Set(label, "Rapport");
             label.alignment = TextAnchor.MiddleCenter;
             RectTransform labelRect = label.rectTransform;
             labelRect.anchorMin = new Vector2(0f, 0f);
@@ -633,6 +632,7 @@ namespace Dialog
             inputField = CreateInputField(row.transform);
             inputField.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
             sendButton = CreateButton(row.transform, "Send");
+            FixedText.Set(sendButton.GetComponentInChildren<Text>(), "Send");
             sendButton.gameObject.AddComponent<LayoutElement>().preferredWidth = 140;
             sendButton.onClick.AddListener(Submit);
             Voice = gameObject.AddComponent<VoiceInput>();
@@ -651,7 +651,7 @@ namespace Dialog
             field.targetGraphic = bg;
 
             Text placeholder = CreateText("Placeholder", bg.transform, 22, MutedColor);
-            placeholder.text = "Say something...   *put actions between stars*";
+            FixedText.Set(placeholder, "Say something...   *put actions between stars*");
             placeholder.fontStyle = FontStyle.Italic;
             Stretch(placeholder.rectTransform, 14, 10);
 

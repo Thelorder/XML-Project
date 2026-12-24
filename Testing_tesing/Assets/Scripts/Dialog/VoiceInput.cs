@@ -80,6 +80,12 @@ namespace Dialog
             column.SetActive(true);
         }
 
+        // Hidden while the game is in Bulgarian: recordings are written down in English.
+        public void Show(bool on)
+        {
+            column.SetActive(on && listener != null);
+        }
+
         // false while the character is answering or the conversation is over.
         public void SetAvailable(bool on)
         {

@@ -20,13 +20,16 @@ namespace Dialog
         };
 
         readonly string namePrefix;
+        readonly bool keepActions;
         readonly StringBuilder raw = new StringBuilder();
         int committedIndex;
         bool prefixResolved;
         bool strippedLeadingQuote;
 
-        public SpeechTextChunker(string characterName)
+        // keepActions: leave the *actions* in, for text that is shown instead of spoken.
+        public SpeechTextChunker(string characterName, bool keepActions = false)
         {
+            this.keepActions = keepActions;
             namePrefix = string.IsNullOrEmpty(characterName) ? "" : characterName + ":";
         }
 
@@ -55,7 +58,7 @@ namespace Dialog
             {
                 string slice = text.Substring(committedIndex, endExclusive - committedIndex);
                 committedIndex = endExclusive;
-                string spoken = ActionText.Spoken(slice);
+                string spoken = Take(slice);
                 if (!string.IsNullOrWhiteSpace(spoken))
                     chunks.Add(spoken);
             }
@@ -67,7 +70,7 @@ namespace Dialog
         {
             string text = raw.ToString();
             if (text.Length == 0 && !string.IsNullOrEmpty(cleanReply))
-                return ActionText.Spoken(cleanReply);
+                return Take(cleanReply);
 
             if (!prefixResolved)
                 ForceResolveLeadingPrefix(text);
@@ -80,8 +83,10 @@ namespace Dialog
                 remaining = remaining.Substring(0, remaining.Length - 1);
 
             committedIndex = text.Length;
-            return ActionText.Spoken(remaining);
+            return Take(remaining);
         }
+
+        string Take(string text) => keepActions ? text.Trim() : ActionText.Spoken(text);
 
         bool ResolveLeadingPrefix(string text)
         {

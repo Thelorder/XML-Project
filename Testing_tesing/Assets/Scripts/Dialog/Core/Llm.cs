@@ -12,6 +12,8 @@ namespace Dialog
         public VoiceReading voice;
         // A recording for the model to listen to (WAV, base64).
         public string audio;
+        // What the player saw or wrote when that was not English (null = the same as content).
+        public string shown;
 
         public ChatMessage(string role, string content)
         {
