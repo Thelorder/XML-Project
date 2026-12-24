@@ -37,6 +37,8 @@ namespace Dialog.EditorTools
                 {
                     if (GUILayout.Button("Run analyzer cases"))
                         RunAnalyzerCases();
+                    if (GUILayout.Button("Run recognition cases"))
+                        RunRecognitionCases();
                     if (GUILayout.Button("Run evaluator calibration"))
                         RunCalibration();
                     if (GUILayout.Button("Run memory cases"))
@@ -76,6 +78,15 @@ namespace Dialog.EditorTools
             Begin("Running analyzer cases...");
             new AnalyzerCaseRunner(data, client, Log).Run(root, (passed, total) =>
                 Finish($"Analyzer cases passed: {passed}/{total} ({(total > 0 ? 100.0 * passed / total : 0):0}%)"));
+        }
+
+        void RunRecognitionCases()
+        {
+            if (!Prepare("recognition-cases.xml", out GameData data, out OllamaClient client, out XElement root))
+                return;
+            Begin("Running recognition cases...");
+            new RecognitionCaseRunner(data, client, Log).Run(root, (right, total) =>
+                Finish($"Lines recognised: {right}/{total}"));
         }
 
         void RunCalibration()

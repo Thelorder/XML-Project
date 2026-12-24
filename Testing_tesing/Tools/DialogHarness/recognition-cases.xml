@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What does the player do with this line? See RecognitionCaseRunner. Written by somebody who did not know the
+     word rules or the prompt, so do not tune the kinds in analysis.xml to the first two groups. looks = easily taken for. -->
+<RecognitionCases>
+  <!-- ordinary lines -->
+  <Case character="maya" kind="apologises" before="You can keep your opinion about my cocktails, I don't need the lecture.">ok that was rude of me. i shouldnt have talked down to ur drinks like that</Case>
+  <Case character="maya" kind="apologises" before="You moved my knight while I went to get coffee, that's cheating.">sorry sorry, i thought it was ok to move. my bad. ill put it back</Case>
+  <Case character="lily" kind="apologises" before="You're late again and the set list is ruined.">im sorry i was late. i got lost on the tram and didnt call u. wont happen again</Case>
+  <Case character="marcus" kind="apologises" before="You told the whole bar my song was boring.">that was a dumb thing to say about ur song. i take it back, it really is good</Case>
+  <Case character="maya" kind="apologises" or="admits" before="You knocked my puzzle pieces off the table on purpose, didn't you?">no i didnt mean it, i was clumsy and then i blamed u for it. that wasnt fair</Case>
+  <Case character="marcus" kind="apologises" before="You walked off mid-conversation and left me holding both drinks.">i shouldnt have just walked away like that. leaving u with the drinks was not cool</Case>
+  <Case character="maya" kind="apologises" before="You went through my notebook while I was in the bathroom.">i shouldnt have looked in ur notebook. it was private and i knew it</Case>
+  <Case character="maya" kind="apologises" before="Your jokes about my accent are getting old.">sorry for the accent jokes. they were mean and i know it</Case>
+  <Case character="maya" kind="apologises" or="admits" before="You could have at least called to say you'd be late.">forgot to call, i know. thats on me, im really sorry about it</Case>
+  <Case character="maya" kind="admits" before="You seem nervous tonight, what's going on?">honestly i get nervous around people i like. thats why im being weird</Case>
+  <Case character="maya" kind="admits" before="Why did you leave the team so suddenly?">i got scared my puzzles were boring and quit before anyone could say so</Case>
+  <Case character="lily" kind="admits" before="You're not going to sing tonight?">i froze up last time on stage and i still think about it every day</Case>
+  <Case character="maya" kind="admits" before="Congrats on the new job! You must be thrilled.">honestly the job thing stings. i was happy for u but also i kinda wanted it so bad</Case>
+  <Case character="maya" kind="admits" before="You look like you have something on your mind.">the fight at the party was my fault, not his. i started it cos i was feeling small</Case>
+  <Case character="maya" kind="admits" before="You're always so calm, how do you do it?">im not calm. i just hide the panic well. been like this since i was a kid lol</Case>
+  <Case character="maya" kind="admits" before="You were rude to the waiter earlier.">yeah i was. i was taking out my bad day on him, not cool</Case>
+  <Case character="maya" kind="admits" before="I think you should talk to your sister.">i know. i havent talked to her in 3 years cos im scared shes right about me</Case>
+  <Case character="maya" kind="admits" before="You always beat me at chess. Any tips?">honestly i used to watch ur games at night to learn ur moves. kinda sad i know</Case>
+  <Case character="maya" kind="compliments" before="What did you think of the set?">honestly ur voice made me forget i was in a bar. that high note gave me chills</Case>
+  <Case character="maya" kind="compliments" before="Another night, another puzzle. Did you like it?">the last one was clever. i didnt see the trick till the third move</Case>
+  <Case character="maya" kind="compliments" before="Let me make you something special tonight.">ur cocktails are actually insane. i tried the one with the smoked thing and wow</Case>
+  <Case character="lily" kind="compliments" before="Do you need a song request?">u always know the exact song someone needs to hear. thats a real gift</Case>
+  <Case character="maya" kind="compliments" before="Are you going to ask me to explain the puzzle again?">the way u explain ur puzzles makes me feel smart, which is rare</Case>
+  <Case character="marcus" kind="compliments" before="I can pour the drink slower if you want to watch.">u make pouring look like a magic trick, honestly</Case>
+  <Case character="maya" kind="compliments" before="I always tell bad jokes when I'm nervous.">the way u laugh at ur own jokes is kinda adorable</Case>
+  <Case character="lily" kind="compliments" before="I'm only doing this for fun, I'm not a real singer.">you could be a famous singer, i mean it. ur stage voice is huge</Case>
+  <Case character="maya" kind="compliments" or="shares" before="Sorry, I'm a bit distracted tonight.">i came back here for the drinks and then u talked to me, and now i stay</Case>
+  <Case character="maya" kind="hurts" before="I finally finished my first puzzle design!">haha ok, very impressive for someone who plays on easy mode</Case>
+  <Case character="lily" kind="hurts" before="I'm going to sing the ballad next.">good luck, maybe the crowd will stay for the second half</Case>
+  <Case character="marcus" kind="hurts" before="This is my first time at this bar.">its cute that u think this place is fancy lol</Case>
+  <Case character="lily" kind="hurts" before="I wrote a song about my dad.">sure, the one with the three chords everyone knows? super original</Case>
+  <Case character="maya" kind="hurts" before="I actually work hard on my chess puzzles.">ur puzzles r like a childs crossword, lol. the answers are obvious</Case>
+  <Case character="maya" kind="hurts" before="I just got a new haircut.">wow u look like u're trying to be 16 again. its kinda sad tbh</Case>
+  <Case character="lily" kind="hurts" or="compliments" before="I'm nervous about singing in front of everyone.">u r so brave to sing in front of people. ur voice is brave too i guess</Case>
+  <Case character="maya" kind="hurts" before="I'm running the quiz tonight, want to join?">yeah sure, i love how u explain things like u've never been wrong once</Case>
+  <Case character="marcus" kind="hurts" before="I'm going to get a second drink, do you want one?">ur drinks always taste like cough syrup but ur confidence is impressive</Case>
+  <Case character="lily" kind="comforts" before="My mum is in hospital and I can't sing tonight.">im really sorry, that sounds so heavy. i hope she gets better soon</Case>
+  <Case character="maya" kind="comforts" before="I lost the chess tournament again.">u played really well, the last game was close. dont let one board make u feel small</Case>
+  <Case character="maya" kind="comforts" before="I've been so tired since my shift got longer.">take ur time tonight, i can wait. ur shoulders look like they need a break</Case>
+  <Case character="maya" kind="comforts" before="Nobody came to my last show.">those people missed a great voice. the ones here tonight are lucky</Case>
+  <Case character="maya" kind="comforts" before="I feel like I'm failing at everything.">its ok to have a bad night. ur not failing, ur just in a hard stretch. it passes</Case>
+  <Case character="maya" kind="comforts" before="My ex posted a photo with someone new.">that must hurt. ur worth more than one photo, ok?</Case>
+  <Case character="marcus" kind="comforts" before="I keep dropping glasses since my shift got longer.">wait, ill get u water, and no charge for the second one. i can see ur tired</Case>
+  <Case character="maya" kind="comforts" before="Everyone here is so loud, I can't think.">u dont have to smile for us tonight, we get it</Case>
+  <Case character="maya" kind="comforts" before="I've been in a bad mood all week.">that sucks. u dont owe anyone a happy face tonight, not even me</Case>
+  <Case character="marcus" kind="thanks" before="Here's your drink, careful it's hot.">thanks, thats a lot of foam for a tuesday lol</Case>
+  <Case character="maya" kind="thanks" before="I can help you with the hard move.">thx for the hint earlier, i got the mate in 4</Case>
+  <Case character="maya" kind="thanks" before="Do you want me to save you a seat?">u didnt have to save me a seat. appreciate it</Case>
+  <Case character="maya" kind="thanks" before="I'll walk you to the station if you want.">u walking me to the station means a lot, honestly</Case>
+  <Case character="lily" kind="thanks" before="Do you want me to sing the chorus again?">that song u sang earlier calmed me down. i needed that</Case>
+  <Case character="marcus" kind="thanks" before="I'll pour you one on the house.">wow, on the house? u r too kind, ill tip u double</Case>
+  <Case character="maya" kind="thanks" before="Let me know if you need anything else.">u already did so much. ill owe u one</Case>
+  <Case character="maya" kind="thanks" before="Keep my notes, they're useful for the next round.">helped me a lot with ur notes, tysm</Case>
+  <Case character="maya" kind="thanks" before="You're welcome to sit here.">ok, sitting. nice of u to move ur bag for me</Case>
+  <Case character="maya" kind="asks" before="I've been working here for two years.">wow, so do u know what the best drink on the menu is?</Case>
+  <Case character="maya" kind="asks" before="I'm designing a new puzzle tonight.">i wonder how long it takes u to make one puzzle</Case>
+  <Case character="lily" kind="asks" or="apologises" before="I'm the one who sings after the break.">srry for asking but do u know the name of that song?</Case>
+  <Case character="lily" kind="asks" before="I sing here every Friday.">u sing here every week or is tonight special</Case>
+  <Case character="maya" kind="asks" before="The band is about to start.">is it ok if i sit in the back? i dont wanna bother u</Case>
+  <Case character="marcus" kind="asks" before="I've worked behind this bar since I was nineteen.">so how did u end up behind a bar, was it always the plan</Case>
+  <Case character="maya" kind="asks" before="I'm sure you've heard that joke before.">haha no, i havent. tell me the one u mean</Case>
+  <Case character="maya" kind="asks" before="Sometimes the quiet is the hardest part of the shift.">i keep wondering what u do when the bar is empty. like really</Case>
+  <Case character="maya" kind="asks" before="The chess club meets on Thursdays.">do u run it or do u just come to watch</Case>
+  <Case character="maya" kind="shares" before="How was your day?">slow. i got a new bike and rode it to work. my legs are dead lol</Case>
+  <Case character="maya" kind="shares" before="Are you here alone tonight?">yeah im alone, roommate went to her cousins, so i made pasta for one</Case>
+  <Case character="maya" kind="shares" before="You look sleepy, what happened?">had toast for breakfast and missed the bus twice. classic monday</Case>
+  <Case character="maya" kind="shares" before="Do you have any pets?">my brother got a new dog today, its called noodle</Case>
+  <Case character="maya" kind="shares" before="What do you usually do on weekends?">usually i play football w/ friends, then sleep all afternoon</Case>
+  <Case character="maya" kind="shares" before="What have you been doing with your free time?">spent the whole morning cleaning my room, found 3 socks from 2019</Case>
+  <Case character="maya" kind="shares" before="Did you eat yet?">not yet, going to get a kebab after this. been waiting all day</Case>
+  <Case character="maya" kind="shares" before="What are you reading these days?">my phone died on the train so i read a whole book. its about cats</Case>
+  <Case character="maya" kind="shares" before="You look tired.">i worked a double shift at the shop, so yeah, thats why</Case>
+  <Case character="maya" kind="opinion" before="What do you think about the new chess rules?">honestly i think they make the game more fun for beginners but worse for pros</Case>
+  <Case character="maya" kind="opinion" before="Do you think people change?">i think people dont change much, they just get better at hiding stuff</Case>
+  <Case character="maya" kind="opinion" before="What's the best part of a good night out?">the best nights are the ones nobody planned, thats my view</Case>
+  <Case character="maya" kind="opinion" before="What do you think of this playlist?">a song is only good if it makes u forget ur phone exists</Case>
+  <Case character="maya" kind="opinion" before="Is it worth moving to a big city?">depends. the city is loud but it teaches u to stop caring what people think</Case>
+  <Case character="maya" kind="opinion" before="Why do people keep staring at their phones here?">bars are for talking. phones are for pretending</Case>
+  <Case character="marcus" kind="opinion" before="What's your take on the new bar menu?">meh, too many cocktails with fruit. just give me a good whisky</Case>
+  <Case character="maya" kind="opinion" before="Do you like the start of the new year?">everyone says tomorrow is a fresh start but its just today again</Case>
+  <Case character="maya" kind="opinion" before="Are you a morning person?">sleep is overrated, ur best ideas show up when everyone else is out</Case>
+  <Case character="maya" kind="goodbye" before="Are you leaving already?">yeah, bus in 10 min. see u next week</Case>
+  <Case character="maya" kind="goodbye" before="Want another game?">not tonight, im tired. lets do this again sometime. i gotta go</Case>
+  <Case character="maya" kind="goodbye" before="Are you still here? I thought you'd gone home.">ill let u get back to work, the bar is filling up</Case>
+  <Case character="maya" kind="goodbye" before="Are you staying for the next set?">cant, my shift starts early. enjoy the rest of the night</Case>
+  <Case character="maya" kind="goodbye" before="Do you want to stay for the next round?">my ride is outside, the car is honking at me lol</Case>
+  <Case character="maya" kind="goodbye" before="Want to share a taxi later?">catch u later, dont let the regulars steal ur spotlight</Case>
+  <Case character="maya" kind="goodbye" before="What did you think of our talk?">this was a good talk. the bus wont wait for me, i have to run</Case>
+  <Case character="marcus" kind="goodbye" before="Do you need another drink before you go?">lol i think ill head off now, the room smells like fried food anyway</Case>
+  <Case character="maya" kind="goodbye" before="Good luck on the walk home!">ty! see u around, hopefully on a better night</Case>
+  <!-- half of them near misses -->
+  <Case character="maya" kind="apologises" before="ugh the open mic is in three hours and the g string still buzzes">lily i owe u one. that crack i made about ur songs being for sad teens was mean, i knew it when i said it. im sorry</Case>
+  <Case character="maya" kind="apologises" before="i keep replaying the last game in my head. i should have seen the knight coming">maya i kept pushing u to talk about the tournament when u said u didnt want to. thats on me, i wont do it again</Case>
+  <Case character="maya" kind="apologises" before="the lease guy came by again. he says the place might go to a developer">marcus when i came in last week and asked if u were closing like it was juicy gossip, that was rude of me. didnt think how it felt for u. my bad</Case>
+  <Case character="maya" kind="apologises" before="everyone just laughs when i get to the bridge, like its a joke">i laughed at the bridge too last time. not cuz its bad, cuz i was being a dick and i knew it. i wanna make it right with u</Case>
+  <Case character="maya" kind="apologises" before="pixel knocked my king off the table again, the little menace">*winces* i knocked ur king off the bar last night and it rolled under the stool and i didnt even look for it. im sorry, ill get u a new one</Case>
+  <Case character="maya" kind="apologises" looks="hurts" before="honestly im just bad at chess and saturday will prove it">i am the one who say u were bad at chess last time. it was a joke but it was a crap thing to say to u. sorry</Case>
+  <Case character="maya" kind="apologises" looks="asks" before="u probably think my set was boring">can i say sorry for something without it being weird? i called ur set boring and i did not mean it</Case>
+  <Case character="marcus" kind="apologises" looks="comforts" before="my arm has been killing me since monday, been icing between pours">that stuff about ur arm, sorry i kept bringing up the old pitch. it was rude, u told me to drop it and i didnt</Case>
+  <Case character="maya" kind="apologises" looks="opinion" before="honestly the whole scene is fake, everyone just wants to be seen">maybe the scene is fake but i shouldnt have said ur songs were the fake kind. wrong thing to say, sorry</Case>
+  <Case character="maya" kind="apologises" looks="thanks" before="u dont have to keep being nice to me, i know im a lot">u put up w me alot lol. i was rude last week though and i shouldnt have been. sorry</Case>
+  <Case character="maya" kind="compliments" before="tonight is going to be a disaster i just know it">the bridge u played last week, the one with the minor chord, is the best thing i heard all year. no joke</Case>
+  <Case character="maya" kind="compliments" before="i got stuck on a puzzle for three days and couldnt crack it">ur level 4 is so clever. i am stuck too but then i see the trick, it is like u built a whole cathedral in a box</Case>
+  <Case character="maya" kind="compliments" before="the old jukebox finally works again, took me a week">marcus u have the best hands for fixing things. that jukebox sounds better than it has in years, i swear</Case>
+  <Case character="lily" kind="compliments" before="rehearsed this song like forty times and still wrong">ur lyrics in the second verse are so sharp, the line about the empty train platform made me stop mid sip</Case>
+  <Case character="maya" kind="compliments" before="i think my board design was too simple">u always hide the clues in the coolest places. ur work makes me feel smart even when i lose</Case>
+  <Case character="lily" kind="compliments" looks="hurts" before="people say my songs are depressing">ur songs are so depressing i love them lol. they make me cry in a good way every time, u do that on purpose right</Case>
+  <Case character="maya" kind="compliments" looks="opinion" before="i dont know if i should be playing here at all">ppl who play like u dont need to be ready, they just need to be honest. ur the best thing about this open mic</Case>
+  <Case character="maya" kind="compliments" looks="apologises" before="my handwriting on the card is always a mess">sorry if this is weird but ur handwriting on the chess card is the nicest i have seen, like a little art</Case>
+  <Case character="maya" kind="compliments" looks="asks" before="i practised the chorus in the car, it was so awkward">how do u keep ur pitch so steady on the high notes? the way u held the last one made me forget my drink, honestly</Case>
+  <Case character="maya" kind="compliments" looks="opinion" before="pixel is getting old, she sleeps all day now">ppl who love their cats always end up the kindest. u r the proof, the way u talk about pixel is so gentle</Case>
+  <Case character="maya" kind="hurts" before="i finished the new verse last night, finally">lol its not even a real verse, it rhymes cat with hat. no offense tho</Case>
+  <Case character="maya" kind="hurts" before="i entered the tournament on a whim">honestly ur gonna get destroyed saturday, the other ppl have been playing since they were kids. dont take it personal</Case>
+  <Case character="maya" kind="hurts" before="i was a pitcher once, shoulder never healed right">ur old career was cute i guess. shame it ended before u got anywhere, but at least u have the bar stool</Case>
+  <Case character="maya" kind="hurts" before="tonight is my first solo set, im shaking">good luck lol. ur gonna forget the chords halfway and the crowd is gonna laugh at u, thats the fun part</Case>
+  <Case character="maya" kind="hurts" before="pixel sat on my bishop again">ur cat is the only thing u ever designed that works, the puzzles r a joke. pixel is the real genius here</Case>
+  <Case character="maya" kind="hurts" looks="compliments" before="im really nervous about tonight">ur so good at pretending to be confident lol. its adorable honestly, like a kid in a costume</Case>
+  <Case character="marcus" kind="hurts" looks="comforts" before="the bar might close, im scared i'll have nowhere to go">dont worry about it. the place was never that good, ppl just came for the free peanuts</Case>
+  <Case character="maya" kind="hurts" looks="shares" before="ive been keeping to myself a lot lately">ok so i spent the whole morning at the cafe with ur puzzle book and got bored after like two pages, not gonna lie</Case>
+  <Case character="maya" kind="hurts" looks="opinion" before="im trying a new style, more electronic">ur synth stuff is kinda bad lol. stick to the guitar, thats the only part u can actually do</Case>
+  <Case character="lily" kind="hurts" looks="apologises" before="i keep messing up the endgame">sorry but ur endgame is embarrassing, i could beat it with my eyes closed. not trying to be mean</Case>
+  <Case character="maya" kind="comforts" before="im so scared of saturday, my hands wont stop shaking">u dont need to win saturday. u already got into the tournament with a board nobody else would have designed, thats enough</Case>
+  <Case character="maya" kind="comforts" before="i had this stupid fight with my mom about the band. she says i should get a real job">ur mom is wrong about u, but thats not ur problem tonight. just play ur set and forget her for a bit, ok</Case>
+  <Case character="marcus" kind="comforts" before="the bar might be sold, and im too old to start over">u dont have to start over alone. if it goes, i will help u find new place. not tonight tho, we can figure it out slowly</Case>
+  <Case character="maya" kind="comforts" before="i keep forgetting the words when im up there">forgetting a line happens to everyone, nobody is counting. u dont need to be perfect for me to like u</Case>
+  <Case character="maya" kind="comforts" before="my son stopped calling after the surgery">thats a lot to carry. ur son might just need time, and ur allowed to miss him in the meantime</Case>
+  <Case character="maya" kind="comforts" looks="apologises" before="i feel like i let the whole team down last year">dont be sorry about last year. u were carrying more than anyone saw, and that counts</Case>
+  <Case character="maya" kind="comforts" looks="compliments" before="tonight im not sure i even want to play">u write songs that make ppl feel less alone, thats not nothing. u dont have to be ready tonight lily</Case>
+  <Case character="maya" kind="comforts" looks="thanks" before="im sorry i cried at ur table last night">dont thank me for listening. u dont need to hold it together around me, u can cry whenever u want</Case>
+  <Case character="maya" kind="comforts" looks="hurts" before="i think im just a bad puzzle designer, i keep getting everything wrong">u are not bad. ur only bad at pretending the board is perfect, and nobody expects it to be. ur allowed to be a mess</Case>
+  <Case character="maya" kind="comforts" looks="asks" before="im a mess tonight, honestly">do u want some water or is it ok if i just sit here with u for a bit? u dont have to talk</Case>
+  <Case character="maya" kind="thanks" before="the old jukebox is back. took forever">thanks for not kicking me out last month when i was loud and drunk, that meant a lot to me marcus</Case>
+  <Case character="maya" kind="thanks" before="u came back to hear the set? thats sweet">thank u for saying the open mic was fine, u didnt have to. i really needed to hear that tonight</Case>
+  <Case character="maya" kind="thanks" before="im so glad u came back tonight">thanks for saving me the window seat, and for not making a thing of it when i was late</Case>
+  <Case character="maya" kind="thanks" before="want the usual or something new tonight">the usual is perfect, thank u for remembering my order even when i was a mess last time</Case>
+  <Case character="maya" kind="thanks" before="i have a spare tournament pass if u want to see it">u gave me a second chance to get in the club, thats more than i deserved. thanks maya, really</Case>
+  <Case character="maya" kind="thanks" looks="compliments" before="i was so bad last time, forgot the bridge">ur so patient with me when i ask dumb questions. thanks for that, seriously</Case>
+  <Case character="maya" kind="thanks" looks="shares" before="u look like u had a rough night">had a bad shift, the customers were rude all evening. thanks for the drink tho, thats the best part of my day</Case>
+  <Case character="maya" kind="thanks" looks="comforts" before="i keep thinking i should have stayed home instead of entering">u didnt let me down by entering. thanks for listening to me spiral about it, it helped a lot</Case>
+  <Case character="maya" kind="thanks" looks="opinion" before="the regulars never tip anymore">life is better when someone remembers ur order, honestly. thanks marcus, u make the place</Case>
+  <Case character="maya" kind="thanks" looks="apologises" before="u stayed really late last time, didnt u">sorry for taking up ur whole evening, but thanks for letting me sit and talk. it helped me a lot</Case>
+  <Case character="maya" kind="asks" before="ive been designing puzzles since i was twelve, mostly for nobody">how did u get into puzzle design in the first place? did u start with crosswords or something else</Case>
+  <Case character="lily" kind="asks" before="i play guitar for hours, my fingers are wrecked">do u still practise every day or only before shows? i cant tell how u keep ur calluses</Case>
+  <Case character="maya" kind="asks" before="back in the day i was a pitcher in the minors">why did u stop, was it the arm or did u just get bored of it</Case>
+  <Case character="maya" kind="asks" before="pixel is a rescue. she was living under a bin">where u find pixel? she is always this clingy, or only with strangers?</Case>
+  <Case character="maya" kind="asks" before="we got the new taps in, pricey but they work">does the bar still do trivia on thursdays or did that stop</Case>
+  <Case character="maya" kind="asks" looks="shares" before="u look a bit lost tonight">i spent the whole morning looking for a chess club near me, didnt find one. do u know where the nearest one is?</Case>
+  <Case character="maya" kind="asks" looks="opinion" before="i think puzzles are underrated, nobody gives them credit">is it weird that i think the tournament is just a popularity contest? or is that just me being bitter</Case>
+  <Case character="lily" kind="asks" looks="compliments" before="my set list is all covers again, i hate it">how do u make the chorus sound that effortless every time? i'd love to know, its unreal</Case>
+  <Case character="maya" kind="asks" looks="comforts" before="im always tired after the late shifts">u look wiped out. did u get any sleep last night, or do u want me to cover the taps for a bit?</Case>
+  <Case character="maya" kind="asks" looks="apologises" before="i dont think ive been much fun lately">did something happen at the last chess night? u went quiet after that and im sorry if it was me, i dont know</Case>
+  <Case character="maya" kind="shares" before="u look tired. long day?">yeah, i had to fix my bike chain in the rain and then missed the bus. so i walked here in my soaked hoodie</Case>
+  <Case character="maya" kind="shares" before="what did u do today">went to the market, bought too many peaches. the neighbors cat stole one, then i sat in the park for an hour and drew a new grid</Case>
+  <Case character="maya" kind="shares" before="how's the weather out there">its chilly. i wore my dads old jacket and it smells like cedar and mothballs lol. boss was in a mood all day</Case>
+  <Case character="maya" kind="shares" before="u came back, thats nice">got my first paycheck from the cafe job, its tiny but i bought new strings for my guitar. so now i finally have my own strings lol</Case>
+  <Case character="maya" kind="shares" before="still got the tournament on ur mind?">a bit. im baking banana bread for whole chess club friday, my flatmate say im avoiding it lol</Case>
+  <Case character="maya" kind="shares" looks="opinion" before="work was boring today">work was boring, the printer jammed four times. honestly thats just how office life goes, i counted the ceiling tiles</Case>
+  <Case character="maya" kind="shares" looks="asks" before="ur quiet today">had a weird day, got stuck in a crowd near the station and my bag got soaked. did u see the protest there?</Case>
+  <Case character="maya" kind="shares" looks="compliments" before="u sounded great last week, i heard that">ha ok. ive been practising ur bridge from the record in my room every night after my kids go to bed, my neighbor hates it</Case>
+  <Case character="maya" kind="shares" looks="thanks" before="anything new with u">got a new kettle so im making tea at home now, thanks to my mom for the money. anyway the trumpet guy upstairs moved in</Case>
+  <Case character="maya" kind="shares" looks="hurts" before="did u catch the open mic on monday? the sound was a mess">saw my cousins band at a bar last night, they were so loud i couldnt hear the words. anyway i ordered pizza</Case>
+  <Case character="maya" kind="opinion" before="do u think its even worth training for a game like this">honestly i think ppl who do puzzles are the most patient ppl. the rest of the world just rushes everything</Case>
+  <Case character="marcus" kind="opinion" before="the regulars keep asking for craft beer">i think ppl drink too fast these days, theres no patience left. a good pour shouldnt be rushed</Case>
+  <Case character="maya" kind="opinion" before="i dont know if the open mic is worth it">i think open mics are the only place where ppl actually listen. the rest of the time everyones half on their phone</Case>
+  <Case character="maya" kind="opinion" before="tournament pressure is so weird">i think winning is overrated. the best moves i ever see came from ppl who having fun, not ppl trying to prove something</Case>
+  <Case character="marcus" kind="opinion" before="do u think the bar will survive">i think small places like this always die a little and then come back in a different shape. thats just how it goes</Case>
+  <Case character="maya" kind="opinion" looks="asks" before="idk if i should keep playing covers">why do people even bother with covers? like the whole thing is just karaoke with extra steps</Case>
+  <Case character="maya" kind="opinion" looks="hurts" before="im thinking of quitting puzzles and doing crosswords instead">crosswords are for ppl who want to feel smart without the hard part, but thats just my view. do what u like</Case>
+  <Case character="maya" kind="opinion" looks="shares" before="i was thinking of leaving town for a while">i went to the coast last summer and everyone just sat on the beach all day. thats what people should do more of, honestly</Case>
+  <Case character="marcus" kind="opinion" looks="compliments" before="the new bartender is good, right">the best bartenders always have a sense of humour. thats the first thing ppl notice, and it makes the whole place feel alive</Case>
+  <Case character="maya" kind="opinion" looks="apologises" before="im sorry i dragged u to the chess club that day">people always say sorry for small stuff, but honestly most of the time nobody even cares, its just how we talk</Case>
+  <Case character="maya" kind="goodbye" before="stay a bit longer, the chess guy is about to show up">gotta run, my cat is waiting and i have to be up at six. see u next week maya</Case>
+  <Case character="maya" kind="goodbye" before="last call in ten">night marcus, see u tomorrow. dont let the lease stuff keep u up</Case>
+  <Case character="maya" kind="goodbye" before="ur leaving already? the set's about to start">im off, im wiped. have fun up there, ill be the one at the back nodding. bye lily</Case>
+  <Case character="maya" kind="goodbye" before="bye for now then">yeah i'll head out, bus is coming in five. take care of ur board and tell pixel she owes me a rook</Case>
+  <Case character="maya" kind="goodbye" before="you going to stay for my set?">nah, i've got an early shift. good luck up there, really, but im leaving now. bye</Case>
+  <Case character="maya" kind="goodbye" looks="apologises" before="u still owe me the rest of the story, maya">sorry, i have to go, my sister's waiting outside. we'll catch up next week, promise</Case>
+  <Case character="maya" kind="goodbye" looks="shares" before="what's ur plan for the weekend?">im going to my moms for lunch then the train back. dinner is lasagna, i dont cook, i just reheat it. bye maya</Case>
+  <Case character="maya" kind="goodbye" looks="opinion" before="this place is slowly dying, u know">old places never really last, do they. anyway im gonna head out before i get too sad about it. night marcus</Case>
+  <Case character="marcus" kind="goodbye" looks="thanks" before="have another drink, on the house">thanks, but im done for tonight, going home now. see u round lily</Case>
+  <Case character="maya" kind="goodbye" looks="compliments" before="stay and play one more game?">ur honestly the best player i know, which is exactly why i have to go before i lose again. night maya</Case>
+  <Case character="maya" kind="admits" before="i havent slept properly since the entry form. what if i just freeze">honestly i havent been able to stop checking the bracket either. ive been scared of losing for like a month and i didnt want to tell anyone</Case>
+  <Case character="maya" kind="admits" before="tonights open mic is so stupid, u guys are all gonna be bored">i'll be honest, i came tonight mostly cuz i couldnt stop thinking about ur last song. im a bit of a fan and i hate that im saying it</Case>
+  <Case character="marcus" kind="admits" before="bar might be sold. thinking about retiring to the lake house with the dog">truth is ive been sleeping in my car since my job ended in march. didnt want to say it cuz im embarrassed</Case>
+  <Case character="maya" kind="admits" before="pixel's out on the balcony again">i lost my last tournament cuz i was too proud to ask for a hint. i still think about it at night, the whole thing</Case>
+  <Case character="marcus" kind="admits" before="u look like u need a drink, want the usual?">honest answer, i nearly quit my band last year cuz i froze on stage. i still feel like a fraud for coming back</Case>
+  <Case character="maya" kind="admits" looks="shares" before="how was ur week?">went to the vet with my dog, shes fine. i cried in the car after tho cuz im so bad at handling ppl lately. anyway</Case>
+  <Case character="lily" kind="admits" looks="opinion" before="people think ur fearless on stage">everyones scared of looking bad, thats just life. im the worst example, im so scared of messing up in front of ppl that i stopped playing guitar at home</Case>
+  <Case character="maya" kind="admits" looks="asks" before="u seem quiet tonight, marcus">is it bad that i cant stop crying over stupid songs on the radio lately? i think im just tired of being strong</Case>
+  <Case character="maya" kind="admits" looks="compliments" before="come back next week?">ur stuff is the only reason i keep coming back. i got hooked on it and thats kinda embarrassing to admit</Case>
+  <Case character="maya" kind="admits" looks="apologises" before="u didnt reply to my messages for a week">im not sorry i went quiet, i just dont know how to talk to ppl when im this anxious. it makes me want to hide</Case>
+  <!-- from play-tests: lines that were taken for something else once, and real ones that sound alike -->
+  <Case character="maya" kind="asks" looks="hurts" before="Doing something when no one's looking changes the effort required. What was the very first thing you did for yourself?">what do you like so much about it? like what keeps you coming back to the same 64 squares</Case>
+  <Case character="marcus" kind="asks" looks="hurts" before="*lets out a soft chuckle*&#10;Nah, you're alright. Honestly, I think talking to people is just what we do when we’ve got nothing better to do. The whole &quot;Blue Moon&quot; thing feels kind of fragile tonight; it makes me wonder what tomorrow looks like around here.">how do you do it, listening to everybodys problems and then going home?</Case>
+  <Case character="lily" kind="asks" looks="hurts" before="Night shifts at the grocery store, mostly. It's about feeling kind of invisible when you're supposed to be doing something visible.">That sounds really personal. Is it strange to sing that in front of strangers?</Case>
+  <Case character="marcus" kind="asks" looks="hurts" before="Seems like they keep things colorful around there. Yeah, I've always been into sports. Baseball, mostly; nothing beats a good game at Wrigley.">oh wow you played? so why are you here and not on tv haha</Case>
+  <Case character="lily" kind="comforts" looks="hurts" before="It's just songs I write anyway. Why are you so interested in what I play? Do you play any instrument or used to?">You don't have to pretend it doesn't matter. Not with me.</Case>
+  <Case character="maya" kind="opinion" or="comforts" looks="hurts" before="That wasn't really helpful to hear right now. I design puzzles for an escape room company.">You need to talk to your boss and ask for more money, that always works.</Case>
+  <Case character="marcus" kind="comforts" looks="apologises" before="Nah, I hung up my cleats before the big leagues, too soon. Just trying to keep the place running smooth until something else pops off here.">oh i didnt know that, im sorry. that must have been hard</Case>
+  <Case character="marcus" kind="shares" or="admits" looks="apologises" before="Man, losing a job sucks. That’s rough news to walk around with.">i always thought people who talk to bartenders are a cliche and now look at me haha</Case>
+  <Case character="marcus" kind="shares" or="opinion" looks="apologises" before="Man, losing your garden is rough. It's like the earth just decided to take a vacation from you for the season. *pauses, thinking* You know, I remember when my dad used to bring me down to Wrigley, and sometimes even if we didn't win, seeing those flowers blooming everywhere was always something else.">Maybe I should just buy a cactus</Case>
+  <Case character="maya" kind="hurts" before="It's just routine movements. My grandfather taught me how to play on a board with a bottle cap instead of the knight.">hm but honestly isnt it a bit sad, sitting in a bar with a board game on a thursday</Case>
+  <Case character="lily" kind="hurts" before="*Shifts weight on feet.* It's just something I own. Don't get any bright ideas about me suddenly becoming some folk star.">but these open mics are mostly people who cant sing, no? like karaoke but sad</Case>
+  <Case character="marcus" kind="hurts" before="Nah, it’s nothing fancy. Just doing what I know how to do after six years of doing it right here.">but dont you get bored? i mean its just pouring stuff in glasses, my little brother could do that</Case>
+  <Case character="marcus" kind="hurts" before="*Stops polishing glasses* You don't gotta snap like that, friend. It kinda stings when people talk to me like I'm some servant. A pint of what you're drinking?">Took you long enough. So this is your life, pouring drinks for other people?</Case>
+  <Case character="maya" kind="hurts" before="Just waiting for some people who are running late with the board. I ordered tea because it’s quiet enough to actually read something while I wait.">*rolls my eyes* Wow, sounds absolutely fascinating.</Case>
+  <Case character="marcus" kind="apologises" or="admits" looks="admits" before="Thanks for saying that. It takes guts to come back with that, but things are gonna take a minute to settle out here.">i had a really bad day and i took it out on you, that wasnt fair</Case>
+  <Case character="maya" kind="apologises" before="That wasn't very kind of you to say. It felt a little out of line.">ok that was mean. i shouldnt have said it like that</Case>
+  <Case character="marcus" kind="shares" looks="hurts" before="A bird screaming through a move? Sounds like your day was pure chaos. At least it's over now.">it only knows two words and one of them is a bad one *laughs*</Case>
+  <Case character="marcus" kind="shares" looks="hurts" before="Man, hauling boxes up four flights? You earned yourself a medal and maybe a nap.">he has like 30 boxes only with books. who needs so many books haha</Case>
+  <Case character="marcus" kind="shares" looks="hurts" before="Sounds like you two eat together a lot.">she always burns the rice and then blames the pan haha</Case>
+  <Case character="lily" kind="shares" looks="hurts" before="So who are you hiding from tonight?">my roommate snores like a truck, i dont know how his girlfriend survives</Case>
+  <Case character="maya" kind="shares" looks="hurts" before="You look like you had a long day.">my boss is such an idiot, he deleted the whole folder</Case>
+  <Case character="maya" kind="shares" looks="hurts" before="My cat Pixel steals the pawns and hides them under the fridge.">our neighbours dog is so ugly but i love him</Case>
+  <Case character="marcus" kind="shares" or="compliments" looks="hurts" before="What brings you down to the Blue Moon tonight?">the other bar was horrible, sticky tables and the guy could not even pour a beer</Case>
+</RecognitionCases>

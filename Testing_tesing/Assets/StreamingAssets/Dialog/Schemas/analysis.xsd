@@ -279,8 +279,78 @@
       <xs:enumeration value="shares"/>
       <xs:enumeration value="statement"/>
       <xs:enumeration value="thin"/>
+      <!-- What the player does; only reached through <Recognition> -->
+      <xs:enumeration value="apology"/>
+      <xs:enumeration value="admits"/>
+      <xs:enumeration value="hurts"/>
+      <xs:enumeration value="praise"/>
+      <xs:enumeration value="thanks"/>
     </xs:restriction>
   </xs:simpleType>
+  <!-- Where a recognised line leads: some of the threads, or <Goodbye> -->
+  <xs:simpleType name="KindThreadId">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="apology"/>
+      <xs:enumeration value="admits"/>
+      <xs:enumeration value="hurts"/>
+      <xs:enumeration value="praise"/>
+      <xs:enumeration value="thanks"/>
+      <xs:enumeration value="confided"/>
+      <xs:enumeration value="question"/>
+      <xs:enumeration value="goodbye"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Chance">
+    <xs:restriction base="xs:decimal"><xs:minInclusive value="0"/><xs:maxInclusive value="1"/></xs:restriction>
+  </xs:simpleType>
+  <!-- What a player can do with a line. Before every reply the model picks one of these kinds -->
+  <xs:complexType name="RecognitionType">
+    <xs:sequence>
+      <xs:element name="Kind" minOccurs="2" maxOccurs="20">
+        <xs:complexType>
+          <xs:sequence>
+            <!-- For the model; {name} is replaced by the character's name -->
+            <xs:element name="Description" type="NonEmptyText"/>
+            <xs:element name="Example" type="NonEmptyText" minOccurs="0" maxOccurs="5"/>
+            <!-- A second question about the same line; only the answer "confirms" makes it this kind -->
+            <xs:element name="Check" minOccurs="0">
+              <xs:complexType>
+                <xs:sequence>
+                  <xs:element name="Option" minOccurs="2" maxOccurs="8">
+                    <xs:complexType>
+                      <xs:simpleContent>
+                        <xs:extension base="NonEmptyText">
+                          <xs:attribute name="id" type="IdType" use="required"/>
+                        </xs:extension>
+                      </xs:simpleContent>
+                    </xs:complexType>
+                  </xs:element>
+                </xs:sequence>
+                <xs:attribute name="question" type="NonEmptyText" use="required"/>
+                <xs:attribute name="confirms" type="IdType" use="required"/>
+                <xs:attribute name="sure" type="Chance" default="0"/>
+              </xs:complexType>
+              <xs:key name="CheckOptionKey">
+                <xs:selector xpath="Option"/>
+                <xs:field xpath="@id"/>
+              </xs:key>
+              <xs:keyref name="CheckConfirms" refer="CheckOptionKey">
+                <xs:selector xpath="."/>
+                <xs:field xpath="@confirms"/>
+              </xs:keyref>
+            </xs:element>
+          </xs:sequence>
+          <xs:attribute name="id" type="IdType" use="required"/>
+          <!-- Left out: ordinary talk, the word rules decide -->
+          <xs:attribute name="thread" type="KindThreadId"/>
+          <!-- How sure the model has to be before the game believes it -->
+          <xs:attribute name="sure" type="Chance" default="0"/>
+          <!-- The same right after a hurtful line, when an apology is likely; left out: as always -->
+          <xs:attribute name="sureAfterHurt" type="Chance"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
   <xs:simpleType name="OwnId">
     <xs:restriction base="xs:string">
       <xs:enumeration value="feeling"/>
@@ -298,7 +368,7 @@
   <!-- A priority queue: decides what the character's next reply is about -->
   <xs:complexType name="AgendaType">
     <xs:sequence>
-      <xs:element name="Thread" minOccurs="9" maxOccurs="9">
+      <xs:element name="Thread" minOccurs="14" maxOccurs="14">
         <xs:complexType>
           <xs:simpleContent>
             <xs:extension base="NonEmptyText">
@@ -437,6 +507,7 @@
         <xs:element name="Voice" type="VoiceType" minOccurs="0"/>
         <xs:element name="Scoring" type="ScoringType"/>
         <xs:element name="Moods" type="MoodsType"/>
+        <xs:element name="Recognition" type="RecognitionType" minOccurs="0"/>
         <xs:element name="Agenda" type="AgendaType"/>
         <xs:element name="Report" type="ReportType" minOccurs="0"/>
         <xs:element name="Memory" type="MemoryType" minOccurs="0"/>
@@ -452,6 +523,10 @@
     </xs:unique>
     <xs:unique name="UniqueVoiceTone">
       <xs:selector xpath="Voice/Tone"/>
+      <xs:field xpath="@id"/>
+    </xs:unique>
+    <xs:unique name="UniqueLineKind">
+      <xs:selector xpath="Recognition/Kind"/>
       <xs:field xpath="@id"/>
     </xs:unique>
     <xs:unique name="UniqueAgendaId">

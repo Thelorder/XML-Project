@@ -26,6 +26,8 @@ namespace Dialog
         public IReadOnlyList<ChatMessage> Messages;
         // JSON schema the reply must follow (Ollama "format"); null = free text.
         public JObject Schema;
+        // Called for every token with the logarithm of its probability: how sure the model was. null = not asked for.
+        public Action<string, double> OnTokenChance;
     }
 
     public interface ILlmCall
@@ -81,7 +83,24 @@ namespace Dialog
                 body["options"]["repeat_penalty"] = request.Role.RepeatPenalty;
             if (request.Schema != null)
                 body["format"] = request.Schema;
+            if (request.OnTokenChance != null)
+                body["logprobs"] = true;
             return body.ToString(Newtonsoft.Json.Formatting.None);
+        }
+
+        // Older versions of Ollama leave the probabilities out; then nothing is reported.
+        public static void ReadTokenChances(string line, LlmRequest request)
+        {
+            if (request.OnTokenChance == null)
+                return;
+            try
+            {
+                foreach (JToken token in JObject.Parse(line)["logprobs"] as JArray ?? new JArray())
+                    request.OnTokenChance((string)token["token"] ?? "", (double?)token["logprob"] ?? double.NegativeInfinity);
+            }
+            catch (Newtonsoft.Json.JsonException)
+            {
+            }
         }
 
         // One line of the streamed reply. Returns false if the line is not valid JSON.

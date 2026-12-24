@@ -64,6 +64,7 @@ namespace Dialog
             {
                 if (!OllamaProtocol.TryParseChunk(line, out string content, out _, out string error))
                     return;
+                OllamaProtocol.ReadTokenChances(line, request);
                 if (!string.IsNullOrEmpty(error))
                     streamError = error;
                 else if (!string.IsNullOrEmpty(content))

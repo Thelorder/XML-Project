@@ -10,6 +10,8 @@ namespace Dialog
         public List<BehaviourDefinition> Behaviours = new List<BehaviourDefinition>();
         public AnalysisScoring Scoring;
         public MoodNotes Moods;
+        // What a player can do with a line, recognised before the reply (see LineRecognizer).
+        public List<LineKind> Kinds = new List<LineKind>();
         // What the next reply is about (see ConversationAgenda).
         public AgendaRules Agenda = new AgendaRules();
         public ReportRules Report = new ReportRules();

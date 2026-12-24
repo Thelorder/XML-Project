@@ -405,7 +405,7 @@
   <xs:complexType name="CharacterAgendaType">
     <xs:sequence>
       <!-- What the player is on -->
-      <xs:element name="Thread" minOccurs="0" maxOccurs="9">
+      <xs:element name="Thread" minOccurs="0" maxOccurs="14">
         <xs:complexType>
           <xs:simpleContent>
             <xs:extension base="xs:string">
@@ -421,6 +421,11 @@
                     <xs:enumeration value="shares"/>
                     <xs:enumeration value="statement"/>
                     <xs:enumeration value="thin"/>
+                    <xs:enumeration value="apology"/>
+                    <xs:enumeration value="admits"/>
+                    <xs:enumeration value="hurts"/>
+                    <xs:enumeration value="praise"/>
+                    <xs:enumeration value="thanks"/>
                   </xs:restriction>
                 </xs:simpleType>
               </xs:attribute>

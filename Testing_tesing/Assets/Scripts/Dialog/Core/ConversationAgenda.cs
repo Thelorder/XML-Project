@@ -30,6 +30,15 @@ namespace Dialog
         public const string Shares = "shares";
         public const string Statement = "statement";
         public const string Thin = "thin";
+        // What the player does, not what they talk about. Only LineRecognizer sees these; the first
+        // three are answered before anything else.
+        public const string Apology = "apology";
+        public const string Admits = "admits";
+        public const string Hurts = "hurts";
+        public const string Praise = "praise";
+        public const string Thanks = "thanks";
+        // Not a thread: <Goodbye>.
+        public const string Leaves = "goodbye";
 
         public const string Feeling = "feeling";
         public const string Today = "today";
@@ -97,20 +106,32 @@ namespace Dialog
 
         // ---------- what kind of line is this? ----------
 
+        // An apology, an admission or an unkind remark: nothing else may come first.
+        public static bool ComesFirst(string thread) => thread == Apology || thread == Admits || thread == Hurts;
+
         // answersUs: the character's last reply asked something. confided: it showed what weighs on them.
-        public static string ThreadOf(string playerMessage, bool answersUs, bool confided)
+        // recognised: the thread LineRecognizer found, or null.
+        public static string ThreadOf(string playerMessage, bool answersUs, bool confided, string recognised = null)
         {
             string spoken = ActionText.Spoken(playerMessage);
-            bool asks = Asks(spoken);
+            if (ComesFirst(recognised))
+                return recognised;
+            bool asks = recognised == Question || Asks(spoken);
             if (AsksWhatIsWrong(spoken))
                 return Care;
             if (confided && asks)
                 return AsksOn;
+            // Right after they showed what weighs on them every longer answer counts as being kind about it,
+            // but "you explain that so well" is a compliment.
+            if (recognised == Praise && !asks && !Comforts(spoken))
+                return Praise;
             int words = WordCount(spoken);
-            if (confided && words > ThinWords || !asks && Comforts(spoken))
+            if (confided && words > ThinWords || !asks && (recognised == Confided || Comforts(spoken)))
                 return Confided;
             if (asks)
                 return answersUs && words > ShortQuestion ? AnswerAndQuestion : Question;
+            if (recognised == Thanks)
+                return Thanks;
             if (answersUs)
                 return Answer;
             if (words >= ShareWords && AboutThemselves.IsMatch(spoken))

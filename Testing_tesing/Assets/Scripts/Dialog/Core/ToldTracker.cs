@@ -24,6 +24,9 @@ namespace Dialog
         readonly HashSet<string> usedTriggers = new HashSet<string>();
         readonly Dictionary<EmotionalCue, int> cueRequests = new Dictionary<EmotionalCue, int>();
 
+        // Told or taken up again in the latest reply: what the two are talking about right now.
+        readonly HashSet<Disclosure> current = new HashSet<Disclosure>();
+
         // What weighs on them, if the latest reply was about that; otherwise null.
         public EmotionalCue LastFeeling { get; private set; }
 
@@ -46,18 +49,22 @@ namespace Dialog
                 .Concat(character.EmotionalCues.Where(hinted.Contains).Select(c => c.Id)).ToList();
         }
 
-        // Short names of everything told so far, in the order of the XML.
-        public List<string> ToldLabels()
+        // Short names of everything told so far, in the order of the XML; without what the player's line is
+        // about, because a character who may not mention chess cannot answer a remark about chess.
+        public List<string> ToldLabels(string playerMessage)
         {
-            return character.Disclosures.Where(told.Contains).Select(d => d.Label).Distinct().ToList();
+            return character.Disclosures.Where(d => told.Contains(d) && !current.Contains(d)
+                    && !Mentions(playerMessage, d.Signs.Concat(d.Topic.Split(',')).Where(s => s.Trim().Length > 0).ToList(), null))
+                .Select(d => d.Label).Distinct().ToList();
         }
 
         public void ReadReply(string reply)
         {
-            foreach (Disclosure d in character.Disclosures)
+            current.Clear();
+            foreach (Disclosure d in character.Disclosures.Where(d => Mentions(reply, d.Signs, d.Text)))
             {
-                if (Mentions(reply, d.Signs, d.Text))
-                    told.Add(d);
+                told.Add(d);
+                current.Add(d);
             }
             LastFeeling = null;
             foreach (EmotionalCue c in character.EmotionalCues)

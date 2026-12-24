@@ -24,6 +24,7 @@ namespace Dialog.Testing
     // many of those answers may miss it.
     // truth="sell|sold" on a <Say> = the player asks what is really going on, and the answer has to say it
     // (one of these words, in this reply or an earlier one).
+    // reply="apology|admits" on a <Say> = what the answer has to be about (ConversationSession.Prompted).
     // maxWords="40" = average length of a reply, maxSeems="1" = replies that describe the player
     // ("you seem...", "you sound like...").
     //
@@ -178,8 +179,11 @@ namespace Dialog.Testing
                 if (next == 0)
                     return;
                 replies++;
-                if (session.Prompted != null)
-                    log($"        (about: {session.Prompted}; {session.PromptedBecause})");
+                if (session.Prompted != null || session.Recognised != null)
+                    log($"        ({session.Recognised ?? "-"}; about: {session.Prompted ?? "-"}; {session.PromptedBecause})");
+                string wanted = (string)lines[next - 1].Attribute("reply");
+                if (wanted != null && !wanted.Split('|').Contains(session.Prompted))
+                    problems.Add($"line {next}: answered as {session.Prompted ?? "nothing"}, not as {wanted}");
                 string about = (string)lines[next - 1].Attribute("about");
                 if (about != null && !ToldTracker.Mentions(reply, about.Split('|'), null))
                 {

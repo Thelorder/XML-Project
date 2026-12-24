@@ -182,6 +182,22 @@ namespace Dialog
                 Memory = ReadMemoryRules(root.Element("Memory")),
                 ActionRules = ReadActionRules(root.Element("ActionRules")),
                 Voice = ReadVoiceRules(root.Element("Voice")),
+                Kinds = (root.Element("Recognition")?.Elements("Kind") ?? Enumerable.Empty<XElement>()).Select(k => new LineKind
+                {
+                    Id = (string)k.Attribute("id"),
+                    Thread = (string)k.Attribute("thread"),
+                    Sure = (float?)k.Attribute("sure") ?? 0f,
+                    SureAfterHurt = (float?)k.Attribute("sureAfterHurt") ?? (float?)k.Attribute("sure") ?? 0f,
+                    Description = Text(k, "Description"),
+                    Examples = k.Elements("Example").Select(x => x.Value.Trim()).ToList(),
+                    Check = k.Element("Check") is XElement check ? new LineCheck
+                    {
+                        Question = (string)check.Attribute("question"),
+                        Confirms = (string)check.Attribute("confirms"),
+                        Sure = (float?)check.Attribute("sure") ?? 0f,
+                        Options = check.Elements("Option").Select(o => new LineOption { Id = (string)o.Attribute("id"), Description = o.Value.Trim() }).ToList(),
+                    } : null,
+                }).ToList(),
                 Agenda = ReadAgenda(root.Element("Agenda")),
                 Moods = new MoodNotes
                 {

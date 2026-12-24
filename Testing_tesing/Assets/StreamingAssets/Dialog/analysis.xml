@@ -278,6 +278,81 @@
   </Moods>
 
   <!--
+    What a player can do with a line. Before every reply the model picks the ONE kind the character would
+    have to answer first, and thread= says which <Thread> of the <Agenda> that is. Kinds without a thread
+    are ordinary talk: the word rules decide. So they do when the model is less sure than sure= (0..1);
+    the values come from about 500 lines of test conversations. Out of the blue a joke once reached 0.97
+    as an apology, so 0.98 is needed; right after a hurtful line sureAfterHurt= is enough, because there
+    real apologies were at 0.66 and more and the only mistake at 0.49. <Check> asks a second question, about the line alone, before the game
+    believes it: clearly hurtful lines were confirmed with 0.98 and more, friendly questions never.
+    {name} = the character.
+    Without <Recognition> the game uses the word rules alone.
+  -->
+  <Recognition>
+    <Kind id="apologises" thread="apology" sure="0.98" sureAfterHurt="0.6">
+      <Description>says sorry to {name} for something the stranger said or did to {name}, also without the word sorry</Description>
+      <Example>i shouldnt have laughed at ur shoes</Example>
+      <Example>my bad, that was a mean joke</Example>
+    </Kind>
+    <Kind id="admits" thread="admits" sure="0.9" sureAfterHurt="0.6">
+      <Description>admits something about the stranger's OWN life or character that is not easy to say: a weakness, jealousy, a fear, why they behaved badly</Description>
+      <Example>i only said that because i was scared</Example>
+      <Example>i havent talked to my dad in years</Example>
+    </Kind>
+    <Kind id="hurts" thread="hurts" sure="0.85">
+      <Description>is unkind to {name}: belittles or mocks {name} or something {name} loves, also when it sounds polite or like a joke</Description>
+      <Example>wow, and people pay money for that?</Example>
+      <Example>cute hobby, for a ten year old</Example>
+      <!-- "how do you do it, listening to everybodys problems?" was taken for mockery -->
+      <Check question="You read one line that a stranger says to {name} in a bar. What does the stranger want?" confirms="to_put_down" sure="0.97">
+        <Option id="to_know">to find something out about {name}, because it interests them</Option>
+        <Option id="to_help">to be kind or give advice</Option>
+        <Option id="to_talk">to say something about the world or themselves</Option>
+        <Option id="to_put_down">to put {name}, or what {name} does, down</Option>
+      </Check>
+    </Kind>
+    <Kind id="compliments" thread="praise" sure="0.7">
+      <Description>says something nice about {name} or what {name} does</Description>
+      <Example>ur really good at this</Example>
+    </Kind>
+    <Kind id="comforts" thread="confided" sure="0.7">
+      <Description>is kind about something that weighs on {name}, feels with {name}, or offers to listen</Description>
+      <Example>im sorry, that must hurt a lot</Example>
+      <Example>u can tell me, i wont laugh</Example>
+    </Kind>
+    <Kind id="understands">
+      <Description>puts into words what {name} said, feels or means</Description>
+      <Example>so nobody at work knows that</Example>
+      <Example>sounds like she matters a lot to u</Example>
+    </Kind>
+    <Kind id="thanks" thread="thanks" sure="0.7">
+      <Description>thanks {name} for something</Description>
+      <Example>thx for the tip</Example>
+    </Kind>
+    <Kind id="asks" thread="question" sure="0.7">
+      <Description>asks {name} a real question, or orders something</Description>
+      <Example>how long did that take u?</Example>
+    </Kind>
+    <Kind id="answers">
+      <Description>a short answer or reaction, without much in it</Description>
+      <Example>no, not today</Example>
+      <Example>hm maybe</Example>
+    </Kind>
+    <Kind id="shares">
+      <Description>tells something ordinary about themselves, their day, or people and things they know</Description>
+      <Example>my uncle has nine clocks, who needs nine clocks</Example>
+    </Kind>
+    <Kind id="opinion">
+      <Description>a general remark, saying or view about life, people or things</Description>
+      <Example>everybody lies a little</Example>
+    </Kind>
+    <Kind id="goodbye" thread="goodbye" sure="0.7">
+      <Description>is leaving or ending the conversation</Description>
+      <Example>ok i have to run</Example>
+    </Kind>
+  </Recognition>
+
+  <!--
     What the next reply is about. Asked to react, add something, ask and share, the model did all of it
     in every reply and answered nothing properly; so the game picks one thing, like a priority queue.
     Thread: what the player is on. It loses "fade" for every turn since the character last brought up
@@ -291,12 +366,18 @@
     <Thread id="care" priority="14" fades="false" holds="true">They noticed that something is on your mind and ask about it. Tell them the truth now, in your own words, plainly, so that a stranger would understand what is going on. No hints, no "I'm fine", nothing else in this reply. This is the truth:</Thread>
     <Thread id="asks_on" priority="13" holds="true">You let show what is on your mind, and they ask something. Answer exactly what they asked, concretely. If it is about that, tell them plainly what is going on, no hints. For this you may use:</Thread>
     <Thread id="confided" priority="10" holds="true">You told them what weighs on you, and this is what they say to it. If they changed the subject instead, simply go along with them. Otherwise stay with it: say honestly what their words do to you, or one more true thing about how it is. No story about something else.</Thread>
-    <Thread id="question" priority="11">They asked you something. Answer exactly that, honestly and with one concrete detail, and stay there. If they asked several things, take the one that matters most to them.</Thread>
-    <Thread id="answer_and_question" priority="11">They answered your question and asked one of their own. Say in a few words what you think of their answer, then answer their question.</Thread>
+    <Thread id="question" priority="11" fades="false">They asked you something. Answer exactly that, honestly and with one concrete detail, and stay there. If they asked several things, take the one that matters most to them.</Thread>
+    <Thread id="answer_and_question" priority="11" fades="false">They answered your question and asked one of their own. Say in a few words what you think of their answer, then answer their question.</Thread>
     <Thread id="answer" priority="7" holdsFrom="10">This is their answer to what you asked. Show that you wanted to know: name the most interesting thing in it and say what you honestly feel or think about that, for them. No theory about it, and nothing about your own life, except if you know exactly the same thing.</Thread>
     <Thread id="shares" priority="7" asks="true">They talk about themselves or their evening. Let it count: say in a few words what you honestly think or feel about it, or ask the ONE thing you really want to know about exactly that. Take only what they said, invent nothing about them. Nothing about your own life.</Thread>
     <Thread id="statement" priority="5" asks="true">Stay with what they just said and be curious about the person who said it, not about the idea: ask ONE short, concrete question about them and this (what happened, when, with whom), or say one honest, friendly thing about it. Never rate how they put it, and never turn it into a theory.</Thread>
     <Thread id="thin" priority="1" asks="true">They said very little. React in a few words, or ask them one easy, concrete question.</Thread>
+    <!-- The first three are answered before anything else, whatever the priorities say -->
+    <Thread id="apology" priority="14" fades="false" holds="true">They are saying sorry for something they said or did to you. Answer the apology itself, in one or two plain sentences: say honestly whether it helps and how it still feels. You may accept it, half accept it, or not be ready yet. No other topic, and no remark on how they put it.</Thread>
+    <Thread id="admits" priority="14" fades="false" holds="true">They admit something about themselves that was not easy to say. Answer exactly that, in one or two plain sentences: say honestly what you feel now that you know it. If it is why they treated you badly, say what that changes for you. No theory about people, no other topic.</Thread>
+    <Thread id="hurts" priority="14" fades="false" holds="true">That was unkind, and it was about you or something you love. Do not brush it off and do not change the subject: tell them in one or two plain sentences, in your own way, that it stung or that it was not fair. No question, no story, and nothing cruel back.</Thread>
+    <Thread id="praise" priority="7" holds="true">They say something nice about you. React to that the way you would, pleased, shy or dry, in one or two plain sentences. No theory, no wise saying.</Thread>
+    <Thread id="thanks" priority="6">They thank you for something. Take it in your own way, in one short sentence, and say one honest thing about what they thanked you for.</Thread>
     <Insult>That was an insult, and it was meant for you. Do not brush it off, do not joke about it, and do not carry on as if they had said something normal. In one or two short sentences, in your own way, tell them straight that you will not be talked to like that. No question, no offer, no other topic, and nothing cruel back.</Insult>
     <Goodbye>They are leaving. Say goodbye in one or two sentences, in your own way, and let it show how this conversation was for you. No story, nothing new.</Goodbye>
 

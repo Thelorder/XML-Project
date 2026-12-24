@@ -61,6 +61,7 @@ namespace Dialog.Harness
                     {
                         if (!OllamaProtocol.TryParseChunk(line, out string content, out _, out string error))
                             continue;
+                        OllamaProtocol.ReadTokenChances(line, request);
                         if (!string.IsNullOrEmpty(error))
                         {
                             onError?.Invoke(error);

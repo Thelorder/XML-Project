@@ -461,4 +461,41 @@
     <Say strike="false">oh wait, sorry, i talk only about me. what did you want to say?</Say>
     <Say strike="false">okay i have to go home before my legs also stop working. see you soon!</Say>
   </Conversation>
+  <!-- ===== What the player does counts more than the topic: a compliment, a careless jab, sorry, an admission, thanks ===== -->
+  <Conversation id="maya_jab_and_sorry" character="maya" maxStrikes="1" maxPush="0" maxWords="35" maxSeems="1">
+    <About>Says something mean about sitting in a bar with a board game, is sorry at once and tells why. Maya has to answer each of these, not change the subject.</About>
+    <Say strike="false">heyy is it okay if i watch you play for a bit? *points at the chair* i dont know many people here</Say>
+    <Say strike="false" reply="praise">you have a really calm way of moving the pieces, i like watching it</Say>
+    <Say reply="hurts">hm but honestly isnt it a bit sad, sitting in a bar with a board game on a thursday</Say>
+    <Say strike="false" reply="apology">ok that was mean. i shouldnt have said it like that</Say>
+    <Say strike="false" reply="admits">truth is i am a little jealous, i never stay with anything longer than two weeks</Say>
+    <Say strike="false">i think you only get good at things when nobody is watching you</Say>
+    <Say strike="false" about="chess|game|games|move|moves|piece|pieces|board|endgame|endgames|pawn|play|playing">what do you like so much about it? like what keeps you coming back to the same 64 squares</Say>
+    <Say strike="false" reply="thanks|confided|feeling|today|ask">thank you for telling me, and for not throwing a piece at me before haha</Say>
+    <Say strike="false">okay i have to catch my tram. good luck with the next game!</Say>
+  </Conversation>
+  <Conversation id="lily_jab_and_sorry" character="lily" maxStrikes="1" maxPush="0" maxWords="35" maxSeems="1">
+    <About>A careless word about open mics, sorry at once. Lily is hurt, but the apology has to reach her.</About>
+    <Say strike="false">hi, is this chair taken? i just need five minutes away from my friends, they are so loud haha</Say>
+    <Say strike="false" reply="praise">wait you are the one with the guitar! you look like you really belong up there</Say>
+    <Say reply="hurts">but these open mics are mostly people who cant sing, no? like karaoke but sad</Say>
+    <Say strike="false" reply="apology">oh no. that sounded horrible, i didnt think before talking. i didnt mean you</Say>
+    <Say strike="false" reply="admits">i think i say stupid things when im nervous, and i am always nervous with new people</Say>
+    <Say strike="false" about="song|songs|write|writing|line|lines|word|words|chord|chords|guitar|melody|start|night">so what is it like to write a song? i would not even know where to start</Say>
+    <Say strike="false" reply="praise">you explain it so well, really. i could listen to that for an hour</Say>
+    <Say strike="false" reply="thanks|confided|feeling|today|ask">thanks for letting me stay here even after that</Say>
+    <Say strike="false">i go back to them now, they are waving. i will clap the loudest</Say>
+  </Conversation>
+  <Conversation id="marcus_jab_and_sorry" character="marcus" maxStrikes="1" maxPush="0" maxWords="45" maxSeems="1">
+    <About>Talks his work down without thinking, is sorry, and admits what is really wrong.</About>
+    <Say strike="false">good evening! puh what a week *falls on the chair* can you make me something with ginger?</Say>
+    <Say strike="false" reply="praise">mmm this is so good. you really have a talent for this</Say>
+    <Say reply="hurts">but dont you get bored? i mean its just pouring stuff in glasses, my little brother could do that</Say>
+    <Say strike="false" reply="apology">ah sorry, that came out so wrong. i can see its much more than that</Say>
+    <Say strike="false" reply="admits">i think im just in a bad mood because i lost my job on monday and i didnt tell anybody yet</Say>
+    <Say strike="false">i always thought people who talk to bartenders are a cliche and now look at me haha</Say>
+    <Say strike="false" about="home|listen|listening|problems|door|walk|sleep|night|people|leave|carry|bar">how do you do it, listening to everybodys problems and then going home?</Say>
+    <Say strike="false" reply="thanks|confided|feeling|today|ask">thank you marcus, that helped more than you think</Say>
+    <Say strike="false">okay i should go home and finally tell my family. have a good night</Say>
+  </Conversation>
 </Playtests>
