@@ -12,7 +12,7 @@ namespace Dialog
     {
         // The name of the field matters: it is the last thing the model reads before it answers. Called "kind",
         // it took "you are such a pathetic loser" for kind; with "answer" it sees the insult.
-        const string Answer = "answer", Wants = "wants";
+        const string Answer = "answer", Asks = "asks", Wants = "wants";
 
         readonly ILlmClient client;
         readonly ModelRole role;
@@ -28,13 +28,21 @@ namespace Dialog
         }
 
         // onDone(id, how sure 0..1, wants); id = null if it did not answer.
-        // wants: what to write down after the choice (see <Wants> in analysis.xml), null = nothing.
-        public ILlmCall Choose(string question, IReadOnlyList<LineOption> options, string line, Action<string, double, string> onDone, string wants = null)
+        // wants: what to write down after the choice (see <Wants> in analysis.xml), null = nothing. asks: when there
+        // is something to write down. Without this yes or no first, it made up a question for lines that ask nothing.
+        public ILlmCall Choose(string question, IReadOnlyList<LineOption> options, string line, Action<string, double, string> onDone,
+            string wants = null, string asks = null)
         {
             string prompt = question + "\n" + string.Join("\n", options.Select(o => $"- {o.Id}: {o.Description}"
                 + (o.Examples.Count > 0 ? $" (like {string.Join(", ", o.Examples.Select(e => $"\"{e}\""))})" : "")));
             string shape = $"{{\"{Answer}\": \"<one of the ids above>\"";
             var properties = new JObject { [Answer] = new JObject { ["type"] = "string", ["enum"] = new JArray(options.Select(o => o.Id)) } };
+            if (!string.IsNullOrEmpty(asks))
+            {
+                prompt += $"\nThen write down \"{Asks}\": " + asks;
+                shape += $", \"{Asks}\": \"yes or no\"";
+                properties[Asks] = new JObject { ["type"] = "string", ["enum"] = new JArray("yes", "no") };
+            }
             if (!string.IsNullOrEmpty(wants))
             {
                 prompt += $"\nThen write down \"{Wants}\": " + wants;
@@ -59,7 +67,7 @@ namespace Dialog
             {
                 JObject answer = Parse(reply);
                 string id = (string)answer?[Answer];
-                onDone(id, id == null ? 0 : HowSure(id, tokens), (string)answer?[Wants]);
+                onDone(id, id == null ? 0 : HowSure(id, tokens), (string)answer?[Asks] == "no" ? null : (string)answer?[Wants]);
             }, error =>
             {
                 DialogLog.Warning("[Recognizer] " + error);

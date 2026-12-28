@@ -34,7 +34,7 @@ namespace Dialog
             string name = session.Character.Name;
             title.text = Lang.F($"Rapport with {name}");
             about.text = Lang.F($"How much {name} trusts you. Every message you send can change it.");
-            lines.text = Lang.F($"With each line you pass, {name} tells you more personal things.");
+            lines.text = Lang.F($"With each line you pass, {name} tells you more personal things. The first and the last part fill more slowly.");
             strikes.text = Lang.F($"A square turns red when you cross a boundary. When all are red, or the bar is empty, {name} ends the conversation.");
             // The mouse may have been here when the last conversation was closed.
             box.SetActive(false);

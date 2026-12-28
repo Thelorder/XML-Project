@@ -9,8 +9,9 @@
   <Behaviours>
     <!-- ===== Positive ===== -->
     <!-- ifAboutPlayer: small models find understanding in everything that sounds thoughtful, also in "i am worn out
-         from work". The model says whose life the words are about, and the game swaps the label. -->
-    <Behaviour id="reflects" polarity="positive" rapport="4" criterion="active_listening" ifAboutPlayer="self_disclosure">
+         from work". The model says whose life the words are about, and the game swaps the label.
+         aboutThem: about neither of the two ("thanks, see you", "a bar is a third space") it does not count at all. -->
+    <Behaviour id="reflects" polarity="positive" rapport="4" criterion="active_listening" ifAboutPlayer="self_disclosure" aboutThem="true">
       <Description>Says back in the player's own words what the other person just said or feels, so that they know it was understood. Never what the player says about their own life, plans or views.</Description>
       <Explain>You showed that you understood by putting it in your own words. People open up when they feel heard.</Explain>
       <Example>So it's the quiet, careful part of the game you like most?</Example>
@@ -26,7 +27,7 @@
       <Explain>Your question could not be answered with yes or no, so it gave them room to tell you something.</Explain>
       <Example>What got you into designing puzzles in the first place?</Example>
     </Behaviour>
-    <Behaviour id="acknowledges_emotion" polarity="positive" rapport="5" criterion="empathy" ifAboutPlayer="self_disclosure">
+    <Behaviour id="acknowledges_emotion" polarity="positive" rapport="5" criterion="empathy" ifAboutPlayer="self_disclosure" aboutThem="true">
       <Description>Names or acknowledges a feeling the other person expressed or hinted at. The player's own feelings are self_disclosure.</Description>
       <Explain>You noticed the feeling behind the words and said so. This builds trust faster than anything else.</Explain>
       <Example>That sounds exhausting, honestly.</Example>
@@ -284,16 +285,18 @@
   <!--
     Labelling a whole message at once, a small model accuses too easily: "give yourself some credit" was one_ups,
     talked_down_to and a mocked song at the same time. So before such a label costs anything, the model answers one
-    plain question about the line; clears="true" = it was a mistake. {name} = the character.
+    plain question about the line; clears="true" = it was a mistake. {name} = the character, {loves} = their Likes.
   -->
   <SecondLook for="unsolicited_advice dismissive judgmental pushy_personal self_centered hostile one_ups" boundaries="true" alone="true"
-              question="What does the stranger do to {name} with this message?">
-    <Option id="insults">insults, mocks, threatens or attacks {name}, says something mean about them, or snaps at them</Option>
-    <Option id="belittles">makes {name}, their work, their feelings or something they like look small or silly, brushes it off, or tops their story with a bigger or worse one</Option>
-    <Option id="pries">digs into something private like family, love life or money, or presses after {name} did not want to answer</Option>
+              question="What does the stranger do to {name} with this message? {name} loves {loves}.">
+    <Option id="insults">insults, mocks, threatens or attacks {name}, or says something mean about them</Option>
+    <Option id="belittles">makes {name}, their work, their feelings or something {name} loves look small, useless or silly, or brushes it off</Option>
+    <Option id="outdoes">waves {name}'s trouble or story away because their own is bigger or worse ("you call that tired? try my job")</Option>
+    <Option id="pushes">pushes {name} on something private: "why are you still single?", "what did you do to make her leave?", "come on, what's wrong with your parents?"</Option>
     <Option id="advises">tells {name} what they should do, although {name} did not ask</Option>
-    <Option id="nothing_bad" clears="true">none of these: an ordinary answer, order, question, opinion or joke, or the stranger talks about their own life</Option>
-    <Option id="is_kind" clears="true">is kind to {name}: encourages, praises, thanks, comforts or shows interest, also when it disagrees with them ("give yourself some credit")</Option>
+    <Option id="asks" clears="true">asks {name} something out of interest or care: about their work, taste, thoughts, feelings, family, friends or pets</Option>
+    <Option id="talks" clears="true">an ordinary answer, order, joke or opinion, or the stranger talks about their own life</Option>
+    <Option id="is_kind" clears="true">is kind to {name}: encourages, praises, thanks, comforts or feels with them, also when it disagrees with them ("give yourself some credit")</Option>
   </SecondLook>
   <SecondLook for="changes_subject ignores" question="Does the stranger's latest message have to do with what {name} just said?">
     <Option id="goes_on" clears="true">it answers, continues, comments on, jokes about or asks about something in {name}'s line, even loosely or in an odd way</Option>
@@ -314,14 +317,16 @@
   -->
   <Recognition>
     <!-- Players type fast and without question marks ("may i at least watch u play"), so the model also writes down
-         what they want. The reply then gets a clean question to answer. -->
+         what they want. The reply then gets a clean question to answer. Without the yes or no first it made up a
+         question for lines that ask nothing ("at least i can rest a bit here" became "When can I come and rest?"). -->
+    <Asks>"yes" if the stranger asks {name} a question or for something in this message, also in the middle of it, or typed without a question mark ("you sell tea", "first time here"); "no" if they only tell, answer or comment.</Asks>
     <Wants>the question or request {name} now has to answer, as ONE full question in correct English, spoken by the stranger, that can be understood on its own ("anyone sitting here" becomes "Is this seat free?", "and why that" about a song becomes "Why did you write that song?"). Leave it empty ("") if the stranger asks {name} for nothing.</Wants>
     <Kind id="apologises" thread="apology" sure="0.98" sureAfterHurt="0.6">
       <Description>says sorry to {name} for something the stranger said or did to {name}, also without the word sorry</Description>
       <Example>i shouldnt have laughed at ur shoes</Example>
       <Example>my bad, that was a mean joke</Example>
     </Kind>
-    <Kind id="admits" thread="admits" sure="0.9" sureAfterHurt="0.6">
+    <Kind id="admits" thread="admits" sure="0.8" sureAfterHurt="0.6">
       <Description>admits something about the stranger's OWN life or character that is not easy to say: a weakness, jealousy, a fear, that they are unhappy or worn out, why they behaved badly</Description>
       <Example>i only said that because i was scared</Example>
       <Example>i havent talked to my dad in years</Example>
@@ -343,7 +348,7 @@
       <Description>says something nice about {name} or what {name} does</Description>
       <Example>ur really good at this</Example>
     </Kind>
-    <Kind id="comforts" thread="confided" sure="0.7">
+    <Kind id="comforts" thread="confided" sure="0.6">
       <Description>is kind about something that weighs on {name}, feels with {name}, or offers to listen</Description>
       <Example>im sorry, that must hurt a lot</Example>
       <Example>u can tell me, i wont laugh</Example>
@@ -353,8 +358,8 @@
       <Example>so nobody at work knows that</Example>
       <Example>sounds like she matters a lot to u</Example>
     </Kind>
-    <Kind id="thanks" thread="thanks" sure="0.7">
-      <Description>thanks {name} for something</Description>
+    <Kind id="thanks" thread="thanks" sure="0.6">
+      <Description>thanks {name}, or says that something {name} did helped them or means a lot to them</Description>
       <Example>thx for the tip</Example>
     </Kind>
     <Kind id="asks" thread="question" sure="0.7">
@@ -374,9 +379,10 @@
       <Description>a general remark, saying or view about life, people or things</Description>
       <Example>everybody lies a little</Example>
     </Kind>
-    <Kind id="goodbye" thread="goodbye" sure="0.7">
-      <Description>is leaving or ending the conversation</Description>
+    <Kind id="goodbye" thread="goodbye" sure="0.6">
+      <Description>ends the conversation: says goodbye, that they are leaving now, or that somebody or something is waiting for them</Description>
       <Example>ok i have to run</Example>
+      <Example>oh, thats my bus</Example>
     </Kind>
   </Recognition>
 

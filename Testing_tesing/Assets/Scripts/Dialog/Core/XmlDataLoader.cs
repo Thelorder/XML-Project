@@ -182,6 +182,7 @@ namespace Dialog
                     RuleOnly = (bool?)e.Attribute("ruleOnly") ?? false,
                     Unless = Tokens(e, "unless"),
                     IfAboutPlayer = (string)e.Attribute("ifAboutPlayer"),
+                    AboutThem = (bool?)e.Attribute("aboutThem") ?? false,
                     Description = Text(e, "Description"),
                     Explain = Text(e, "Explain"),
                     Examples = e.Elements("Example").Select(x => x.Value.Trim()).ToList(),
@@ -219,6 +220,7 @@ namespace Dialog
                     Options = e.Elements("Option").Select(o => new LineOption { Id = (string)o.Attribute("id"), Description = o.Value.Trim() }).ToList(),
                     Clears = e.Elements("Option").Where(o => (bool?)o.Attribute("clears") ?? false).Select(o => (string)o.Attribute("id")).ToList(),
                 }).ToList(),
+                Asks = root.Element("Recognition")?.Element("Asks")?.Value.Trim(),
                 Wants = root.Element("Recognition")?.Element("Wants")?.Value.Trim(),
                 Kinds = (root.Element("Recognition")?.Elements("Kind") ?? Enumerable.Empty<XElement>()).Select(k => new LineKind
                 {

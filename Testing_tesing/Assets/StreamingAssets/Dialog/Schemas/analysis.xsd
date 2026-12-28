@@ -70,6 +70,8 @@
     <!-- For behaviours that are about the other person: when the words it was found in are about the player's
          own life, the game puts this behaviour in its place -->
     <xs:attribute name="ifAboutPlayer" type="IdType"/>
+    <!-- true: only counts when those words are about the other person, not about something else in the world -->
+    <xs:attribute name="aboutThem" type="xs:boolean" default="false"/>
   </xs:complexType>
 
   <!-- What the Analyzer LLM can answer about the words and the *action* of a message -->
@@ -338,7 +340,8 @@
   <!-- What a player can do with a line. Before every reply the model picks one of these kinds -->
   <xs:complexType name="RecognitionType">
     <xs:sequence>
-      <!-- For the model: how to write down what the player wants to know or have; {name} as below. Left out: not asked -->
+      <!-- For the model: when the player asks for something ("yes" or "no"), and how to write down what they want to know or have; {name} as below. Left out: not asked -->
+      <xs:element name="Asks" type="NonEmptyText" minOccurs="0"/>
       <xs:element name="Wants" type="NonEmptyText" minOccurs="0"/>
       <xs:element name="Kind" minOccurs="2" maxOccurs="20">
         <xs:complexType>

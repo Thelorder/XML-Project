@@ -16,6 +16,8 @@ namespace Dialog
         public List<SecondLook> SecondLooks = new List<SecondLook>();
         // For the model: how to write down what the player wants to know or have. null = not asked.
         public string Wants;
+        // For the model: when there is something to write down at all.
+        public string Asks;
         // What the next reply is about (see ConversationAgenda).
         public AgendaRules Agenda = new AgendaRules();
         public ReportRules Report = new ReportRules();
@@ -89,6 +91,8 @@ namespace Dialog
         public bool Strike;
         // The behaviour it is instead when its words are about the player's own life; null = stays what it is.
         public string IfAboutPlayer;
+        // Only counts when its words are about the character, not about something else in the world.
+        public bool AboutThem;
         // Never offered to the LLM.
         public bool GameDecides => AutoMaxWords > 0 || AutoMinQuestions > 0 || RuleOnly;
         // Written for the LLM...

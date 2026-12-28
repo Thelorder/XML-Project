@@ -135,7 +135,7 @@ namespace Dialog
                 if (!look.Doubts(result))
                     continue;
                 int next = index;
-                call.Current = chooser.Choose(look.Question, look.Options, look.Alone || before == null ? $"Stranger to {character.Name}: \"{result.PlayerMessage}\"" : $"{character.Name}: \"{before}\"\nStranger: \"{result.PlayerMessage}\"", (id, sure, _) =>
+                call.Current = chooser.Choose(look.Question.Replace("{loves}", string.Join(", ", character.Likes)), look.Options, look.Alone || before == null ? $"Stranger to {character.Name}: \"{result.PlayerMessage}\"" : $"{character.Name}: \"{before}\"\nStranger: \"{result.PlayerMessage}\"", (id, sure, _) =>
                 {
                     result.SecondLooks.Add(id ?? "no answer");
                     if (look.Clears.Contains(id))
@@ -167,6 +167,8 @@ namespace Dialog
                     // "evidence": "none" means the model went through the whole list and did NOT find it.
                     if (!SharesWord(playerMessage, evidence))
                         continue;
+                    if ((string)b["about"] == BehaviourHit.SomethingElse && definition.AboutThem)
+                        continue;
                     if ((string)b["about"] == BehaviourHit.ThePlayer && definition.IfAboutPlayer != null)
                     {
                         tag = definition.IfAboutPlayer;
@@ -197,7 +199,8 @@ namespace Dialog
                 // Two simple yes/no questions instead of one three-way judgement.
                 bool hinted = (bool?)json["npc_hinted_feeling"] ?? false;
                 bool acknowledged = (bool?)json["player_acknowledged_feeling"] ?? false;
-                result.Cue = !hinted ? "none" : acknowledged ? "noticed" : "missed";
+                // It sometimes says no to the first and yes to the second: whoever feels with somebody did notice something.
+                result.Cue = acknowledged && (hinted || result.Behaviours.Exists(h => h.Tag == "acknowledges_emotion")) ? "noticed" : hinted ? "missed" : "none";
 
                 if (ActionText.HasAction(playerMessage) || voice != null)
                     result.Reading = ReadAction(json, playerMessage);
@@ -317,6 +320,9 @@ namespace Dialog
             if (NoApology.IsMatch(result.PlayerMessage))
                 result.Behaviours.RemoveAll(h => h.Tag == "apologises");
             goodbye |= ConversationAgenda.SaysGoodbye.IsMatch(result.PlayerMessage);
+            // Whoever has to go may leave without another word about it.
+            if (result.Cue == "missed" && goodbye)
+                result.Cue = "none";
             if (result.Cue == "missed" && (asksHowTheyFeel || result.Behaviours.Any(h => h.Tag == "acknowledges_emotion" || h.Tag == "validates" || h.Tag == "offers_support" || h.Tag == "gives_space")))
                 result.Cue = "none";
 

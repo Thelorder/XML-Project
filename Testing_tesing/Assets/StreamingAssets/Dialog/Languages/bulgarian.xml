@@ -271,7 +271,7 @@
     <Text en="Right now {0} is getting used to you.">В момента {0} свиква с теб.</Text>
     <Text en="Right now {0} trusts you.">В момента {0} ти има доверие.</Text>
     <Text en="Listening, understanding and open questions fill the bar. Pressure, unwanted advice and insults empty it.">Слушането, разбирането и отворените въпроси пълнят лентата. Натискът, нежеланите съвети и обидите я изпразват.</Text>
-    <Text en="With each line you pass, {0} tells you more personal things.">С всяка премината линия {0} ти разказва по-лични неща.</Text>
+    <Text en="With each line you pass, {0} tells you more personal things. The first and the last part fill more slowly.">С всяка премината линия {0} ти разказва по-лични неща. Първата и последната част се пълнят по-бавно.</Text>
     <Text en="A square turns red when you cross a boundary. When all are red, or the bar is empty, {0} ends the conversation.">Квадратче става червено, когато прекрачиш граница. Когато всички са червени или лентата е празна, {0} слага край на разговора.</Text>
   </Group>
   <Group name="Explanations in the report">

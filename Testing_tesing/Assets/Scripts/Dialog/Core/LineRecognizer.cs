@@ -19,7 +19,7 @@ namespace Dialog
     {
         readonly LineChooser chooser;
         readonly List<LineKind> kinds;
-        readonly string wants;
+        readonly string wants, asks;
         readonly string name;
 
         public LineRecognizer(ILlmClient client, ModelRole analyzer, AnalysisDefinition analysis, string characterName)
@@ -27,6 +27,7 @@ namespace Dialog
             chooser = new LineChooser(client, analyzer, characterName);
             kinds = analysis.Kinds;
             wants = analysis.Wants;
+            asks = analysis.Asks;
             name = characterName;
         }
 
@@ -76,7 +77,7 @@ namespace Dialog
                             else
                                 Unsure(answer == kind.Check.Confirms ? kind : null);
                         });
-            }, wants);
+            }, wants, asks);
             return call;
         }
 
