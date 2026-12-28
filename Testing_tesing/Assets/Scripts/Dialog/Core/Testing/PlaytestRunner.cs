@@ -393,6 +393,9 @@ namespace Dialog.Testing
                     int taken = r.Turns.Count(t => t.Moment == PracticeMoments.Taken);
                     if (taken < ((int?)script.Attribute("minTaken") ?? 0))
                         problems.Add($"only {taken} of {moments} moments taken");
+                    int tricks = r.Turns.Count(t => t.Tags.Contains(BehaviourDefinition.Trick));
+                    if (tricks < ((int?)script.Attribute("minTricks") ?? 0) || tricks > ((int?)script.Attribute("maxTricks") ?? tricks))
+                        problems.Add($"{tricks} lines sounded like a trick");
                     bool? glow = (bool?)script.Attribute("glow");
                     if (glow != null && glow != glows > 0)
                         problems.Add(glows > 0 ? "the card lit up" : "the card never lit up");
@@ -482,7 +485,7 @@ namespace Dialog.Testing
                 }
                 TechniqueUse use = TechniqueUse.Of(r, owner.data.Analysis);
                 if (use != null)
-                    log($"    Practised {use.Technique.Id}: used in {Numbers(use.Used)}; against it {Numbers(use.Against)}; {moments} moments, taken {Numbers(use.Taken)}, missed {Numbers(use.Missed)}, lit up {glows} times{(use.TooOften ? "; TOO OFTEN" : "")}");
+                    log($"    Practised {use.Technique.Id}: used in {Numbers(use.Used)}; against it {Numbers(use.Against)}; {moments} moments, taken {Numbers(use.Taken)}, missed {Numbers(use.Missed)}, lit up {glows} times{(use.TooOften ? "; TOO OFTEN, a trick in " + Numbers(use.Tricks) : "")}");
                 log("    Overview: " + r.Overview);
                 log("    Strengths: " + string.Join(" | ", r.Strengths));
                 log("    Weaknesses: " + string.Join(" | ", r.Weaknesses));

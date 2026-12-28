@@ -466,7 +466,7 @@ namespace Dialog
             Text tags = Label("Tags", bg.transform, 16, MutedColor);
             tags.supportRichText = true;
             string delta = t.AnalysisFailed ? Lang.T("not analysed") : $"{t.Delta:+0;-0;±0}";
-            string star = t.Technique ? $"<color={Hex(GoodColor)}><b>★ {Lang.T(practised?.Technique.Name)}</b></color>  ·  " : "";
+            string star = t.Technique && !t.Tags.Contains(BehaviourDefinition.Trick) ? $"<color={Hex(GoodColor)}><b>★ {Lang.T(practised?.Technique.Name)}</b></color>  ·  " : "";
             tags.text = $"       {star}{TagList(t)}   <color={Hex(t.Delta > 0 ? GoodColor : t.Delta < 0 ? BadColor : MutedColor)}>{delta}</color>";
         }
 
@@ -493,7 +493,7 @@ namespace Dialog
         public static string Findings(TurnRecord t, AnalysisDefinition analysis, SessionReport report)
         {
             var lines = new List<string>();
-            if (t.Technique)
+            if (t.Technique && !t.Tags.Contains(BehaviourDefinition.Trick))
                 lines.Add($"<color={Hex(GoodColor)}>★ {Lang.F($"You used your technique: {analysis.FindTechnique(report.Technique)?.Name}")}</color>");
             else if (t.Moment == PracticeMoments.Passed)
                 lines.Add($"<color={Hex(MidColor)}>{Lang.F($"A good moment for your technique went by: {analysis.FindTechnique(report.Technique)?.Name}")}</color>");
@@ -598,7 +598,8 @@ namespace Dialog
                 : $"<color={Hex(GoodColor)}>★</color>  " + (practised.Used.Count == 1 ? Lang.F($"You used it once, in message {Numbers(practised.Used)}.")
                     : Lang.F($"You used it {practised.Used.Count} times: messages {Numbers(practised.Used)}.")));
             if (practised.TooOften)
-                lines.Add($"<color={Hex(MidColor)}><b>!</b></color>  " + Lang.T("That often, it starts to sound like a trick. Once or twice, when it fits, is enough."));
+                lines.Add($"<color={Hex(MidColor)}><b>!</b></color>  " + Lang.T("That often, it starts to sound like a trick. Once or twice, when it fits, is enough.")
+                    + (practised.Tricks.Count > 0 ? " " + Lang.F($"It cost you rapport in these messages: {Numbers(practised.Tricks)}.") : ""));
             if (noMoment && practised.Used.Count == 0)
                 lines.Add(Lang.F($"There was no good moment for it. Talk a little longer, or let {report.CharacterName} get to know you first."));
             foreach (TurnRecord turn in practised.Against)

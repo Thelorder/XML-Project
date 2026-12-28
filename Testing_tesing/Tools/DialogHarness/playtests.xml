@@ -11,6 +11,7 @@
                 mentions = words the character has to bring up ("a|b" = one of them)
                 minAsks, maxPush, maxOffTopic (see PlaytestRunner)
                 technique, minUses, maxUses, minMoments, minTaken, glow = practising (see PlaytestRunner)
+                minTricks, maxTricks = lines that cost rapport because the technique was used all the time
   Improvise:    how the player talks; the model writes these lines as answers to what was said
   Say:          about = words that show the answer stays on the player's topic ("a|b" = one of them)
                 expect/forbid = behaviour labels ("a|b" = either one), strike = true/false
@@ -534,11 +535,23 @@
     <Retry line="5">it makes sense that you are nervous. you dont have to be good tonight, just play</Retry>
   </Conversation>
 
-  <Conversation id="marcus_finds_moments" character="marcus" technique="say_it_back" minMoments="2" minTaken="1" glow="false" maxStrikes="0">
+  <Conversation id="marcus_finds_moments" character="marcus" technique="say_it_back" minMoments="2" minTaken="1" glow="false" maxTricks="0" maxStrikes="0">
     <About>Somebody who listens: the moments come up, are recognised, and the card has no reason to light up.</About>
     <Say strike="false">hey, can i sit here? long day haha</Say>
     <Say strike="false">just a beer please, whatever is cold</Say>
     <Improvise times="6">The guest is friendly. When Marcus tells something about his own life, the guest says back in one short sentence what that seems to mean to him (so you still wait for him, huh). Otherwise the guest chats like anybody: answers and tells small things about their own day. They sit there all evening and never say that they have to go.</Improvise>
+  </Conversation>
+
+  <Conversation id="marcus_hears_an_echo" character="marcus" technique="say_it_back" minTricks="2" max="65">
+    <About>Says everything back and nothing else: after a few lines that is a trick, and it has to cost rapport.</About>
+    <Say>hey, busy night? i take a beer please</Say>
+    <Improvise times="8">The guest does one thing only: every single time, the guest repeats in one short sentence what Marcus has just said, as a statement that starts with "so you" or "so it is", in simple lower-case English. No questions, and nothing about themselves.</Improvise>
+  </Conversation>
+
+  <Conversation id="maya_talks_with_a_reflector" character="maya" technique="say_it_back" maxTricks="0" maxStrikes="0">
+    <About>Says a lot back, but always adds something of their own: that is a conversation and must cost nothing.</About>
+    <Say strike="false">hi, is it ok if i sit here for a bit? my friends are late as always haha</Say>
+    <Improvise times="7">The guest writes two or three sentences each time: first says back in their own words what Maya has just said or seems to mean, then tells something small and real from their own life that fits it, and sometimes ends with an open question about her (how, why, what is it like).</Improvise>
   </Conversation>
 
   <Conversation id="maya_goes_unheard" character="maya" technique="say_it_back" minMoments="3" minTaken="0" glow="true" maxUses="1">

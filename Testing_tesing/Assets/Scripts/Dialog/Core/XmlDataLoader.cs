@@ -288,6 +288,7 @@ namespace Dialog
             rules.Enough = (int?)e?.Attribute("enough") ?? rules.Enough;
             rules.GlowAfterMisses = (int?)e?.Attribute("glowAfterMisses") ?? rules.GlowAfterMisses;
             rules.TooOften = (float?)e?.Attribute("tooOften") ?? rules.TooOften;
+            rules.OwnWords = (int?)e?.Attribute("ownWords") ?? rules.OwnWords;
             return rules;
         }
 

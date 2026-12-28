@@ -241,6 +241,7 @@ namespace Dialog
                 {
                     result.Noticed = jab;
                     told.NoteTriggers(result.Triggers);
+                    Practice?.Correct(result, playerIndex > 0 ? transcript[playerIndex - 1].content : "");
                     Rapport.Apply(result);
                     NoteSkipped(result);
                 }

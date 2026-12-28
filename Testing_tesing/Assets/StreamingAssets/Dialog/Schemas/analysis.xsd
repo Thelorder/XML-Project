@@ -558,7 +558,7 @@
     <xs:attribute name="name" type="NonEmptyText" use="required"/>
     <!-- true: a feeling the character lets show (<Cue>) is a moment for it as well -->
     <xs:attribute name="hearsFeelings" type="xs:boolean" default="false"/>
-    <!-- true: good once or twice; the report says so when it was used all the time (tooOften) -->
+    <!-- true: good once or twice; used all the time (tooOften) it costs rapport -->
     <xs:attribute name="sparing" type="xs:boolean" default="false"/>
   </xs:complexType>
 
@@ -586,8 +586,11 @@
     <xs:attribute name="enough" type="xs:positiveInteger" default="2"/>
     <!-- After so many moments that went by, the card lights up at the next one; 0 = from the first one on -->
     <xs:attribute name="glowAfterMisses" type="xs:nonNegativeInteger" default="2"/>
-    <!-- Used in more than this share of the lines, a sparing technique sounds like a trick -->
+    <!-- Used in more than this share of the lines, a sparing technique sounds like a trick: the line earns nothing
+         and gets the behaviour sounds_like_a_trick, unless it answers a <Moment> -->
     <xs:attribute name="tooOften" type="Fraction" default="0.5"/>
+    <!-- ...but never a line with so many words that the character has not just said: it holds more than the technique -->
+    <xs:attribute name="ownWords" type="xs:positiveInteger" default="12"/>
   </xs:complexType>
 
   <xs:element name="Analysis">

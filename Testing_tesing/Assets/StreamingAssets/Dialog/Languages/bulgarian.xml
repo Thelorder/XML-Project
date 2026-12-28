@@ -181,6 +181,7 @@
     <Text en="You did not use it this time. It can sound like this: &quot;{0}&quot;">Този път не го използва. Може да звучи така: „{0}“</Text>
     <Text en="You used it once, in message {0}.">Използва го веднъж, в реплика {0}.</Text>
     <Text en="You used it {0} times: messages {1}.">Използва го {0} пъти: реплики {1}.</Text>
+    <Text en="It cost you rapport in these messages: {0}.">Това ти струваше доверие в тези реплики: {0}.</Text>
     <Text en="That often, it starts to sound like a trick. Once or twice, when it fits, is enough.">Толкова често започва да звучи като номер. Веднъж или два пъти, когато е уместно, стига.</Text>
     <Text en="There was no good moment for it. Talk a little longer, or let {0} get to know you first.">Нямаше подходящ момент за него. Поговорете малко по-дълго или остави {0} първо да те опознае.</Text>
     <Text en="A good moment for it, before your message {0}:">Подходящ момент за него, преди твоята реплика {0}:</Text>
@@ -324,6 +325,7 @@
     <Text en="humor">хумор</Text>
     <Text en="remembers">помни</Text>
     <Text en="attentive gesture">внимателен жест</Text>
+    <Text en="sounds like a trick">звучи като номер</Text>
     <Text en="insincere">неискреност</Text>
     <Text en="unwanted touch">нежелано докосване</Text>
     <Text en="warm voice">топъл глас</Text>
@@ -391,6 +393,7 @@
     <Text en="A light joke can relax you both, as long as it is not at their expense.">Лека шега може да отпусне и двама ви, стига да не е на техен гръб.</Text>
     <Text en="You came back to something they told you last time. Being remembered feels good.">Върна се към нещо, което ти разказаха миналия път. Приятно е да те помнят.</Text>
     <Text en="Your body language said &quot;I'm listening&quot;. That counts, even without words.">Езикът на тялото ти каза „слушам те“. Това се брои дори без думи.</Text>
+    <Text en="You talked this way in nearly every message and added nothing of your own, so it sounded like a trick and cost you trust. Answer like you normally would, and keep it for a moment when it fits.">Говореше така в почти всяко съобщение и не добави нищо от себе си, затова прозвуча като номер и ти струваше доверие. Отговаряй както обикновено и го запази за момент, в който е уместно.</Text>
     <Text en="Your words were friendly but your gesture said the opposite. People believe the gesture.">Думите ти бяха приятелски, но жестът ти казваше обратното. Хората вярват на жеста.</Text>
     <Text en="You touched them before you were close enough for that. Keep your distance until they clearly welcome it.">Докосна ги, преди да сте достатъчно близки за това. Пази дистанция, докато ясно не покажат, че им е приятно.</Text>
     <Text en="Your voice was as warm as your words. People hear that before they hear the words.">Гласът ти беше топъл като думите ти. Хората чуват първо него.</Text>

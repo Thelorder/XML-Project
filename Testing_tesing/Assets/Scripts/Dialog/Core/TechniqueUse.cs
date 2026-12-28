@@ -13,11 +13,17 @@ namespace Dialog
         // The character had just told something that called for it (PracticeMoments): used there, or went past it.
         public List<TurnRecord> Taken = new List<TurnRecord>();
         public List<TurnRecord> Missed = new List<TurnRecord>();
-        // So often that it no longer sounds like a conversation.
+        // So often that it no longer sounds like a conversation, and the lines that cost rapport for it.
         public bool TooOften;
+        public List<TurnRecord> Tricks = new List<TurnRecord>();
 
         // A short talk with three good lines is no trick yet.
         const int NeverTooOften = 3;
+
+        public static bool IsTooOften(TechniqueDefinition technique, int uses, int lines, PracticeRules rules)
+        {
+            return technique.Sparing && uses > NeverTooOften && uses > lines * rules.TooOften;
+        }
 
         // null when nothing was practised, or the technique is no longer in analysis.xml.
         public static TechniqueUse Of(SessionReport report, AnalysisDefinition analysis)
@@ -32,9 +38,9 @@ namespace Dialog
                 Against = report.Turns.Where(t => t.Tags.Any(technique.Against.Contains)).ToList(),
                 Taken = report.Turns.Where(t => t.Moment == PracticeMoments.Taken).ToList(),
                 Missed = report.Turns.Where(t => t.Moment == PracticeMoments.Passed).ToList(),
+                Tricks = report.Turns.Where(t => t.Tags.Contains(BehaviourDefinition.Trick)).ToList(),
             };
-            use.TooOften = technique.Sparing && use.Used.Count > NeverTooOften
-                && use.Used.Count > report.Turns.Count * analysis.Practice.TooOften;
+            use.TooOften = use.Tricks.Count > 0 || IsTooOften(technique, use.Used.Count, report.Turns.Count, analysis.Practice);
             return use;
         }
     }

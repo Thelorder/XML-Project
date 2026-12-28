@@ -12,6 +12,7 @@ namespace Dialog
     public class TechniqueCard : MonoBehaviour
     {
         static readonly Color UsedColor = new Color(0.45f, 0.8f, 0.5f);
+        static readonly Color OverdoneColor = ReportUI.BadColor;
         const float GlowSeconds = 2.5f;
         // Seconds from dark to bright and back.
         const float PulseSeconds = 1.8f;
@@ -28,6 +29,8 @@ namespace Dialog
         float glowUntil;
         // The character has just said something the technique is right for, and the player may need the hint.
         bool pointsOut;
+        // The latest line used it once too often.
+        bool overdone;
 
         void Awake()
         {
@@ -48,7 +51,7 @@ namespace Dialog
             chat.ReplyStarted += OnSent;
             chat.ReplyFailed += OnFailed;
             glowUntil = 0f;
-            pointsOut = false;
+            pointsOut = overdone = false;
             title.text = Lang.T(session.Technique.Name);
             tip.text = Lang.T(session.Technique.Tip);
             example.text = $"\"{Lang.T(session.Technique.Example)}\"";
@@ -72,7 +75,8 @@ namespace Dialog
 
         void OnTurnAnalyzed(TurnAnalysis turn)
         {
-            if (session.Technique.IsUsedIn(turn))
+            overdone = turn.Behaviours.Exists(b => b.Tag == BehaviourDefinition.Trick);
+            if (!overdone && session.Technique.IsUsedIn(turn))
                 glowUntil = Time.unscaledTime + GlowSeconds;
             // Still open: they only asked about it.
             pointsOut = CanPointOut;
@@ -105,9 +109,10 @@ namespace Dialog
         {
             bool used = session.Practice.Uses > 0;
             status.text = pointsOut ? Lang.T("This is a good moment for it.")
+                : overdone ? Lang.T("That often, it starts to sound like a trick. Once or twice, when it fits, is enough.")
                 : used ? "★ " + Lang.T("You used it.")
                 : Lang.T("Once or twice is enough, when it fits.");
-            status.color = pointsOut ? AmberColor : used ? UsedColor : MutedColor;
+            status.color = pointsOut ? AmberColor : overdone ? OverdoneColor : used ? UsedColor : MutedColor;
         }
 
         void Update()

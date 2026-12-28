@@ -158,6 +158,15 @@
       <Explain>You came back to something they told you last time. Being remembered feels good.</Explain>
     </Behaviour>
 
+    <!-- ===== Added by the game when a sparing technique is used all the time (tooOften in <Techniques>) ===== -->
+    <!-- unless: whoever also tells or asks something is having a conversation, not repeating a trick. The model
+         overlooks a story of their own now and then, so the game counts as well (ownWords in <Techniques>) -->
+    <Behaviour id="sounds_like_a_trick" polarity="negative" rapport="-5" criterion="active_listening" ruleOnly="true"
+               unless="self_disclosure open_question">
+      <Description>Uses the same technique in nearly every message and adds nothing of their own, so that it sounds like a trick.</Description>
+      <Explain>You talked this way in nearly every message and added nothing of your own, so it sounded like a trick and cost you trust. Answer like you normally would, and keep it for a moment when it fits.</Explain>
+    </Behaviour>
+
     <!-- ===== Added by ActionRules only (messages with *actions*) ===== -->
     <Behaviour id="attentive_gesture" polarity="positive" rapport="2" criterion="active_listening" ruleOnly="true">
       <Description>Shows attention or warmth through a gesture, such as nodding, smiling or leaning in.</Description>
@@ -469,7 +478,7 @@
     tooOften of the lines it sounds like a trick, and the report says so.
     Where the techniques come from: docs/technique-sources.md
   -->
-  <Techniques firstTurn="2" every="3" enough="2" glowAfterMisses="2" tooOften="0.5"
+  <Techniques firstTurn="2" every="3" enough="2" glowAfterMisses="2" tooOften="0.5" ownWords="12"
               question="You read one message that a stranger in a bar says to {name}. Players type quickly: read past typing mistakes. Does the stranger's message do this: it {check}?">
     <Group name="Listening">
       <Technique id="ask_open_questions" name="Ask open questions">

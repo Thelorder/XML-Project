@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace Dialog
 {
@@ -98,6 +99,38 @@ namespace Dialog
             stayed = null;
         }
 
+        // Before the line is scored: what the labels of a single line cannot know. before: what it answers.
+        public void Correct(TurnAnalysis line, string before)
+        {
+            if (!technique.IsUsedIn(line))
+                return;
+            // Saying a feeling back or taking it seriously is not missing it.
+            if (technique.HearsFeelings && line.Cue == "missed")
+                line.Cue = "none";
+            // Used in nearly every line it is a trick, and a trick earns nothing. At a moment it is always right.
+            BehaviourDefinition trick = analysis.FindBehaviour(BehaviourDefinition.Trick);
+            if (trick == null || IsOpen && line.Turn > OpenedIn || !TechniqueUse.IsTooOften(technique, Uses + 1, line.Turn, Rules)
+                || AddsTheirOwn(line, before, trick.Unless))
+                return;
+            line.ShowsTechnique = true; // still counts as used, without the label that showed it
+            line.Behaviours.RemoveAll(b => analysis.FindBehaviour(b.Tag)?.Polarity == "positive");
+            line.Triggers.RemoveAll(t => t.HandledWell);
+            if (line.Cue == "noticed")
+                line.Cue = "none";
+            line.Behaviours.Add(new BehaviourHit { Tag = trick.Id, Evidence = line.PlayerMessage, EvidenceFound = true });
+        }
+
+        // More than the technique itself: many words that the character has not just said, or a label that shows it.
+        // Repeated word for word, "i am worried about it" looks like the player's own story: most of it has to be new.
+        bool AddsTheirOwn(TurnAnalysis line, string before, List<string> labels)
+        {
+            IEnumerable<string> Words(string text) => Regex.Matches((text ?? "").ToLowerInvariant().Replace("'", "").Replace("\u2019", ""), @"\w+").Cast<Match>().Select(m => m.Value);
+            var said = new HashSet<string>(Words(before));
+            List<string> words = Words(line.PlayerMessage).ToList();
+            int own = words.Count(w => !said.Contains(w));
+            return own >= Rules.OwnWords || own * 2 >= words.Count && line.Behaviours.Any(b => labels.Contains(b.Tag));
+        }
+
         // The player's line has been analysed. leaves: they are saying goodbye, which misses nothing.
         public void Judge(TurnAnalysis line, bool leaves)
         {
@@ -159,5 +192,7 @@ namespace Dialog
         public int GlowAfterMisses = 2;
         // Used in more than this share of the lines, a technique sounds like a trick (see TechniqueUse).
         public float TooOften = 0.5f;
+        // ...but not a line with this many words of the player's own.
+        public int OwnWords = 12;
     }
 }

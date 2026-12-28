@@ -180,6 +180,8 @@ namespace Dialog
                 sb.AppendLine($"The player chose to practise one technique in this conversation: \"{Technique.Name}\". {Technique.Tip} For example: \"{Technique.Example}\"");
                 List<string> used = turns.Where(Technique.IsUsedIn).Select(t => "line " + (t.MessageIndex + 1)).ToList();
                 sb.AppendLine(used.Count > 0 ? $"The analyzer found it in {string.Join(", ", used)}." : "The analyzer did not find it in any line.");
+                if (turns.Any(t => t.Behaviours.Any(b => b.Tag == BehaviourDefinition.Trick)))
+                    sb.AppendLine($"The player used it in nearly every line and added nothing of their own. {character.Name} felt it was a trick: that is not good listening, so do not praise those lines, and name it in weaknesses.");
                 TurnAnalysis missed = turns.LastOrDefault(t => t.Moment == PracticeMoments.Passed);
                 string where = missed != null
                     ? $"rewrite: take line {missed.MessageIndex + 1}. {character.Name} had just said something that called for the technique, and the player did not use it; the better version uses it as an answer to exactly that."

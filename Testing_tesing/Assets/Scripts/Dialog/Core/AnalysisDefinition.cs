@@ -116,6 +116,8 @@ namespace Dialog
     {
         // Added by the game when the player brings up something from an earlier conversation.
         public const string Remembers = "remembers";
+        // Added by the game when the player uses the technique they practise all the time.
+        public const string Trick = "sounds_like_a_trick";
 
         public string Id;
         public string Polarity; // positive | negative | neutral
