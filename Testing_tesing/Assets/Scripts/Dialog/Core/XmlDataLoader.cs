@@ -181,6 +181,7 @@ namespace Dialog
                     Strike = (bool?)e.Attribute("strike") ?? false,
                     RuleOnly = (bool?)e.Attribute("ruleOnly") ?? false,
                     Unless = Tokens(e, "unless"),
+                    IfAboutPlayer = (string)e.Attribute("ifAboutPlayer"),
                     Description = Text(e, "Description"),
                     Explain = Text(e, "Explain"),
                     Examples = e.Elements("Example").Select(x => x.Value.Trim()).ToList(),
@@ -188,6 +189,8 @@ namespace Dialog
                 Scoring = new AnalysisScoring
                 {
                     MaxTurnChange = (int?)scoring.Attribute("maxTurnChange") ?? 15,
+                    ColdGain = scoring.Attribute("coldGain") != null ? Float(scoring, "coldGain") : 1f,
+                    WarmGain = scoring.Attribute("warmGain") != null ? Float(scoring, "warmGain") : 1f,
                     TopGain = scoring.Attribute("topGain") != null ? Float(scoring, "topGain") : 1f,
                     TriggerWell = (int)scoring.Element("Trigger").Attribute("well"),
                     TriggerRepeatWell = (int?)scoring.Element("Trigger").Attribute("repeatWell") ?? 0,
@@ -207,6 +210,16 @@ namespace Dialog
                 Memory = ReadMemoryRules(root.Element("Memory")),
                 ActionRules = ReadActionRules(root.Element("ActionRules")),
                 Voice = ReadVoiceRules(root.Element("Voice")),
+                SecondLooks = root.Elements("SecondLook").Select(e => new SecondLook
+                {
+                    Question = (string)e.Attribute("question"),
+                    For = Tokens(e, "for"),
+                    Boundaries = (bool?)e.Attribute("boundaries") ?? false,
+                    Alone = (bool?)e.Attribute("alone") ?? false,
+                    Options = e.Elements("Option").Select(o => new LineOption { Id = (string)o.Attribute("id"), Description = o.Value.Trim() }).ToList(),
+                    Clears = e.Elements("Option").Where(o => (bool?)o.Attribute("clears") ?? false).Select(o => (string)o.Attribute("id")).ToList(),
+                }).ToList(),
+                Wants = root.Element("Recognition")?.Element("Wants")?.Value.Trim(),
                 Kinds = (root.Element("Recognition")?.Elements("Kind") ?? Enumerable.Empty<XElement>()).Select(k => new LineKind
                 {
                     Id = (string)k.Attribute("id"),
@@ -259,6 +272,8 @@ namespace Dialog
                 Closeness = e.Attribute("closeness") != null ? Float(e, "closeness") : 0,
                 Goodbye = Text(e, "Goodbye"),
                 Insult = Text(e, "Insult"),
+                React = Text(e, "React"),
+                AnswerFirst = Text(e, "AnswerFirst"),
                 Threads = e.Elements("Thread").Select(Item).ToList(),
                 Own = e.Elements("Own").Select(Item).ToList(),
             };

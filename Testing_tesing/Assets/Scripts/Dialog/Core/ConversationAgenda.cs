@@ -68,6 +68,10 @@ namespace Dialog
 
         public AgendaItem Thread(string id) => rules.Threads.Find(t => t.Id == id);
 
+        // Something the character brings up themselves, but not before the player's line got its due.
+        public bool IsOwn(AgendaItem item) => rules.Own.Contains(item);
+        public string Before(string question) => question != null ? rules.AnswerFirst.Replace("{question}", question) : rules.React;
+
         // own: what the character could bring up, with the number of turns each has been waiting.
         // words: how much the player said.
         public AgendaItem Choose(string thread, int turn, IEnumerable<KeyValuePair<string, int>> own, int words)
@@ -110,13 +114,13 @@ namespace Dialog
         public static bool ComesFirst(string thread) => thread == Apology || thread == Admits || thread == Hurts;
 
         // answersUs: the character's last reply asked something. confided: it showed what weighs on them.
-        // recognised: the thread LineRecognizer found, or null.
-        public static string ThreadOf(string playerMessage, bool answersUs, bool confided, string recognised = null)
+        // recognised: the thread LineRecognizer found, or null. wants: it also found that they want something.
+        public static string ThreadOf(string playerMessage, bool answersUs, bool confided, string recognised = null, bool wants = false)
         {
             string spoken = ActionText.Spoken(playerMessage);
             if (ComesFirst(recognised))
                 return recognised;
-            bool asks = recognised == Question || Asks(spoken);
+            bool asks = recognised == Question || wants || Asks(spoken);
             if (AsksWhatIsWrong(spoken))
                 return Care;
             if (confided && asks)
@@ -250,6 +254,10 @@ namespace Dialog
         public string Goodbye;
         // Instead of a topic right after a plain insult.
         public string Insult;
+        // Comes before something of the character's own: what the player said is never passed over...
+        public string React;
+        // ...and what they asked gets its answer; {question} = what they want to know or have.
+        public string AnswerFirst;
         public List<AgendaItem> Threads = new List<AgendaItem>();
         public List<AgendaItem> Own = new List<AgendaItem>();
 
@@ -266,6 +274,8 @@ namespace Dialog
                 Closeness = Closeness,
                 Goodbye = changes.Goodbye ?? Goodbye,
                 Insult = changes.Insult ?? Insult,
+                React = React,
+                AnswerFirst = AnswerFirst,
                 Threads = Merge(Threads),
                 Own = Merge(Own),
             };

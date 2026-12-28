@@ -83,6 +83,8 @@ namespace Dialog
         public string PromptedBecause => agenda.Reason;
         // What the player did with their latest line (LineKind.Id); null = not recognised.
         public string Recognised { get; private set; }
+        // What they want to know or have with it, as a full question; null = nothing.
+        public string Wants { get; private set; }
 
         // random: only the tests pass one, to get the same conversation twice.
         public ConversationSession(CharacterDefinition character, ScenarioDefinition scenario, GameData data, ILlmClient client,
@@ -100,7 +102,7 @@ namespace Dialog
             agenda = new ConversationAgenda(analysis.Agenda.With(character.Agenda), this.random);
             Rapport = new RapportModel(character, analysis, memory?.StartChange ?? 0);
             analyzer = new TurnAnalyzer(client, data.Settings.Analyzer, character, analysis, memory);
-            recognizer = new LineRecognizer(client, data.Settings.Analyzer, analysis.Kinds, character.Name);
+            recognizer = new LineRecognizer(client, data.Settings.Analyzer, analysis, character.Name);
 
             string greeting = memory != null ? scenario?.ReturnGreeting(memory.Feeling) : null;
             transcript.Add(new ChatMessage("assistant", greeting ?? scenario?.Greeting ?? character.Greeting));
@@ -120,6 +122,7 @@ namespace Dialog
             transcript.Add(new ChatMessage("user", text.Trim()) { voice = voice });
             int playerIndex = transcript.Count - 1;
             Recognised = null;
+            Wants = null;
             StartReply();
 
             // The analyzer reads this line only after the reply, so plain insults are recognised here.
@@ -131,6 +134,7 @@ namespace Dialog
                 actorCall = recognizer.Recognize(before, text.Trim(), kind =>
                 {
                     Recognised = kind?.Id;
+                    Wants = recognizer.Wants;
                     Answer(text, voice, playerIndex, false, kind?.Thread, recognizer.Leaning?.Thread == ConversationAgenda.Hurts);
                 }, JustHurt);
             return true;
@@ -156,9 +160,9 @@ namespace Dialog
             note += AgendaNote(text, lastTurn, nudge != "", insulted, recognised, tone, out bool mayAsk);
             if (onlyPolite && !ConversationAgenda.Comforts(ActionText.Spoken(text)))
                 note += " They also say sorry, but there is nothing to forgive: two or three words about that are enough.";
-            // Small models turn into interviewers that end every reply with a question.
-            // Pacing is decided here instead: never two question-endings in a row.
-            if (!mayAsk || LastNpcReplyAskedQuestion())
+            // Small models turn into interviewers that end every reply with a question. Pacing is decided
+            // here instead: one more question about an answer is interest, a third in a row is an interview.
+            if (!mayAsk || QuestionsInARow() >= MaxQuestionsInARow)
                 note += " Do not ask a question in this reply.";
             if (tone == null && Prompted != ConversationAgenda.Move && LastNpcReply() is string last && ConversationAgenda.DescribesThem.IsMatch(last))
                 note += " No sentence about what they seem or sound like, or how they see things.";
@@ -193,7 +197,7 @@ namespace Dialog
         bool Wronged => wronged || Rapport.Strikes > 0 || Rapport.StartChange < 0 || turns.Any(t => !t.Failed && t.RapportDelta <= -analysis.Moods.StrongChange);
         bool wronged;
         // Their latest line was hurtful, or may have been. Being sorry for it right away settles that it was.
-        bool JustHurt => jab || Rapport.Hurt;
+        bool JustHurt => jab;
         bool jab;
 
         // Stops everything; called when the player closes the conversation.
@@ -225,6 +229,7 @@ namespace Dialog
                     DialogLog.Warning($"[Analyzer] turn {turnNumber}: {result.Error}");
                 else
                 {
+                    result.Noticed = jab;
                     told.NoteTriggers(result.Triggers);
                     Rapport.Apply(result);
                     NoteSkipped(result);
@@ -317,6 +322,14 @@ namespace Dialog
             return false;
         }
 
+        const int MaxQuestionsInARow = 2;
+
+        // How many of their latest replies asked something, one after the other; the greeting doesn't count.
+        int QuestionsInARow()
+        {
+            return transcript.Skip(1).Where(m => m.role == "assistant").Reverse().TakeWhile(m => m.content.Contains("?")).Count();
+        }
+
         // Rules in the long system prompt fade; what matters for this very message is repeated here.
         string ActionNote(string playerMessage)
         {
@@ -348,6 +361,7 @@ namespace Dialog
                 return " " + agenda.Insult;
             }
             string spoken = ActionText.Spoken(playerMessage);
+            string question = Wants ?? ConversationAgenda.LastQuestion(spoken);
             bool leaves = recognised == ConversationAgenda.Leaves || ConversationAgenda.SaysGoodbye.IsMatch(playerMessage);
             // An apology, an admission or an unkind remark gets its answer, whatever else is going on.
             if (ConversationAgenda.ComesFirst(recognised) && agenda.Thread(recognised) is AgendaItem first)
@@ -356,13 +370,13 @@ namespace Dialog
                 mayAsk = first.Asks;
                 // "mostly people who cant sing, no?" does not want an answer.
                 return " " + first.Text + (leaves ? " They are leaving as well, so say goodbye."
-                    : recognised != ConversationAgenda.Hurts && ConversationAgenda.LastQuestion(spoken) is string asked ? $" Then answer their question in one short sentence: \"{asked}\"" : "");
+                    : recognised != ConversationAgenda.Hurts && question != null ? $" Then answer their question in one short sentence: \"{question}\"" : "");
             }
             // Being hurt, or a goodbye, is all there is to talk about.
-            if (remembers || Rapport.Hurt || lastTurn)
+            if (remembers || Rapport.Hurt)
                 return "";
             if (leaves)
-                return " " + agenda.Goodbye;
+                return " " + agenda.Goodbye + (question != null ? $" But answer this first, in a few words: \"{question}\"" : "");
             if (tone != null && tone.Leads && noticedTones.Add(tone.Id))
             {
                 Prompted = "voice";
@@ -370,9 +384,10 @@ namespace Dialog
                 return " " + analysis.Voice.FirstTime;
             }
 
-            // Even when they told it in words the signs do not know, the player is answering that.
-            bool confided = told.LastFeeling != null || lastAbout == ConversationAgenda.Feeling || lastAbout == ConversationAgenda.Care || lastAbout == ConversationAgenda.AsksOn;
-            string thread = ConversationAgenda.ThreadOf(playerMessage, LastNpcReplyAskedQuestion(), confided, recognised);
+            // Told to show what weighs on them, the model sometimes tells a funny story instead; then a laugh
+            // is about that story. After a straight question it did tell, also in words the signs do not know.
+            bool confided = told.LastFeeling != null || lastAbout == ConversationAgenda.Care || lastAbout == ConversationAgenda.AsksOn;
+            string thread = ConversationAgenda.ThreadOf(playerMessage, LastNpcReplyAskedQuestion(), confided, recognised, Wants != null);
             // "are you thinking about leaving?" is about what weighs on them, even if they never said so.
             if ((thread == ConversationAgenda.Question || thread == ConversationAgenda.AnswerAndQuestion) && told.FeelingNamed(spoken) != null)
                 thread = ConversationAgenda.AsksOn;
@@ -382,7 +397,7 @@ namespace Dialog
             offeredAsks.Clear();
 
             // Some characters are cold with everybody; what counts is that it did not get worse.
-            bool willing = Rapport.Strikes == 0 && (Rapport.Band != RapportModel.Cold || Rapport.Value >= Character.Rapport.Start);
+            bool willing = !lastTurn && Rapport.Strikes == 0 && (Rapport.Band != RapportModel.Cold || Rapport.Value >= Character.Rapport.Start);
             var own = new Dictionary<string, int>();
             Disclosure today = willing && todayRequests < MaxTodayRequests ? told.UntoldToday() : null;
             // "How was your day?" is the best moment for it, however early.
@@ -390,17 +405,18 @@ namespace Dialog
                 own[ConversationAgenda.Today] = 10;
             else if (today != null && PlayerTurns >= todayTurn)
                 own[ConversationAgenda.Today] = PlayerTurns - todayTurn;
-            EmotionalCue cue = Rapport.Band != RapportModel.Cold ? told.OverdueCue(PlayerTurns) : null;
+            EmotionalCue cue = !lastTurn && Rapport.Band != RapportModel.Cold ? told.OverdueCue(PlayerTurns) : null;
             if (cue != null)
                 own[ConversationAgenda.Feeling] = PlayerTurns - cue.ByTurn;
             if (skipped != null && willing)
                 own[ConversationAgenda.Return] = PlayerTurns - skippedTurn;
             // They asked something: the answer is what matters, not a question back.
-            bool mayAskBack = !LastNpcReplyAskedQuestion() && !ConversationAgenda.Asks(spoken);
+            bool asksUs = thread == ConversationAgenda.Question || thread == ConversationAgenda.AnswerAndQuestion || thread == ConversationAgenda.AsksOn;
+            bool mayAskBack = !LastNpcReplyAskedQuestion() && !asksUs;
             int waited = agenda.TurnsOnThread(PlayerTurns);
             InitiativeMove move = willing ? NextMove(mayAskBack) : null;
             List<CuriosityAsk> asks = willing && mayAskBack ? NextAsks() : new List<CuriosityAsk>();
-            bool story = Rapport.Band != RapportModel.Cold
+            bool story = !lastTurn && Rapport.Band != RapportModel.Cold
                 && PromptBuilder.Untold(Character, Rapport.Band, told).Any(d => d.Level != PromptBuilder.Surface && !d.IsToday);
             if (story)
                 own[ConversationAgenda.Story] = waited;
@@ -414,12 +430,14 @@ namespace Dialog
                 return "";
             Prompted = chosen.Id;
             mayAsk = chosen.Asks;
-            string note = " " + chosen.Text;
+            bool bringsUp = agenda.IsOwn(chosen);
+            string note = " " + (bringsUp ? agenda.Before(asksUs ? question : null) + " " : "") + chosen.Text;
             // Quoted, or the answer drifts to the topic in general ("since when?" - "It just feels wrong"),
-            // to the text of this note, or to something nobody said.
-            bool answers = chosen.Id == ConversationAgenda.Question || chosen.Id == ConversationAgenda.AnswerAndQuestion || chosen.Id == ConversationAgenda.AsksOn;
-            string quoted = answers && ConversationAgenda.LastQuestion(spoken) is string question ? $" Their question was: \"{question}\" Your reply has to contain the answer to it."
-                : spoken.Length > 0 && chosen.Id != ConversationAgenda.Care ? $" What they really said: \"{ConversationAgenda.Ending(spoken)}\" React to that first, without repeating their words." : "";
+            // to the text of this note, or to something nobody said. Ordinary talk needs no quote: the line is
+            // right above the note, and the more the note said about it, the less the reply had to do with it.
+            string quoted = bringsUp && asksUs && question != null ? ""
+                : asksUs && question != null ? $" They want to know: \"{question}\" Your reply has to contain the answer to that."
+                : spoken.Length > 0 && (bringsUp || asksUs || chosen.Id == ConversationAgenda.Confided) ? $" What they really said: \"{ConversationAgenda.Ending(spoken)}\" React to that first, without repeating their words." : "";
             switch (chosen.Id)
             {
                 case ConversationAgenda.Today:
@@ -438,7 +456,7 @@ namespace Dialog
                 case ConversationAgenda.Ask:
                     offeredAsks.AddRange(asks);
                     mayAsk = true;
-                    note += " " + string.Join("; ", asks.Select(a => a.Text)) + ".";
+                    note += " " + string.Join(" ", asks.Select(a => a.Text));
                     break;
                 case ConversationAgenda.Return:
                     note += " " + (told.Truth(skipped).Find(d => !told.IsTold(d) && IsOpen(d))?.Text ?? skipped.Description);
@@ -458,7 +476,7 @@ namespace Dialog
 
             note += quoted;
             List<string> labels = told.ToldLabels(spoken);
-            if (labels.Count > 0 && chosen.Id != ConversationAgenda.Care && chosen.Id != ConversationAgenda.AsksOn && chosen.Id != ConversationAgenda.Confided)
+            if (labels.Count > 0 && (bringsUp || chosen.Id == ConversationAgenda.Question || chosen.Id == ConversationAgenda.AnswerAndQuestion))
                 note += " You have already told them about: " + string.Join("; ", labels) + ". Do not bring any of it up again unless they ask about it.";
             return note;
         }

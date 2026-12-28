@@ -46,7 +46,8 @@ namespace Dialog.Testing
             string expected = (string)c.Attribute("kind");
             string ThreadOf(string kind) => data.Analysis.Kinds.Find(k => k.Id == kind)?.Thread;
             string name = data.FindCharacter((string)c.Attribute("character")).Name;
-            new LineRecognizer(client, data.Settings.Analyzer, data.Analysis.Kinds, name).Recognize((string)c.Attribute("before"), c.Value.Trim(), found =>
+            var recognizer = new LineRecognizer(client, data.Settings.Analyzer, data.Analysis, name);
+            recognizer.Recognize((string)c.Attribute("before"), c.Value.Trim(), found =>
             {
                 if (!stats.TryGetValue(expected, out int[] count))
                     stats[expected] = count = new int[2];
@@ -55,7 +56,7 @@ namespace Dialog.Testing
                     count[0]++;
                 else
                 {
-                    log($"{(found?.Thread == null ? "MISS " : "WRONG")} {expected} -> {found?.Id ?? "-"}: {c.Value.Trim()}");
+                    log($"{(found?.Thread == null ? "MISS " : "WRONG")} {expected} -> {found?.Id ?? "-"} ({recognizer.Answers}): {c.Value.Trim()}");
                     wrong += found?.Thread == null ? 0 : 1;
                 }
                 Next(cases, index + 1, stats, onDone);

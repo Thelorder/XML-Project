@@ -72,7 +72,9 @@ namespace Dialog
                 bool shown = Mentions(reply, c.Signs, c.Description);
                 if (shown)
                     hinted.Add(c);
-                if (shown || Truth(c).Any(d => Mentions(reply, d.Signs, d.Text)))
+                // Before they have shown it, only the truth itself counts: "my aunt's old songs" is about songs,
+                // although the aunt belongs to the trouble with the parents.
+                if (shown || Truth(c).Where((d, i) => i == 0 || hinted.Contains(c)).Any(d => Mentions(reply, d.Signs, d.Text)))
                     LastFeeling = LastFeeling ?? c;
             }
             string questions = string.Join(" ", Regex.Matches(reply ?? "", @"[^.!?]*\?").Cast<Match>().Select(m => m.Value));

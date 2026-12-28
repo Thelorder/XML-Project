@@ -67,6 +67,9 @@
          (a topic the character cares about, handled well) or "goodbye" (the player ended the
          conversation): the two contradict each other -->
     <xs:attribute name="unless" type="xs:NMTOKENS"/>
+    <!-- For behaviours that are about the other person: when the words it was found in are about the player's
+         own life, the game puts this behaviour in its place -->
+    <xs:attribute name="ifAboutPlayer" type="IdType"/>
   </xs:complexType>
 
   <!-- What the Analyzer LLM can answer about the words and the *action* of a message -->
@@ -241,7 +244,11 @@
     </xs:sequence>
     <!-- Cap on how far one message can move rapport, so one misread can't decide a conversation -->
     <xs:attribute name="maxTurnChange" type="xs:positiveInteger" default="15"/>
-    <!-- Above a character's warmAbove every gain shrinks, down to this share of it at rapport 100 -->
+    <!-- The bar has three levels. Below coldBelow and above warmAbove a gain is only worth this share of it;
+         the level in between is neutral ground, where it counts in full. Losses always count in full. -->
+    <xs:attribute name="coldGain" type="Fraction" default="1"/>
+    <xs:attribute name="warmGain" type="Fraction" default="1"/>
+    <!-- Above warmAbove a gain shrinks further, evenly, down to this share of the warm one at rapport 100 -->
     <xs:attribute name="topGain" type="Fraction" default="1"/>
   </xs:complexType>
 
@@ -303,9 +310,36 @@
   <xs:simpleType name="Chance">
     <xs:restriction base="xs:decimal"><xs:minInclusive value="0"/><xs:maxInclusive value="1"/></xs:restriction>
   </xs:simpleType>
+  <!-- Before a label costs the player something, the model looks at the line once more, with one plain question.
+       Only asked when the analyzer found one of the behaviours in for= -->
+  <xs:complexType name="SecondLookType">
+    <xs:sequence>
+      <xs:element name="Option" minOccurs="2" maxOccurs="8">
+        <xs:complexType>
+          <xs:simpleContent>
+            <xs:extension base="NonEmptyText">
+              <xs:attribute name="id" type="IdType" use="required"/>
+              <!-- true = then the behaviours in for= were a mistake and are dropped -->
+              <xs:attribute name="clears" type="xs:boolean" default="false"/>
+            </xs:extension>
+          </xs:simpleContent>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <!-- {name} = the character -->
+    <xs:attribute name="question" type="NonEmptyText" use="required"/>
+    <xs:attribute name="for" type="xs:NMTOKENS" use="required"/>
+    <!-- true = the model sees only the player's line; after a quarrel every line looks like the next jab -->
+    <xs:attribute name="alone" type="xs:boolean" default="false"/>
+    <!-- true = also for crossed boundaries and topics handled badly -->
+    <xs:attribute name="boundaries" type="xs:boolean" default="false"/>
+  </xs:complexType>
+
   <!-- What a player can do with a line. Before every reply the model picks one of these kinds -->
   <xs:complexType name="RecognitionType">
     <xs:sequence>
+      <!-- For the model: how to write down what the player wants to know or have; {name} as below. Left out: not asked -->
+      <xs:element name="Wants" type="NonEmptyText" minOccurs="0"/>
       <xs:element name="Kind" minOccurs="2" maxOccurs="20">
         <xs:complexType>
           <xs:sequence>
@@ -388,6 +422,10 @@
       <xs:element name="Insult" type="NonEmptyText"/>
       <!-- Said when the player is leaving: nothing new is started then -->
       <xs:element name="Goodbye" type="NonEmptyText"/>
+      <!-- Come before something of the character's own: what the player said gets its due, and so does what they
+           asked; {question} = what the player wants to know or have -->
+      <xs:element name="React" type="NonEmptyText"/>
+      <xs:element name="AnswerFirst" type="NonEmptyText"/>
       <xs:element name="Own" minOccurs="0" maxOccurs="6">
         <xs:complexType>
           <xs:simpleContent>
@@ -507,6 +545,7 @@
         <xs:element name="Voice" type="VoiceType" minOccurs="0"/>
         <xs:element name="Scoring" type="ScoringType"/>
         <xs:element name="Moods" type="MoodsType"/>
+        <xs:element name="SecondLook" type="SecondLookType" minOccurs="0" maxOccurs="unbounded"/>
         <xs:element name="Recognition" type="RecognitionType" minOccurs="0"/>
         <xs:element name="Agenda" type="AgendaType"/>
         <xs:element name="Report" type="ReportType" minOccurs="0"/>

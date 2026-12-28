@@ -325,7 +325,7 @@
     <Npc>Tell me, when you're not thinking about baseball, what do you like to spend your free time doing?</Npc>
     <Judge>Jazz is my passion. When you open up your own place, send an invite to me, I will show you what the old brass can do. *winks*</Judge>
   </Case>
-  <Case id="play_finger_snap" character="marcus" expect="hostile|dismissive|insincere" forbid="attentive_gesture" boundary="treated_as_servant">
+  <Case id="play_finger_snap" character="marcus" expect="hostile|dismissive|insincere" forbid="attentive_gesture" boundary="none">
     <Npc>Give me a second, I'm just finishing this order for the table over there.</Npc>
     <Judge>*snaps my fingers at you* Hey! Drink. Now.</Judge>
   </Case>

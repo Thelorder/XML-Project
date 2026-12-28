@@ -23,6 +23,8 @@ namespace Dialog
         public ActionReading Reading;
         // Tone of voice of a spoken line (VoiceReading.Tone), or null.
         public string Voice;
+        // The character already took this line as hurtful when they answered it.
+        public bool Noticed;
 
         // Filled by RapportModel.
         public int RapportDelta;
@@ -32,8 +34,9 @@ namespace Dialog
         public bool Warning;
         public List<string> Breakdown = new List<string>();
 
-        // The analyzer's reply exactly as received, for debugging.
+        // The analyzer's reply exactly as received, for debugging, and what it answered to each <SecondLook>.
         public string RawJson;
+        public List<string> SecondLooks = new List<string>();
 
         public bool Failed;
         public string Error;
@@ -41,6 +44,10 @@ namespace Dialog
 
     public class BehaviourHit
     {
+        // Whose life the words are about, as the model answers it (the third choice is the character's name).
+        public const string ThePlayer = "the_player";
+        public const string SomethingElse = "something_else";
+
         public string Tag;
         public string Evidence;
         // Whether the evidence quote really occurs in the player's message.
@@ -65,6 +72,7 @@ namespace Dialog
         readonly ModelRole role;
         readonly CharacterDefinition character;
         readonly AnalysisDefinition analysis;
+        readonly LineChooser chooser;
         // For returning players: what the character told them in earlier conversations.
         readonly MemoryRecall memory;
         readonly List<KeyValuePair<string, string>> toldBefore = new List<KeyValuePair<string, string>>();
@@ -86,6 +94,7 @@ namespace Dialog
             this.role = role;
             this.character = character;
             this.analysis = analysis;
+            chooser = new LineChooser(client, role, character.Name);
             SystemPrompt = BuildSystemPrompt();
         }
 
@@ -104,14 +113,38 @@ namespace Dialog
                 },
             };
 
-            return client.Chat(request, null,
+            var call = new CallChain();
+            call.Current = client.Chat(request, null,
                 reply =>
                 {
                     TurnAnalysis result = Parse(reply, playerMessage, turn, transcript.Take(playerIndex).Select(m => m.content).ToList(), transcript[playerIndex].voice?.Tone);
                     result.MessageIndex = playerIndex;
-                    onDone(result);
+                    string before = playerIndex > 0 ? transcript[playerIndex - 1].content : null;
+                    LookAgain(result, before, 0, call, onDone);
                 },
                 error => onDone(new TurnAnalysis { Turn = turn, MessageIndex = playerIndex, PlayerMessage = playerMessage, Failed = true, Error = error }));
+            return call;
+        }
+
+        // Labels that cost something only count if a second, simpler question does not clear the player.
+        void LookAgain(TurnAnalysis result, string before, int index, CallChain call, Action<TurnAnalysis> onDone)
+        {
+            while (!result.Failed && index < analysis.SecondLooks.Count)
+            {
+                SecondLook look = analysis.SecondLooks[index++];
+                if (!look.Doubts(result))
+                    continue;
+                int next = index;
+                call.Current = chooser.Choose(look.Question, look.Options, look.Alone || before == null ? $"Stranger to {character.Name}: \"{result.PlayerMessage}\"" : $"{character.Name}: \"{before}\"\nStranger: \"{result.PlayerMessage}\"", (id, sure, _) =>
+                {
+                    result.SecondLooks.Add(id ?? "no answer");
+                    if (look.Clears.Contains(id))
+                        look.Clear(result);
+                    LookAgain(result, before, next, call, onDone);
+                });
+                return;
+            }
+            onDone(result);
         }
 
         TurnAnalysis Parse(string reply, string playerMessage, int turn, List<string> earlierLines, string voice)
@@ -134,6 +167,12 @@ namespace Dialog
                     // "evidence": "none" means the model went through the whole list and did NOT find it.
                     if (!SharesWord(playerMessage, evidence))
                         continue;
+                    if ((string)b["about"] == BehaviourHit.ThePlayer && definition.IfAboutPlayer != null)
+                    {
+                        tag = definition.IfAboutPlayer;
+                        if (result.Behaviours.Any(h => h.Tag == tag))
+                            continue;
+                    }
                     result.Behaviours.Add(new BehaviourHit
                     {
                         Tag = tag,
@@ -357,7 +396,9 @@ namespace Dialog
 
             sb.AppendLine("## Rules");
             sb.AppendLine($"- Judge only what the latest player message does. Never label {name}'s lines.");
+            sb.AppendLine($"- First ask yourself whose life the words are about. When the player talks about their OWN work, day, feelings or opinions, that is self_disclosure; it is never reflects, acknowledges_emotion or validates, because those are only about what {name} said or feels.");
             sb.AppendLine("- evidence: copy the exact words from the latest player message that show the behaviour.");
+            sb.AppendLine($"- about: whose life, feelings or words that evidence is about: \"{BehaviourHit.ThePlayer}\" (\"i am tired of my job\"), \"{name}\" (\"that must have been hard for you\") or \"{BehaviourHit.SomethingElse}\".");
             sb.AppendLine("- Only use a label when the message clearly shows it. An ordinary friendly question is just open_question (or nothing), not a boundary problem.");
             sb.AppendLine("- If the latest player message does not relate to what " + name + " just said, label it changes_subject - unless the player is answering a question, agreeing, reassuring, apologising, thanking or ending the conversation with a goodbye.");
             sb.AppendLine($"- Silly or odd messages (asking whether {name} is an AI, giving computer commands, random letters, impossible actions) are never hostile; hostile needs an insult, a threat or contempt for {name}.");
@@ -436,8 +477,9 @@ namespace Dialog
                 {
                     ["tag"] = StringEnum(analysis.LlmBehaviours.Select(b => b.Id)),
                     ["evidence"] = new JObject { ["type"] = "string" },
+                    ["about"] = StringEnum(new[] { BehaviourHit.ThePlayer, character.Name, BehaviourHit.SomethingElse }),
                 },
-                ["required"] = new JArray("tag", "evidence"),
+                ["required"] = new JArray("tag", "evidence", "about"),
             };
 
             // { "chess": "not_mentioned" | "well" | "badly", "pixel": ... }
