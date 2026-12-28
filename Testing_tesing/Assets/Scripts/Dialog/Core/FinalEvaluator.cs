@@ -180,7 +180,11 @@ namespace Dialog
                 sb.AppendLine($"The player chose to practise one technique in this conversation: \"{Technique.Name}\". {Technique.Tip} For example: \"{Technique.Example}\"");
                 List<string> used = turns.Where(Technique.IsUsedIn).Select(t => "line " + (t.MessageIndex + 1)).ToList();
                 sb.AppendLine(used.Count > 0 ? $"The analyzer found it in {string.Join(", ", used)}." : "The analyzer did not find it in any line.");
-                sb.AppendLine($"recommendation: how the player can get better at this technique with {character.Name}. rewrite: pick a PLAYER line where it was missing and would have fitted what {character.Name} had just said; the better version uses the technique. Score the rubric as always: practising earns no extra points.");
+                TurnAnalysis missed = turns.LastOrDefault(t => t.Moment == PracticeMoments.Passed);
+                string where = missed != null
+                    ? $"rewrite: take line {missed.MessageIndex + 1}. {character.Name} had just said something that called for the technique, and the player did not use it; the better version uses it as an answer to exactly that."
+                    : $"rewrite: pick a PLAYER line where it was missing and would have fitted what {character.Name} had just said; the better version uses the technique.";
+                sb.AppendLine($"recommendation: how the player can get better at this technique with {character.Name}. Once or twice, when it fits, is enough: never tell them to use it more often or all the time. {where} Score the rubric as always: practising earns no extra points.");
                 sb.AppendLine();
             }
 

@@ -116,6 +116,8 @@ namespace Dialog
         public List<TriggerHit> Triggers = new List<TriggerHit>();
         // The technique the player was practising is in this line.
         public bool Technique;
+        // The character had just told something that called for it (PracticeMoments): taken, missed, or null.
+        public string Moment;
         // Problems the evaluator pointed out in this line.
         public List<string> Flags = new List<string>();
         // Shown with a "!" in the report: negative labels, a strike or an evaluator flag.

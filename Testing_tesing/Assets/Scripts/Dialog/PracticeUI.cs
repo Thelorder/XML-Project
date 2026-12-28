@@ -88,7 +88,7 @@ namespace Dialog
             title.fontStyle = FontStyle.Bold;
             title.text = Lang.F($"What do you want to practise with {character}?");
             Text about = CreateText("About", rect, 19, MutedColor);
-            about.text = Lang.T("Pick one way of talking and try to use it. Your report shows how it went.");
+            about.text = Lang.T("Pick one way of talking. Listen for a moment when it fits: once or twice is enough. Your report shows the moments.");
 
             RectTransform columns = Layout<HorizontalLayoutGroup>("Columns", rect, 18f);
             foreach (IGrouping<string, TechniqueDefinition> group in analysis.Techniques.GroupBy(t => t.Group))

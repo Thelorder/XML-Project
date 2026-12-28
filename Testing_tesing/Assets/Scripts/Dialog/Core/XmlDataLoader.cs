@@ -219,6 +219,7 @@ namespace Dialog
                 Report = ReadReportRules(root.Element("Report")),
                 Memory = ReadMemoryRules(root.Element("Memory")),
                 TechniqueQuestion = (string)root.Element("Techniques")?.Attribute("question"),
+                Practice = ReadPracticeRules(root.Element("Techniques")),
                 Techniques = root.Elements("Techniques").Elements("Group").Elements("Technique").Select(e => new TechniqueDefinition
                 {
                     Id = (string)e.Attribute("id"),
@@ -229,7 +230,9 @@ namespace Dialog
                     Shows = e.Elements("Shows").Select(s => (string)s.Attribute("behaviour")).ToList(),
                     Against = e.Elements("Against").Select(s => (string)s.Attribute("behaviour")).ToList(),
                     Check = e.Element("Check")?.Value.Trim(),
+                    Opening = Text(e, "Opening"),
                     HearsFeelings = (bool?)e.Attribute("hearsFeelings") ?? false,
+                    Sparing = (bool?)e.Attribute("sparing") ?? false,
                 }).ToList(),
                 ActionRules = ReadActionRules(root.Element("ActionRules")),
                 Voice = ReadVoiceRules(root.Element("Voice")),
@@ -275,6 +278,17 @@ namespace Dialog
                     Leave = Text(moods, "Leave"),
                 },
             };
+        }
+
+        static PracticeRules ReadPracticeRules(XElement e)
+        {
+            var rules = new PracticeRules();
+            rules.FirstTurn = (int?)e?.Attribute("firstTurn") ?? rules.FirstTurn;
+            rules.Every = (int?)e?.Attribute("every") ?? rules.Every;
+            rules.Enough = (int?)e?.Attribute("enough") ?? rules.Enough;
+            rules.GlowAfterMisses = (int?)e?.Attribute("glowAfterMisses") ?? rules.GlowAfterMisses;
+            rules.TooOften = (float?)e?.Attribute("tooOften") ?? rules.TooOften;
+            return rules;
         }
 
         static AgendaRules ReadAgenda(XElement e)
@@ -395,6 +409,11 @@ namespace Dialog
                         continue;
                     errors.Add($"{c.SourceFile}: override for unknown behaviour '{id}' (not in analysis.xml), ignored.");
                     c.BehaviourOverrides.Remove(id);
+                }
+                foreach (PracticeMoment m in c.Moments)
+                {
+                    foreach (string id in m.For.Where(id => data.Analysis.FindTechnique(id) == null))
+                        errors.Add($"{c.SourceFile}: moment '{m.Id}' is for the technique '{id}', which is not in analysis.xml.");
                 }
 
                 var criteria = new HashSet<string>(c.Rubric.Criteria.Select(cr => cr.Id));
@@ -601,6 +620,16 @@ namespace Dialog
             if (root.Element("Initiative") != null)
                 c.Initiative = root.Element("Initiative").Elements("Move")
                     .Select(e => new InitiativeMove { Text = e.Value.Trim(), Asks = (bool?)e.Attribute("asks") ?? false }).ToList();
+
+            if (root.Element("Moments") != null)
+                c.Moments = root.Element("Moments").Elements("Moment").Select(e => new PracticeMoment
+                {
+                    Id = (string)e.Attribute("id"),
+                    For = Tokens(e, "for"),
+                    Level = (string)e.Attribute("level"),
+                    Text = e.Value.Trim(),
+                    Signs = Signs(e),
+                }).ToList();
 
             c.Agenda = ReadAgendaChanges(root.Element("Agenda"));
 

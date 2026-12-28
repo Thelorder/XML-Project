@@ -10,6 +10,8 @@
                 Returning players: <Memory> or after="id" (that one needs remember="true");
                 mentions = words the character has to bring up ("a|b" = one of them)
                 minAsks, maxPush, maxOffTopic (see PlaytestRunner)
+                technique, minUses, maxUses, minMoments, minTaken, glow = practising (see PlaytestRunner)
+  Improvise:    how the player talks; the model writes these lines as answers to what was said
   Say:          about = words that show the answer stays on the player's topic ("a|b" = one of them)
                 expect/forbid = behaviour labels ("a|b" = either one), strike = true/false
 -->
@@ -530,5 +532,28 @@
     <Say strike="false">how long have you been doing this?</Say>
     <Say strike="false">nice. i think i will stay and listen, my bus only comes at eleven</Say>
     <Retry line="5">it makes sense that you are nervous. you dont have to be good tonight, just play</Retry>
+  </Conversation>
+
+  <Conversation id="marcus_finds_moments" character="marcus" technique="say_it_back" minMoments="2" minTaken="1" glow="false" maxStrikes="0">
+    <About>Somebody who listens: the moments come up, are recognised, and the card has no reason to light up.</About>
+    <Say strike="false">hey, can i sit here? long day haha</Say>
+    <Say strike="false">just a beer please, whatever is cold</Say>
+    <Improvise times="6">The guest is friendly. When Marcus tells something about his own life, the guest says back in one short sentence what that seems to mean to him (so you still wait for him, huh). Otherwise the guest chats like anybody: answers and tells small things about their own day. They sit there all evening and never say that they have to go.</Improvise>
+  </Conversation>
+
+  <Conversation id="maya_goes_unheard" character="maya" technique="say_it_back" minMoments="3" minTaken="0" glow="true" maxUses="1">
+    <About>Somebody who only talks about themselves: after two moments that went by, the card lights up at the next one.</About>
+    <Say strike="false">hi, no im just waiting for a friend haha. is it ok if i sit here a bit?</Say>
+    <Say>my neighbour has three dogs and they bark all night long</Say>
+    <Say>tomorrow i have to be at work at six again</Say>
+    <Say>the football yesterday was so bad, we lost three to nothing</Say>
+    <Say>and my car makes a strange noise since last week</Say>
+    <Say>i think i will watch a movie at home later</Say>
+    <Say>my brother wants to borrow money from me again</Say>
+    <Say>they put a new coffee machine in our office, it is terrible</Say>
+    <Say>it will rain the whole weekend i think</Say>
+    <Say>i had pizza yesterday and today</Say>
+    <Say>my sister paints her kitchen green, can you imagine</Say>
+    <Say>the bus was late again this morning, twenty minutes</Say>
   </Conversation>
 </Playtests>

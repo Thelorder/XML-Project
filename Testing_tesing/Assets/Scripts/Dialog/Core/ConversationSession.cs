@@ -62,8 +62,10 @@ namespace Dialog
 
         // What the character remembers about the player, or null if they never met.
         public MemoryRecall Memory { get; }
-        // What the player is practising, or null. The character does not know about it.
+        // What the player is practising, or null. The character does not know about it, but tells things that call
+        // for it (Practice, null as well if there is no technique).
         public TechniqueDefinition Technique { get; }
+        public PracticeMoments Practice { get; }
 
         readonly Random random;
         // When the character brings up what happened today, and how often it was asked for.
@@ -113,6 +115,8 @@ namespace Dialog
             transcript.Add(new ChatMessage("assistant", greeting ?? scenario?.Greeting ?? character.Greeting));
             told = new ToldTracker(character, memory?.Memory.Told);
             told.ReadReply(transcript[0].content);
+            if (technique != null)
+                Practice = new PracticeMoments(technique, character, analysis, told);
         }
 
         // Returns false if the message can't be sent right now (busy, analysing or over).
@@ -240,6 +244,7 @@ namespace Dialog
                     Rapport.Apply(result);
                     NoteSkipped(result);
                 }
+                Practice?.Judge(result, Recognised == ConversationAgenda.Leaves || ConversationAgenda.SaysGoodbye.IsMatch(result.PlayerMessage));
                 turns.Add(result);
                 TurnAnalyzed?.Invoke(result);
 
@@ -288,6 +293,7 @@ namespace Dialog
                     reply = CleanReply(reply);
                     transcript.Add(new ChatMessage("assistant", reply));
                     told.ReadReply(reply);
+                    Practice?.ReadReply(reply, PlayerTurns, told.LastFeeling);
                     NpcReplyCompleted?.Invoke(reply);
                     onDone();
                 },
@@ -358,6 +364,7 @@ namespace Dialog
             mayAsk = false;
             string lastAbout = Prompted;
             Prompted = null;
+            Practice?.Ask(null);
             openedUp = told.LastFeeling;
             if (skipped != null && openedUp == skipped)
                 skipped = null; // it came up again by itself
@@ -392,11 +399,19 @@ namespace Dialog
 
             // Told to show what weighs on them, the model sometimes tells a funny story instead; then a laugh
             // is about that story. After a straight question it did tell, also in words the signs do not know.
-            bool confided = told.LastFeeling != null || lastAbout == ConversationAgenda.Care || lastAbout == ConversationAgenda.AsksOn;
+            // While the player practises, a row of ordinary questions must not keep the next moment away.
+            bool overdue = Practice != null && !Practice.IsOpen && PlayerTurns > Practice.DueFrom;
+            bool confided = told.LastFeeling != null || lastAbout == ConversationAgenda.Care || lastAbout == ConversationAgenda.AsksOn && !overdue;
             string thread = ConversationAgenda.ThreadOf(playerMessage, LastNpcReplyAskedQuestion(), confided, recognised, Wants != null);
             // "are you thinking about leaving?" is about what weighs on them, even if they never said so.
             if ((thread == ConversationAgenda.Question || thread == ConversationAgenda.AnswerAndQuestion) && told.FeelingNamed(spoken) != null)
                 thread = ConversationAgenda.AsksOn;
+            // They had just told something of their own, and whoever has an ear for it has to notice that it arrived.
+            // An offer is a question as well, but "no, I'm fine" is not all there is to say to it.
+            bool afterMoment = Practice != null && Practice.IsOpen && Practice.Told != null;
+            if (afterMoment && (ConversationAgenda.Offers(spoken) || thread == ConversationAgenda.Statement || thread == ConversationAgenda.Shares
+                || thread == ConversationAgenda.Answer || thread == ConversationAgenda.Confided || thread == ConversationAgenda.Praise))
+                thread = ConversationAgenda.Heard;
             // They picked one of several questions; if the signs did not recognise which, the first is used up.
             if (offeredAsks.Count > 0 && !offeredAsks.Any(told.IsAsked))
                 told.NoteAsked(offeredAsks[0]);
@@ -405,9 +420,18 @@ namespace Dialog
             // Some characters are cold with everybody; what counts is that it did not get worse.
             bool willing = !lastTurn && Rapport.Strikes == 0 && (Rapport.Band != RapportModel.Cold || Rapport.Value >= Character.Rapport.Start);
             var own = new Dictionary<string, int>();
-            Disclosure today = willing && todayRequests < MaxTodayRequests ? told.UntoldToday() : null;
+            bool asksTheirDay = ConversationAgenda.AsksAboutTheirDay(spoken);
+            IReadOnlyList<string> levels = PromptBuilder.UnlockedLevels(Rapport.Band);
+            // While the player practises, what the character tells about themselves is chosen for that.
+            bool practising = Practice != null && Practice.HasMore(levels);
+            // Whoever goes past every moment slowly loses them, and is the one who needs the next one.
+            bool patient = willing || !lastTurn && Rapport.Strikes == 0 && Rapport.Value >= Character.Rapport.Start - PracticeSlack;
+            PracticeMoment moment = patient ? Practice?.Next(PlayerTurns, levels, asksTheirDay) : null;
+            if (moment != null)
+                own[ConversationAgenda.Moment] = asksTheirDay ? 10 : PlayerTurns - Practice.DueFrom;
+            Disclosure today = willing && !practising && todayRequests < MaxTodayRequests ? told.UntoldToday() : null;
             // "How was your day?" is the best moment for it, however early.
-            if (today != null && ConversationAgenda.AsksAboutTheirDay(spoken))
+            if (today != null && asksTheirDay)
                 own[ConversationAgenda.Today] = 10;
             else if (today != null && PlayerTurns >= todayTurn)
                 own[ConversationAgenda.Today] = PlayerTurns - todayTurn;
@@ -422,7 +446,7 @@ namespace Dialog
             int waited = agenda.TurnsOnThread(PlayerTurns);
             InitiativeMove move = willing ? NextMove(mayAskBack) : null;
             List<CuriosityAsk> asks = willing && mayAskBack ? NextAsks() : new List<CuriosityAsk>();
-            bool story = !lastTurn && Rapport.Band != RapportModel.Cold
+            bool story = !lastTurn && !practising && Rapport.Band != RapportModel.Cold
                 && PromptBuilder.Untold(Character, Rapport.Band, told).Any(d => d.Level != PromptBuilder.Surface && !d.IsToday);
             if (story)
                 own[ConversationAgenda.Story] = waited;
@@ -431,7 +455,7 @@ namespace Dialog
             if (asks.Count > 0)
                 own[ConversationAgenda.Ask] = waited;
 
-            AgendaItem chosen = agenda.Choose(thread, PlayerTurns, own, ConversationAgenda.WordCount(spoken));
+            AgendaItem chosen = agenda.Choose(thread, PlayerTurns, own, ConversationAgenda.WordCount(spoken), overdue ? ConversationAgenda.Moment : null);
             if (chosen == null)
                 return "";
             Prompted = chosen.Id;
@@ -441,8 +465,13 @@ namespace Dialog
             // Quoted, or the answer drifts to the topic in general ("since when?" - "It just feels wrong"),
             // to the text of this note, or to something nobody said. Ordinary talk needs no quote: the line is
             // right above the note, and the more the note said about it, the less the reply had to do with it.
+            // "that's so sweet of you. what kind of soup is it?": with an answer about the soup alone, the first half
+            // went unheard.
+            if (afterMoment && asksUs && !bringsUp && question != null && ConversationAgenda.WordCount(spoken) >= ConversationAgenda.WordCount(question) + MinKindWords)
+                note += $" But you had just told them: \"{Practice.Told}\" If they first say something about that which is kind or shows that they understood you, let them notice in a few words that it does you good, and only then answer.";
             string quoted = bringsUp && asksUs && question != null ? ""
                 : asksUs && question != null ? $" They want to know: \"{question}\" Your reply has to contain the answer to that."
+                : chosen.Id == ConversationAgenda.Heard ? $" You had told them: \"{Practice.Told}\" Their answer: \"{ConversationAgenda.Ending(spoken)}\""
                 : spoken.Length > 0 && (bringsUp || asksUs || chosen.Id == ConversationAgenda.Confided) ? $" What they really said: \"{ConversationAgenda.Ending(spoken)}\" React to that first, without repeating their words." : "";
             switch (chosen.Id)
             {
@@ -453,6 +482,10 @@ namespace Dialog
                 case ConversationAgenda.Feeling:
                     told.NoteCueRequest(cue);
                     note += " " + cue.Description;
+                    break;
+                case ConversationAgenda.Moment:
+                    Practice.Ask(moment);
+                    note += $" \"{moment.Text}\" {Technique.Opening}";
                     break;
                 case ConversationAgenda.Move:
                     usedMoves.Add(move);
@@ -517,6 +550,10 @@ namespace Dialog
         bool IsOpen(Disclosure d) => PromptBuilder.UnlockedLevels(Rapport.Band).Contains(d.Level);
 
         static readonly Regex QuotedLine = new Regex(@"^[ \t]*(\*[^*\n]*\*[.,]?[ \t]*)?(""[^""\n]*""[ \t]*)+\r?$", RegexOptions.Multiline | RegexOptions.Compiled);
+        // Words next to the question that can be a reaction to what the character told.
+        const int MinKindWords = 4;
+        // How far the rapport may sink below its start before a cold character keeps their moments to themselves.
+        const int PracticeSlack = 10;
         const int MaxTodayRequests = 2;
 
         // A move not used yet.
@@ -548,10 +585,13 @@ namespace Dialog
             Ended?.Invoke(reason);
         }
 
+        // "Man, that stings.</blockquote>": now and then a piece of a web page slips out.
+        static readonly Regex StrayTag = new Regex(@"</?[a-z][a-z0-9]*\s*/?>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
         // Small models sometimes prefix their name or wrap the line in quotes.
         string CleanReply(string reply)
         {
-            reply = reply.Trim();
+            reply = StrayTag.Replace(reply, "").Trim();
             string prefix = Character.Name + ":";
             if (reply.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                 reply = reply.Substring(prefix.Length).TrimStart();

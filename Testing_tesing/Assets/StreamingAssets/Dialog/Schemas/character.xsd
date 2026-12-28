@@ -397,6 +397,28 @@
     </xs:sequence>
   </xs:complexType>
 
+  <!-- What the character tells a player who is practising a technique: small things from their life that call for
+       it. for: ids of the techniques in analysis.xml it suits (checked by the game). It has to work without an
+       explanation, and must not sound like an exercise. The text is what the character says, nearly word for
+       word. Four or more per technique, or they run out. -->
+  <xs:complexType name="MomentsType">
+    <xs:sequence>
+      <xs:element name="Moment" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:simpleContent>
+            <xs:extension base="NonEmptyText">
+              <xs:attribute name="id" type="IdType" use="required"/>
+              <xs:attribute name="for" type="IdList" use="required"/>
+              <xs:attribute name="level" type="DisclosureLevel" use="required"/>
+              <!-- Phrases in a reply that show it has come up; only then does it count -->
+              <xs:attribute name="signs" type="SignList" use="required"/>
+            </xs:extension>
+          </xs:simpleContent>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
   <!-- What this character's replies are about, where that differs from <Agenda> in analysis.xml.
        Everything left out (a number, the text, a whole entry) stays as it is there. -->
   <xs:simpleType name="AgendaPriority">
@@ -405,7 +427,7 @@
   <xs:complexType name="CharacterAgendaType">
     <xs:sequence>
       <!-- What the player is on -->
-      <xs:element name="Thread" minOccurs="0" maxOccurs="14">
+      <xs:element name="Thread" minOccurs="0" maxOccurs="15">
         <xs:complexType>
           <xs:simpleContent>
             <xs:extension base="xs:string">
@@ -421,6 +443,7 @@
                     <xs:enumeration value="shares"/>
                     <xs:enumeration value="statement"/>
                     <xs:enumeration value="thin"/>
+                    <xs:enumeration value="heard"/>
                     <xs:enumeration value="apology"/>
                     <xs:enumeration value="admits"/>
                     <xs:enumeration value="hurts"/>
@@ -439,7 +462,7 @@
       <xs:element name="Insult" type="NonEmptyText" minOccurs="0"/>
       <xs:element name="Goodbye" type="NonEmptyText" minOccurs="0"/>
       <!-- What the character brings up on their own -->
-      <xs:element name="Own" minOccurs="0" maxOccurs="6">
+      <xs:element name="Own" minOccurs="0" maxOccurs="7">
         <xs:complexType>
           <xs:simpleContent>
             <xs:extension base="xs:string">
@@ -452,6 +475,7 @@
                     <xs:enumeration value="move"/>
                     <xs:enumeration value="ask"/>
                     <xs:enumeration value="return"/>
+                    <xs:enumeration value="moment"/>
                   </xs:restriction>
                 </xs:simpleType>
               </xs:attribute>
@@ -522,6 +546,7 @@
         <xs:element name="Today" type="TodayType" minOccurs="0"/>
         <xs:element name="Curiosity" type="CuriosityType" minOccurs="0"/>
         <xs:element name="Initiative" type="InitiativeType" minOccurs="0"/>
+        <xs:element name="Moments" type="MomentsType" minOccurs="0"/>
         <xs:element name="Agenda" type="CharacterAgendaType" minOccurs="0"/>
         <xs:element name="Goals" type="GoalsType"/>
         <!-- First line the character says when the player walks up -->
@@ -547,7 +572,7 @@
       <xs:field xpath="@id"/>
     </xs:unique>
     <xs:unique name="UniqueDetailId">
-      <xs:selector xpath="Disclosures/Detail|Today/Event"/>
+      <xs:selector xpath="Disclosures/Detail|Today/Event|Moments/Moment"/>
       <xs:field xpath="@id"/>
     </xs:unique>
     <xs:unique name="UniqueCueId">

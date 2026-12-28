@@ -198,6 +198,7 @@ namespace Dialog
                     record.Tags = t.Behaviours.Select(b => b.Tag).ToList();
                     record.Triggers = t.Triggers.ToList();
                     record.Technique = input.Technique != null && input.Technique.IsUsedIn(t);
+                    record.Moment = t.Moment;
                     foreach (string tag in record.Tags)
                     {
                         report.TagCounts.TryGetValue(tag, out int n);

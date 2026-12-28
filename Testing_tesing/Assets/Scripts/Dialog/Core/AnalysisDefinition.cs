@@ -30,6 +30,8 @@ namespace Dialog
         // What the player can choose to practise, in the order of the XML, and how the model is asked about it.
         public List<TechniqueDefinition> Techniques = new List<TechniqueDefinition>();
         public string TechniqueQuestion;
+        // When the characters make room for it.
+        public PracticeRules Practice = new PracticeRules();
 
         // Behaviours the LLM may choose; word-count and rule-only ones are decided by the game alone.
         public IEnumerable<BehaviourDefinition> LlmBehaviours => Behaviours.Where(b => !b.GameDecides);
@@ -61,8 +63,12 @@ namespace Dialog
         // For the model: what a line has to do. Asked when no label shows the technique, because a phrase gets
         // only one label ("how does a song start for you?" is a follow_up and no open_question). null = not asked.
         public string Check;
-        // It is about feelings, so a hint that was missed was a chance for it.
+        // For the character: how to tell something so that it calls for this.
+        public string Opening;
+        // A feeling the character lets show by themselves is a moment for it as well.
         public bool HearsFeelings;
+        // Good once or twice; in every second line it sounds like a trick.
+        public bool Sparing;
 
         // checkedYes: the model's answer to Check. A line that does the opposite as well is no good example.
         public bool IsUsedIn(IEnumerable<string> tags, bool checkedYes)

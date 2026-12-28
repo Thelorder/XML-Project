@@ -21,6 +21,7 @@ namespace Dialog
         readonly HashSet<Disclosure> told = new HashSet<Disclosure>();
         readonly HashSet<CuriosityAsk> asked = new HashSet<CuriosityAsk>();
         readonly HashSet<EmotionalCue> hinted = new HashSet<EmotionalCue>();
+        readonly HashSet<PracticeMoment> moments = new HashSet<PracticeMoment>();
         readonly HashSet<string> usedTriggers = new HashSet<string>();
         readonly Dictionary<EmotionalCue, int> cueRequests = new Dictionary<EmotionalCue, int>();
 
@@ -38,15 +39,17 @@ namespace Dialog
         }
 
         public bool IsTold(Disclosure d) => told.Contains(d) || before.Contains(d.Id);
+        public bool IsTold(PracticeMoment m) => moments.Contains(m) || before.Contains(m.Id);
         public bool IsAsked(CuriosityAsk a) => asked.Contains(a);
         public bool IsHinted(EmotionalCue c) => hinted.Contains(c);
         public bool IsUsed(Trigger t) => usedTriggers.Contains(t.Id);
 
-        // Ids of the details told and the feelings shown in this conversation, for the memory.
+        // Ids of the details and moments told and the feelings shown in this conversation, for the memory.
         public List<string> ToldIds()
         {
             return character.Disclosures.Where(told.Contains).Select(d => d.Id)
-                .Concat(character.EmotionalCues.Where(hinted.Contains).Select(c => c.Id)).ToList();
+                .Concat(character.EmotionalCues.Where(hinted.Contains).Select(c => c.Id))
+                .Concat(character.Moments.Where(moments.Contains).Select(m => m.Id)).ToList();
         }
 
         // Short names of everything told so far, in the order of the XML; without what the player's line is
@@ -66,10 +69,13 @@ namespace Dialog
                 told.Add(d);
                 current.Add(d);
             }
+            moments.UnionWith(character.Moments.Where(m => Mentions(reply, m.Signs, m.Text)));
             LastFeeling = null;
+            // "What do you usually get nervous about?" is about the player.
+            string aboutThemselves = Regex.Replace(reply ?? "", @"[^.!?]*\?", m => AsksThePlayer(m.Value) ? " " : m.Value);
             foreach (EmotionalCue c in character.EmotionalCues)
             {
-                bool shown = Mentions(reply, c.Signs, c.Description);
+                bool shown = Mentions(aboutThemselves, c.Signs, c.Description);
                 if (shown)
                     hinted.Add(c);
                 // Before they have shown it, only the truth itself counts: "my aunt's old songs" is about songs,
@@ -83,6 +89,11 @@ namespace Dialog
                 if (Mentions(questions, a.Signs, a.Text))
                     asked.Add(a);
             }
+        }
+
+        static bool AsksThePlayer(string question)
+        {
+            return Regex.IsMatch(question, @"\byou(r|rs)?\b", RegexOptions.IgnoreCase) && !Regex.IsMatch(question, @"\b(I|me|my|mine)\b", RegexOptions.IgnoreCase);
         }
 
         // The player talked about a topic the character reacts strongly to.

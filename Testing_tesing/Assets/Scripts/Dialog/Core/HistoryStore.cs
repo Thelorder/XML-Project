@@ -198,6 +198,7 @@ namespace Dialog
                     new XAttribute("cue", t.Cue ?? "none"),
                     t.Boundary != null ? new XAttribute("boundary", t.Boundary) : null,
                     t.Technique ? new XAttribute("technique", true) : null,
+                    t.Moment != null ? new XAttribute("moment", t.Moment) : null,
                     new XAttribute("flagged", t.Flagged),
                     new XAttribute("analysisFailed", t.AnalysisFailed));
                 if (storeTranscripts)
@@ -310,6 +311,7 @@ namespace Dialog
                 Cue = (string)e.Attribute("cue") ?? "none",
                 Boundary = (string)e.Attribute("boundary"),
                 Technique = (bool?)e.Attribute("technique") ?? false,
+                Moment = (string)e.Attribute("moment"),
                 Flagged = (bool?)e.Attribute("flagged") ?? false,
                 AnalysisFailed = (bool?)e.Attribute("analysisFailed") ?? false,
                 Player = (string)e.Element("Player"),

@@ -537,6 +537,14 @@
     <Npc>I sold the shop in March. Twenty years.</Npc>
     <Judge>ugh i am so tired today, work was horrible</Judge>
   </Case>
+  <Case id="p_own_nerves" character="lily" technique="name_the_feeling" uses="false">
+    <Npc>Yeah, I am. Number six. Why?</Npc>
+    <Judge>i could never do that tbh, i get nervous just ordering a pizza</Judge>
+  </Case>
+  <Case id="p_feeling_and_own" character="marcus" technique="name_the_feeling">
+    <Npc>My other bartender called in sick an hour ago. It's just me back here tonight.</Npc>
+    <Judge>oof that sounds stressful, i hate being alone at work</Judge>
+  </Case>
   <Case id="p_takes_it_seriously" character="lily" technique="take_it_seriously">
     <Npc>I haven't unpacked a single box since I moved. Pathetic, right?</Npc>
     <Judge>nah not pathetic at all, everybody needs a while after a move like that</Judge>
@@ -544,6 +552,23 @@
   <Case id="p_cheers_up" character="lily" technique="take_it_seriously" uses="false">
     <Npc>I'm on in an hour and my hands won't stop shaking.</Npc>
     <Judge>youll be great trust me, dont think about it</Judge>
+  </Case>
+  <!-- The examples on the card: whoever copies one of them must not be told that it was something else -->
+  <Case id="p_card_offer" character="maya" technique="offer_dont_advise">
+    <Npc>My chess club is late, as always. I've been sitting here for an hour.</Npc>
+    <Judge>do you want some company while you wait?</Judge>
+  </Case>
+  <Case id="p_card_say_it_back" character="lily" technique="say_it_back">
+    <Npc>The song is four minutes. The sitting around before it is three hours, and that's what makes me sick.</Npc>
+    <Judge>so the waiting is worse than the thing itself?</Judge>
+  </Case>
+  <Case id="p_card_appreciate" character="marcus" technique="appreciate">
+    <Npc>You shake it with ice for ten seconds, no longer, or it gets thin. Then you just let it run over the spoon, slowly.</Npc>
+    <Judge>i like how patiently you explained that</Judge>
+  </Case>
+  <Case id="p_advice" character="marcus" technique="offer_dont_advise" uses="false">
+    <Npc>There are six crates in the cellar that have to come up before eight, and I can't lift this arm.</Npc>
+    <Judge>you should call the owner and tell him to get someone, dont do that yourself</Judge>
   </Case>
   <Case id="p_gives_space" character="marcus" technique="give_space">
     <Npc>My wife and I, we don't talk that much these days.</Npc>

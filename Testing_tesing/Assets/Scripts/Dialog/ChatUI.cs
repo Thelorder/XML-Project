@@ -99,6 +99,9 @@ namespace Dialog
             noticeText.gameObject.SetActive(!string.IsNullOrEmpty(text));
         }
 
+        // What the player sees of the conversation, and when: in Bulgarian a little later than the session.
+        public TranslatedChat Chat => chat;
+
         // translator: null = the game is in English.
         public void Open(ConversationSession newSession, ITranslator translator = null)
         {

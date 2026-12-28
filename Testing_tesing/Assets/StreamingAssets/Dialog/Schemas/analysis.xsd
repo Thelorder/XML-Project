@@ -288,6 +288,8 @@
       <xs:enumeration value="shares"/>
       <xs:enumeration value="statement"/>
       <xs:enumeration value="thin"/>
+      <!-- Only while the player practises a technique: what they say to a <Moment> -->
+      <xs:enumeration value="heard"/>
       <!-- What the player does; only reached through <Recognition> -->
       <xs:enumeration value="apology"/>
       <xs:enumeration value="admits"/>
@@ -396,6 +398,8 @@
       <xs:enumeration value="move"/>
       <xs:enumeration value="ask"/>
       <xs:enumeration value="return"/>
+      <!-- Only while the player practises a technique: a <Moment> of the character's XML -->
+      <xs:enumeration value="moment"/>
     </xs:restriction>
   </xs:simpleType>
   <xs:simpleType name="Priority">
@@ -405,7 +409,7 @@
   <!-- A priority queue: decides what the character's next reply is about -->
   <xs:complexType name="AgendaType">
     <xs:sequence>
-      <xs:element name="Thread" minOccurs="14" maxOccurs="14">
+      <xs:element name="Thread" minOccurs="15" maxOccurs="15">
         <xs:complexType>
           <xs:simpleContent>
             <xs:extension base="NonEmptyText">
@@ -429,7 +433,7 @@
            asked; {question} = what the player wants to know or have -->
       <xs:element name="React" type="NonEmptyText"/>
       <xs:element name="AnswerFirst" type="NonEmptyText"/>
-      <xs:element name="Own" minOccurs="0" maxOccurs="6">
+      <xs:element name="Own" minOccurs="0" maxOccurs="7">
         <xs:complexType>
           <xs:simpleContent>
             <xs:extension base="NonEmptyText">
@@ -547,11 +551,15 @@
       <!-- For the model: what a line has to do, asked when no label shows it. Goes into the question of
            <Techniques> in place of {check} -->
       <xs:element name="Check" type="NonEmptyText" minOccurs="0"/>
+      <!-- For the character: how to tell a <Moment> so that it calls for this technique -->
+      <xs:element name="Opening" type="NonEmptyText"/>
     </xs:sequence>
     <xs:attribute name="id" type="IdType" use="required"/>
     <xs:attribute name="name" type="NonEmptyText" use="required"/>
-    <!-- true: a feeling the character hinted at and the player went past counts as a missed chance -->
+    <!-- true: a feeling the character lets show (<Cue>) is a moment for it as well -->
     <xs:attribute name="hearsFeelings" type="xs:boolean" default="false"/>
+    <!-- true: good once or twice; the report says so when it was used all the time (tooOften) -->
+    <xs:attribute name="sparing" type="xs:boolean" default="false"/>
   </xs:complexType>
 
   <xs:complexType name="BehaviourRefType">
@@ -571,6 +579,15 @@
       </xs:element>
     </xs:sequence>
     <xs:attribute name="question" type="NonEmptyText" use="required"/>
+    <!-- When the character brings up a <Moment> for the player's technique: from this turn on, then again after
+         every so many turns, until the player has used it often enough -->
+    <xs:attribute name="firstTurn" type="xs:positiveInteger" default="2"/>
+    <xs:attribute name="every" type="xs:positiveInteger" default="3"/>
+    <xs:attribute name="enough" type="xs:positiveInteger" default="2"/>
+    <!-- After so many moments that went by, the card lights up at the next one; 0 = from the first one on -->
+    <xs:attribute name="glowAfterMisses" type="xs:nonNegativeInteger" default="2"/>
+    <!-- Used in more than this share of the lines, a sparing technique sounds like a trick -->
+    <xs:attribute name="tooOften" type="Fraction" default="0.5"/>
   </xs:complexType>
 
   <xs:element name="Analysis">

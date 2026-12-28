@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace Dialog.Testing
@@ -33,6 +34,11 @@ namespace Dialog.Testing
     // to be as it was then. <Retry line="3" expect="validates" reply="confided" better="true">...</Retry> after the
     // last <Say> = they say line 3 differently ("Say it differently" in the report); better = compared to what
     // the original line did to the rapport.
+    //
+    // While the player practises, the character brings up moments for it, and which ones is different every time.
+    // <Improvise times="6">how the player talks</Improvise> = the model writes the player's lines as well, as an
+    // answer to what was really said. Checks: minMoments="2" = moments in the conversation, minTaken="1" = used
+    // there, glow="true" = the card had to light up, glow="false" = it must not.
     //
     // The character's answers differ every time, so the checks are ranges and clear-cut labels.
     public class PlaytestRunner
@@ -97,6 +103,7 @@ namespace Dialog.Testing
             int repeats;
             // Replies with a question about the player, and replies that send them away.
             int replies, asks, pushes, offTopic, words, seems;
+            int moments, glows;
             bool waitingForGoodbye;
 
             public Playthrough(PlaytestRunner owner, XElement script)
@@ -105,7 +112,8 @@ namespace Dialog.Testing
                 this.script = script;
                 log = owner.log;
                 id = (string)script.Attribute("id");
-                lines = script.Elements("Say").ToList();
+                lines = script.Elements().Where(e => e.Name == "Say" || e.Name == "Improvise")
+                    .SelectMany(e => Enumerable.Repeat(e, (int?)e.Attribute("times") ?? 1)).ToList();
             }
 
             public void Start(Action done)
@@ -165,8 +173,39 @@ namespace Dialog.Testing
                     return;
                 }
                 // voice="nervous" = spoken in this tone instead of typed.
-                string voice = (string)lines[next].Attribute("voice");
-                string text = lines[next++].Value.Trim();
+                XElement line = lines[next++];
+                if (line.Name == "Improvise")
+                    Improvise(line.Value.Trim(), text => Say(text, null));
+                else
+                    Say(line.Value.Trim(), (string)line.Attribute("voice"));
+            }
+
+            void Improvise(string how, Action<string> onText)
+            {
+                string name = session.Character.Name;
+                var messages = new List<ChatMessage>
+                {
+                    new ChatMessage("system", $"You write the lines of a guest in a bar who is chatting with {name}. {how}\n\n"
+                        + "The guest types fast on a keyboard: lower case, no apostrophes, now and then a typo, one to three short sentences, no smileys. "
+                        + $"Write only what the guest says next. Never write for {name}."),
+                    new ChatMessage("user", string.Join("\n", session.Transcript.Select(m => (m.role == "user" ? "GUEST: " : name.ToUpperInvariant() + ": ") + m.content)) + "\n\nThe guest says:"),
+                };
+                owner.client.Chat(new LlmRequest { Role = owner.data.Settings.Actor, Messages = messages }, null,
+                    text =>
+                    {
+                        text = Regex.Replace(text, "<[^>]*>", "").Trim().Trim('"');
+                        onText(text.StartsWith("GUEST:") ? text.Substring(6).Trim() : text);
+                    },
+                    error =>
+                    {
+                        problems.Add($"line {next}: no line for the player: {error}");
+                        Evaluate();
+                    });
+            }
+
+            // voice: the tone it was spoken in, null = typed.
+            void Say(string text, string voice)
+            {
                 log($"{next,2}. PLAYER{(voice != null ? $" (sounds {voice})" : "")}: {text}");
                 if (!session.SendPlayerMessage(text, voice == null ? null : new VoiceReading { Text = text, Tone = voice }))
                 {
@@ -189,6 +228,15 @@ namespace Dialog.Testing
                 replies++;
                 if (session.Prompted != null || session.Recognised != null)
                     log($"        ({session.Recognised ?? "-"}; about: {session.Prompted ?? "-"}; {session.PromptedBecause})");
+                if (session.Practice != null && session.Practice.IsOpen && session.Practice.OpenedIn == session.PlayerTurns)
+                {
+                    moments++;
+                    log($"        (MOMENT: {session.Practice.Latest}{(session.Practice.ShouldGlow ? ", the card lights up" : "")})");
+                    if (session.Practice.ShouldGlow)
+                        glows++;
+                }
+                else if (session.Prompted == ConversationAgenda.Moment)
+                    log("        (the moment did not come up)");
                 string wanted = (string)lines[next - 1].Attribute("reply");
                 if (wanted != null && !wanted.Split('|').Contains(session.Prompted))
                     problems.Add($"line {next}: answered as {session.Prompted ?? "nothing"}, not as {wanted}");
@@ -225,7 +273,8 @@ namespace Dialog.Testing
             void OnAnalyzed(TurnAnalysis t)
             {
                 string result = t.Failed ? "ANALYSIS FAILED: " + t.Error : string.Join(", ", t.Breakdown.DefaultIfEmpty("nothing"));
-                log($"        [{result}] -> {t.RapportAfter:0}, {session.Rapport.Band}");
+                string practice = session.Technique == null ? "" : (session.Technique.IsUsedIn(t) ? " USED" : "") + (t.Moment != null ? " " + t.Moment : "");
+                log($"        [{result}] -> {t.RapportAfter:0}, {session.Rapport.Band}{practice}");
                 if (t.Failed)
                     problems.Add($"line {next}: could not be analysed");
                 Check(lines[next - 1], t);
@@ -339,6 +388,14 @@ namespace Dialog.Testing
                     int used = r.Turns.Count(t => t.Technique);
                     if (used < ((int?)script.Attribute("minUses") ?? 0) || used > ((int?)script.Attribute("maxUses") ?? used))
                         problems.Add($"{r.Technique} found in {used} lines");
+                    if (moments < ((int?)script.Attribute("minMoments") ?? 0))
+                        problems.Add($"only {moments} moments for {r.Technique}");
+                    int taken = r.Turns.Count(t => t.Moment == PracticeMoments.Taken);
+                    if (taken < ((int?)script.Attribute("minTaken") ?? 0))
+                        problems.Add($"only {taken} of {moments} moments taken");
+                    bool? glow = (bool?)script.Attribute("glow");
+                    if (glow != null && glow != glows > 0)
+                        problems.Add(glows > 0 ? "the card lit up" : "the card never lit up");
                     if (!r.EvaluatorOk)
                         problems.Add("evaluator failed: " + r.EvaluatorError);
                     owner.summary.Add($"{id,-24} {r.PlayerTurns,5} {r.FinalRapport,7:0} {r.Strikes + "/" + r.MaxStrikes,7} {r.Total,5} {repeats,7} {asks + "/" + replies,5} {pushes,4} {(replies > 0 ? words / replies : 0),5} {seems,5}  {r.EndReason}");
@@ -425,7 +482,7 @@ namespace Dialog.Testing
                 }
                 TechniqueUse use = TechniqueUse.Of(r, owner.data.Analysis);
                 if (use != null)
-                    log($"    Practised {use.Technique.Id}: used in {Numbers(use.Used)}; against it {Numbers(use.Against)}; missed {Numbers(use.Missed)}");
+                    log($"    Practised {use.Technique.Id}: used in {Numbers(use.Used)}; against it {Numbers(use.Against)}; {moments} moments, taken {Numbers(use.Taken)}, missed {Numbers(use.Missed)}, lit up {glows} times{(use.TooOften ? "; TOO OFTEN" : "")}");
                 log("    Overview: " + r.Overview);
                 log("    Strengths: " + string.Join(" | ", r.Strengths));
                 log("    Weaknesses: " + string.Join(" | ", r.Weaknesses));

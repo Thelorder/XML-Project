@@ -495,6 +495,8 @@ namespace Dialog
             var lines = new List<string>();
             if (t.Technique)
                 lines.Add($"<color={Hex(GoodColor)}>★ {Lang.F($"You used your technique: {analysis.FindTechnique(report.Technique)?.Name}")}</color>");
+            else if (t.Moment == PracticeMoments.Passed)
+                lines.Add($"<color={Hex(MidColor)}>{Lang.F($"A good moment for your technique went by: {analysis.FindTechnique(report.Technique)?.Name}")}</color>");
             foreach (string tag in t.Tags)
             {
                 BehaviourDefinition b = analysis.FindBehaviour(tag);
@@ -540,7 +542,10 @@ namespace Dialog
         {
             RectTransform list = ScrollList(column, flexible: true);
             if (practised != null)
+            {
                 Section(list, "Your technique", DescribePractice());
+                BuildMoments(list);
+            }
 
             if (report.EvaluatorOk)
             {
@@ -556,7 +561,8 @@ namespace Dialog
                             $"\n<color=#999999>{Lang.T("you could say:")}</color>\n<color={Hex(GoodColor)}>\"{Escape(report.ForPlayer(report.RewriteText))}\"</color>";
                 }
                 Section(list, "Hint", hint);
-                if (rewritten != null && onTryAgain != null)
+                // Not twice: a moment that went by has its own button already.
+                if (rewritten != null && onTryAgain != null && (practised == null || !practised.Missed.Take(MaxMoments).Contains(rewritten)))
                 {
                     TryAgainButton(list, Lang.F($"Try message {rewritten.Number} again"), () => onTryAgain(rewritten));
                     Spacer(list, 8);
@@ -585,17 +591,41 @@ namespace Dialog
         string DescribePractice()
         {
             TechniqueDefinition t = practised.Technique;
+            bool noMoment = practised.Taken.Count + practised.Missed.Count == 0;
             string Numbers(List<TurnRecord> turns) => string.Join(", ", turns.Select(x => x.Number));
             var lines = new List<string> { $"<b>{Escape(Lang.T(t.Name))}</b>: {Escape(Lang.T(t.Tip))}" };
             lines.Add(practised.Used.Count == 0 ? Lang.F($"You did not use it this time. It can sound like this: \"{t.Example}\"")
                 : $"<color={Hex(GoodColor)}>★</color>  " + (practised.Used.Count == 1 ? Lang.F($"You used it once, in message {Numbers(practised.Used)}.")
                     : Lang.F($"You used it {practised.Used.Count} times: messages {Numbers(practised.Used)}.")));
-            if (practised.Missed.Count > 0)
-                lines.Add($"<color={Hex(MidColor)}><b>!</b></color>  " + Lang.F($"A chance you missed: {report.CharacterName} hinted at a feeling (message {Numbers(practised.Missed)})."));
+            if (practised.TooOften)
+                lines.Add($"<color={Hex(MidColor)}><b>!</b></color>  " + Lang.T("That often, it starts to sound like a trick. Once or twice, when it fits, is enough."));
+            if (noMoment && practised.Used.Count == 0)
+                lines.Add(Lang.F($"There was no good moment for it. Talk a little longer, or let {report.CharacterName} get to know you first."));
             foreach (TurnRecord turn in practised.Against)
                 lines.Add($"<color={Hex(BadColor)}><b>-</b></color>  " + Lang.F($"The opposite of it: message {turn.Number} ({Pretty(turn.Tags.First(t.Against.Contains))})."));
             return string.Join("\n", lines);
         }
+
+        // What the character had said when the technique would have fitted, and another try at the answer.
+        void BuildMoments(RectTransform list)
+        {
+            foreach (TurnRecord turn in practised.Missed.Take(MaxMoments))
+            {
+                // The first line answers the greeting.
+                TurnRecord before = report.Turns.LastOrDefault(t => t.Number < turn.Number);
+                string said = before == null ? report.ForPlayer(report.Opening) : before.NpcShown ?? report.ForPlayer(before.Npc);
+                Text text = Label("Moment", list, 20, Color.white);
+                text.supportRichText = true;
+                text.text = $"<color={Hex(MidColor)}><b>!</b></color>  {Lang.F($"A good moment for it, before your message {turn.Number}:")}\n"
+                    + $"<color=#ffdb8c>{Lang.T(report.CharacterName)}:</color> {WithActions(said ?? "")}\n"
+                    + $"<color=#999999>{Lang.T("You")}:</color> {WithActions(turn.PlayerShown ?? turn.Player ?? Lang.T("(not stored)"))}";
+                if (onTryAgain != null)
+                    TryAgainButton(list, Lang.F($"Try message {turn.Number} again"), () => onTryAgain(turn));
+                Spacer(list, 8);
+            }
+        }
+
+        const int MaxMoments = 3;
 
         void Section(RectTransform parent, string title, string body)
         {

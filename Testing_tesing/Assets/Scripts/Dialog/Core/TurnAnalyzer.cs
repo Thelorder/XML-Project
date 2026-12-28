@@ -27,6 +27,8 @@ namespace Dialog
         public bool Noticed;
         // Asked separately, the model found the technique the player is practising in it.
         public bool ShowsTechnique;
+        // The character had just told something that called for it: PracticeMoments.Taken or Passed, otherwise null.
+        public string Moment;
 
         // Filled by RapportModel.
         public int RapportDelta;

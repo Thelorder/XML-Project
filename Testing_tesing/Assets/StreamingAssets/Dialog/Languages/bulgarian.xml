@@ -181,7 +181,10 @@
     <Text en="You did not use it this time. It can sound like this: &quot;{0}&quot;">Този път не го използва. Може да звучи така: „{0}“</Text>
     <Text en="You used it once, in message {0}.">Използва го веднъж, в реплика {0}.</Text>
     <Text en="You used it {0} times: messages {1}.">Използва го {0} пъти: реплики {1}.</Text>
-    <Text en="A chance you missed: {0} hinted at a feeling (message {1}).">Пропуснат шанс: {0} намекна за чувство (реплика {1}).</Text>
+    <Text en="That often, it starts to sound like a trick. Once or twice, when it fits, is enough.">Толкова често започва да звучи като номер. Веднъж или два пъти, когато е уместно, стига.</Text>
+    <Text en="There was no good moment for it. Talk a little longer, or let {0} get to know you first.">Нямаше подходящ момент за него. Поговорете малко по-дълго или остави {0} първо да те опознае.</Text>
+    <Text en="A good moment for it, before your message {0}:">Подходящ момент за него, преди твоята реплика {0}:</Text>
+    <Text en="A good moment for your technique went by: {0}">Подходящ момент за похвата ти мина покрай теб: {0}</Text>
     <Text en="The opposite of it: message {0} ({1}).">Обратното на него: реплика {0} ({1}).</Text>
     <Text en="Say this line differently">Кажи тази реплика по друг начин</Text>
     <Text en="Try message {0} again">Опитай пак реплика {0}</Text>
@@ -203,13 +206,14 @@
   </Group>
   <Group name="Practising a technique">
     <Text en="What do you want to practise with {0}?">Какво искаш да упражниш с {0}?</Text>
-    <Text en="Pick one way of talking and try to use it. Your report shows how it went.">Избери един похват и се опитай да го използваш. Отчетът ще покаже как е минало.</Text>
+    <Text en="Pick one way of talking. Listen for a moment when it fits: once or twice is enough. Your report shows the moments.">Избери един похват. Ослушвай се за момент, в който е уместен: веднъж или два пъти стига. Отчетът показва моментите.</Text>
     <Text en="Just talk">Просто разговор</Text>
     <Text en="No technique this time.">Този път без похват.</Text>
     <Text en="Click one to start      Enter  the one with the bright edge      Esc  back">Натисни един, за да започнеш      Enter  този със светлата рамка      Esc  назад</Text>
     <Text en="You are practising">Упражняваш</Text>
-    <Text en="Not used yet">Още не е използван</Text>
-    <Text en="Used: {0}">Използван: {0}</Text>
+    <Text en="Once or twice is enough, when it fits.">Веднъж или два пъти стига, когато е уместно.</Text>
+    <Text en="This is a good moment for it.">Сега е подходящ момент за него.</Text>
+    <Text en="You used it.">Използва го.</Text>
     <Text en="Listening">Слушане</Text>
     <Text en="Giving room">Пространство</Text>
     <Text en="Ask open questions">Задавай отворени въпроси</Text>

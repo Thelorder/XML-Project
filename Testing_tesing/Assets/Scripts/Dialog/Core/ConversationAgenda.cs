@@ -30,6 +30,8 @@ namespace Dialog
         public const string Shares = "shares";
         public const string Statement = "statement";
         public const string Thin = "thin";
+        // What they say to something the character told them for their practice.
+        public const string Heard = "heard";
         // What the player does, not what they talk about. Only LineRecognizer sees these; the first
         // three are answered before anything else.
         public const string Apology = "apology";
@@ -48,6 +50,8 @@ namespace Dialog
         public const string Ask = "ask";
         // Back to what they had started telling when the player changed the subject.
         public const string Return = "return";
+        // Something that calls for the technique the player is practising (PracticeMoments).
+        public const string Moment = "moment";
 
         readonly AgendaRules rules;
         readonly Random random;
@@ -73,8 +77,8 @@ namespace Dialog
         public string Before(string question) => question != null ? rules.AnswerFirst.Replace("{question}", question) : rules.React;
 
         // own: what the character could bring up, with the number of turns each has been waiting.
-        // words: how much the player said.
-        public AgendaItem Choose(string thread, int turn, IEnumerable<KeyValuePair<string, int>> own, int words)
+        // words: how much the player said. urgent: does not wait behind a long answer (HoldsFrom) any more.
+        public AgendaItem Choose(string thread, int turn, IEnumerable<KeyValuePair<string, int>> own, int words, string urgent = null)
         {
             AgendaItem best = Thread(thread);
             if (best == null)
@@ -90,7 +94,7 @@ namespace Dialog
                     continue;
                 float urgency = item.Priority + item.Grow * waiting.Value;
                 Reason += $", {item.Id} {urgency:0.0}";
-                if (urgency > priority && !holds)
+                if (urgency > priority && (!holds || item.Id == urgent && !best.Holds))
                     ready.Add(new KeyValuePair<AgendaItem, float>(item, urgency));
             }
             if (ready.Count > 0)
@@ -187,6 +191,14 @@ namespace Dialog
 
         // "is everything okay?", "you look a bit tired": they noticed something and want to know.
         public static bool AsksWhatIsWrong(string spoken) => WhatIsWrong.IsMatch(spoken ?? "");
+
+        // "want me to hold it?", "i could look after him"
+        public static bool Offers(string spoken) => Offer.IsMatch(spoken ?? "");
+
+        static readonly Regex Offer = new Regex(
+            @"\b(want|need|like) (me to|some (help|company)|company|a hand|help)\b|\b(can|could|should|shall|may) i (help|carry|hold|look (after|in)|give|lend|film|walk|(get|bring|buy|grab|make) (you|u))\b" +
+            @"|\b(i|ill|id) (can|could|will|would|be happy to|be glad to)? ?(help|carry|hold|film|look after|look in|give (you|u) a hand|keep (you|u) company)\b|\blet me (help|carry|hold|do (it|that)|get (you|u|it|that))\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         static readonly Regex Comfort = new Regex(
             @"\bsorry (to hear|about that|for (you|u)|that (you|u|it|this))\b|\bsorry (that|this) (sounds|must)\b" +

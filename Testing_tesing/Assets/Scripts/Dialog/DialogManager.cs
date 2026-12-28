@@ -311,7 +311,7 @@ namespace Dialog
             current = currentTape.Session;
             SetPlayerControls(false);
             UI.Open(current, LanguageChoice.Translator);
-            techniqueCard.Show(current);
+            techniqueCard.Show(current, UI.Chat);
             // The voices only speak English, so in Bulgarian the mouth moves without sound.
             DialogSpeech speech = Lang.IsBulgarian ? null : Speech;
             speech?.Attach(current);

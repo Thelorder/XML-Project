@@ -35,6 +35,8 @@ namespace Dialog
         public List<Disclosure> Today = new List<Disclosure>();
         // What they start on their own.
         public List<InitiativeMove> Initiative = new List<InitiativeMove>();
+        // What they tell a player who is practising a technique (PracticeMoments).
+        public List<PracticeMoment> Moments = new List<PracticeMoment>();
 
         public string SecretGoal;
         // Why the character is glad of this conversation; null = not given.
@@ -65,6 +67,7 @@ namespace Dialog
             copy.Curiosity = Curiosity.OrderBy(_ => random.Next()).ToList();
             if (events.Count > 0)
                 copy.Disclosures.Insert(0, events[random.Next(events.Count)]);
+            copy.Moments = Moments.OrderBy(_ => random.Next()).ToList();
             return copy;
         }
     }

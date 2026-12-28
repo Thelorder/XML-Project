@@ -19,6 +19,18 @@ Checked on 28 December 2026.
 | 7 | Offer, don't advise | Study [4]: unsolicited advice is something to avoid, and its coach allows advice only after asking for permission; [5]: suggestions should be respectful and leave the choice to the other person; NURSE: Supporting [3] | Direct for the advice, close for the offer |
 | 8 | Give space | - | Our own choice, from the characters' boundaries in the game. Neither [4] nor [5] has it as a skill; the closest is leaving the choice to the other person in [5] |
 
+## How practising works in the game
+
+A technique is a focus, not a counter to fill. Real people do not repeat back every sentence, so the game does not ask for it either.
+
+- **Moments.** Every few turns the character tells something small from their own life that the technique fits: Marcus still puts out the glass of a guest who has not come for three weeks. These lines are written by us (`<Moment>` in the character's XML, 12 per character), because retold by the model they lost their point. After two good uses the character just talks.
+- **Nobody says that it was a moment.** Finding it is part of the exercise. Only after the player has let two of them go by does the small card light up at the next one.
+- **Once or twice is enough.** Used in more than half of the lines, most techniques sound like a trick, and the report says so. The two kinds of questions are left out of this rule.
+- **The report** shows the moments that went by, with what the character had said, and lets the player try that line again.
+- **Trust still counts.** Lily tells the personal things only when she knows the player a little better.
+
+The numbers (first moment, distance, how many are enough, when the card lights up) are attributes of `<Techniques>`.
+
 ## The sources
 
 **[1] Motivational interviewing, OARS.** A method for supportive talks. OARS stands for open-ended questions, affirmations, reflective listening and summarizing.

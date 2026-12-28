@@ -409,6 +409,7 @@
     <Thread id="shares" priority="7" asks="true">They talk about themselves or their evening. Reply to exactly what they said, like somebody who listens and is honestly interested in them: say what you think of it, or ask about it. Get right what they mean, also when it is a joke. One or two short, plain sentences.</Thread>
     <Thread id="statement" priority="5" asks="true">Reply to exactly what they just said, like somebody who listens and is honestly interested in them. Get right what they mean, also when it is a joke. One or two short, plain sentences.</Thread>
     <Thread id="thin" priority="1" asks="true">They said very little. Reply to it in a few words, or ask them one easy, concrete question.</Thread>
+    <Thread id="heard" priority="10" holds="true">You told them something of your own, and this is what they say to it. If they understood you, or were kind about it, it does you good and they should notice: do not brush it off and do not joke it away, but admit it in your own way, and say one more true thing about it. If they offer you something, take it or turn it down, but show that it means something to you. If they got it wrong, tell them how it really is. If they talk about something else, simply go along with them. One or two short, plain sentences.</Thread>
     <!-- The first three are answered before anything else, whatever the priorities say -->
     <Thread id="apology" priority="14" fades="false" holds="true">They are saying sorry for something they said or did to you. Answer the apology itself, in one or two plain sentences: say honestly whether it helps and how it still feels. You may accept it, half accept it, or not be ready yet. No other topic, and no remark on how they put it.</Thread>
     <Thread id="admits" priority="14" fades="false" holds="true">They admit something about themselves that was not easy to say. Answer exactly that, in one or two plain sentences: say honestly what you feel now that you know it. If it is why they treated you badly, say what that changes for you. No theory about people, no other topic.</Thread>
@@ -426,6 +427,8 @@
     <Own id="move" priority="2" grow="0.75">Then start something yourself:</Own>
     <Own id="ask" priority="2" grow="0.75">Then ask them ONE of these, the one closest to what you two are talking about, in your own words:</Own>
     <Own id="return" priority="4" grow="1">Then come back, by yourself, to what you had started to tell them earlier, the way people do ("anyway, what I was going to say"):</Own>
+    <!-- Only while the player practises a technique; then come the <Moment> and the technique's <Opening> -->
+    <Own id="moment" priority="8.5" grow="3">Then say this about yourself, nearly word for word, the way something crosses your mind:</Own>
   </Agenda>
 
   <!-- End-of-conversation report: half Evaluator LLM, half computed from the labels above -->
@@ -458,9 +461,16 @@
     Shows: labels that mean it was used. Against: labels that are the opposite of it.
     Check: what a line has to do, for the model. It is asked only when no label shows the technique, and only
     for the ones where the labels alone missed too much: every phrase gets one label, and another one wins.
+
+    Practising is not a counter to fill. Every few turns (firstTurn, every) the character tells something that
+    calls for the technique, a <Moment> from their own XML in the way Opening says; after "enough" good uses they
+    just talk. The player is not told. Whoever has let glowAfterMisses moments go by sees the card light up at
+    the next one. hearsFeelings: a feeling the character shows anyway is a moment too. sparing: used in more than
+    tooOften of the lines it sounds like a trick, and the report says so.
     Where the techniques come from: docs/technique-sources.md
   -->
-  <Techniques question="You read one message that a stranger in a bar says to {name}. Players type quickly: read past typing mistakes. Does the stranger's message do this: it {check}?">
+  <Techniques firstTurn="2" every="3" enough="2" glowAfterMisses="2" tooOften="0.5"
+              question="You read one message that a stranger in a bar says to {name}. Players type quickly: read past typing mistakes. Does the stranger's message do this: it {check}?">
     <Group name="Listening">
       <Technique id="ask_open_questions" name="Ask open questions">
         <Tip>Ask something that needs more than a yes or no.</Tip>
@@ -468,6 +478,7 @@
         <Shows behaviour="open_question"/>
         <Against behaviour="question_barrage"/>
         <Check>asks {name} an open question: one that cannot be answered with yes, no, a name, a place, a number or another single fact, but invites {name} to describe, explain or tell something (how, why, what is it like, what do you like about it)</Check>
+        <Opening>Only that much: leave out how it came to that.</Opening>
       </Technique>
       <Technique id="follow_up" name="Follow up">
         <Tip>Ask about something they just said.</Tip>
@@ -475,24 +486,28 @@
         <Shows behaviour="follow_up"/>
         <Against behaviour="changes_subject"/>
         <Against behaviour="ignores"/>
+        <Opening>Say it in passing, as if it were nothing special.</Opening>
       </Technique>
-      <Technique id="say_it_back" name="Say it back">
+      <Technique id="say_it_back" name="Say it back" hearsFeelings="true" sparing="true">
         <Tip>Repeat what they meant in your own words.</Tip>
         <Example>So the waiting is worse than the thing itself?</Example>
         <Shows behaviour="reflects"/>
         <Against behaviour="dismissive"/>
         <Against behaviour="ignores"/>
+        <Check>says back in the stranger's own words what {name} has just said or meant, often to make sure (so the waiting is worse than the thing itself?, so you still keep a place for him). Asking for something new, giving an opinion or talking about the stranger does not do it</Check>
+        <Opening>Do not explain what it means to you.</Opening>
       </Technique>
     </Group>
     <Group name="Empathy">
-      <Technique id="name_the_feeling" name="Name the feeling" hearsFeelings="true">
+      <Technique id="name_the_feeling" name="Name the feeling" hearsFeelings="true" sparing="true">
         <Tip>Say which feeling you notice.</Tip>
         <Example>It sounds like that scares you a bit.</Example>
         <Shows behaviour="acknowledges_emotion"/>
         <Against behaviour="ignores"/>
-        <Check>puts into words which feeling {name} has or seems to have (nervous, sad, proud, tired, missing somebody ...)</Check>
+        <Check>names a feeling that {name} has or seems to have (you are nervous, you miss him, that must hurt, that sounds stressful, arent you proud ...). A line that is only about the stranger (i get nervous, i would be so scared, i am tired) does not do it</Check>
+        <Opening>Not a word about how it makes you feel: only somebody who listens should hear it.</Opening>
       </Technique>
-      <Technique id="take_it_seriously" name="Take it seriously" hearsFeelings="true">
+      <Technique id="take_it_seriously" name="Take it seriously" hearsFeelings="true" sparing="true">
         <Tip>Show that what they feel makes sense.</Tip>
         <Example>Anyone would be nervous before that.</Example>
         <Shows behaviour="validates"/>
@@ -501,29 +516,34 @@
         <Against behaviour="dismissive"/>
         <Against behaviour="one_ups"/>
         <Check>says outright that {name}'s feeling, thought or reaction is understandable, normal, fair or makes sense. Cheering up ("it will be fine") or talking about themselves is not that</Check>
+        <Opening>Then add in a few words how you feel about it, and that it is probably silly of you.</Opening>
       </Technique>
-      <Technique id="appreciate" name="Appreciate">
+      <Technique id="appreciate" name="Appreciate" sparing="true">
         <Tip>Say exactly what you like about what they did.</Tip>
         <Example>I like how patiently you explained that.</Example>
         <Shows behaviour="appreciates"/>
         <Against behaviour="insincere"/>
         <Against behaviour="dismissive"/>
+        <Opening>Say it as if anybody would have done the same.</Opening>
       </Technique>
     </Group>
     <Group name="Giving room">
-      <Technique id="offer_dont_advise" name="Offer, don't advise">
+      <Technique id="offer_dont_advise" name="Offer, don't advise" sparing="true">
         <Tip>Offer help and let them choose.</Tip>
         <Example>Do you want some company while you wait?</Example>
         <Shows behaviour="offers_support"/>
         <Against behaviour="unsolicited_advice"/>
+        <Check>offers {name} help, company or a favour (do you want some company, can i carry that for you, i could look after him, should i hold it). Telling {name} what to do (you should ask your club, have you tried ...) or asking for information does not do it</Check>
+        <Opening>You do not know yet what to do about it. Do not ask them for help.</Opening>
       </Technique>
-      <Technique id="give_space" name="Give space">
+      <Technique id="give_space" name="Give space" hearsFeelings="true" sparing="true">
         <Tip>Make it easy for them to say no.</Tip>
         <Example>You don't have to tell me.</Example>
         <Shows behaviour="gives_space"/>
         <Against behaviour="pushy_personal"/>
         <Against behaviour="question_barrage"/>
         <Check>says outright that {name} does not have to talk, answer or explain, may take their time, or decides themselves what to talk about. Just changing the subject or talking about something else is not that</Check>
+        <Opening>But stop in the middle of it, and say that you are not sure you want to talk about it.</Opening>
       </Technique>
     </Group>
   </Techniques>
