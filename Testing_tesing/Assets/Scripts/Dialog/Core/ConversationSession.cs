@@ -317,7 +317,7 @@ namespace Dialog
             for (int i = transcript.Count - 1; i >= 0; i--)
             {
                 if (transcript[i].role == "assistant")
-                    return i > 0 && transcript[i].content.Contains("?"); // the greeting doesn't count
+                    return i > 0 && ConversationAgenda.WantsAnAnswer(transcript[i].content); // the greeting doesn't count
             }
             return false;
         }
@@ -327,7 +327,7 @@ namespace Dialog
         // How many of their latest replies asked something, one after the other; the greeting doesn't count.
         int QuestionsInARow()
         {
-            return transcript.Skip(1).Where(m => m.role == "assistant").Reverse().TakeWhile(m => m.content.Contains("?")).Count();
+            return transcript.Skip(1).Where(m => m.role == "assistant").Reverse().TakeWhile(m => ConversationAgenda.WantsAnAnswer(m.content)).Count();
         }
 
         // Rules in the long system prompt fade; what matters for this very message is repeated here.

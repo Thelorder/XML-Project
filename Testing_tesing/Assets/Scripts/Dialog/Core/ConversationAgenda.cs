@@ -160,6 +160,17 @@ namespace Dialog
                 RegexOptions.IgnoreCase);
         }
 
+        // Did the character really ask the player something? "The weirdest night? Probably when..." only repeats
+        // the player's question, and what the player says next is not an answer to it.
+        public static bool WantsAnAnswer(string reply)
+        {
+            string spoken = ActionText.Spoken(reply);
+            return Regex.Matches(spoken, @"[^.!?…\n]*\?").Cast<Match>()
+                .Any(q => WordCount(q.Value) > LongestEcho || WordCount(spoken.Substring(q.Index + q.Length)) < 2);
+        }
+
+        const int LongestEcho = 6;
+
         static readonly Regex TagQuestion = new Regex(@"(\w), *(right|you know|huh|no|yeah|eh)\?", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         static readonly Regex WhatIsWrong = new Regex(
