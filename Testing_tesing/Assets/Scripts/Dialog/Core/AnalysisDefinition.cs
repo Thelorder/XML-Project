@@ -27,12 +27,52 @@ namespace Dialog
         // Tones of voice, for lines that are spoken into the microphone.
         public VoiceRules Voice = new VoiceRules();
 
+        // What the player can choose to practise, in the order of the XML, and how the model is asked about it.
+        public List<TechniqueDefinition> Techniques = new List<TechniqueDefinition>();
+        public string TechniqueQuestion;
+
         // Behaviours the LLM may choose; word-count and rule-only ones are decided by the game alone.
         public IEnumerable<BehaviourDefinition> LlmBehaviours => Behaviours.Where(b => !b.GameDecides);
 
         public BehaviourDefinition FindBehaviour(string id)
         {
             return Behaviours.FirstOrDefault(b => b.Id == id);
+        }
+
+        public TechniqueDefinition FindTechnique(string id)
+        {
+            return Techniques.FirstOrDefault(t => t.Id == id);
+        }
+    }
+
+    // <Technique> in analysis.xml: a way of talking from real life that the player can practise. Mostly the
+    // labels of a line already say whether it was used.
+    public class TechniqueDefinition
+    {
+        public string Id;
+        public string Name;
+        // Heading it stands under when the player chooses.
+        public string Group;
+        // For the player: what to do, and what it can sound like.
+        public string Tip;
+        public string Example;
+        public List<string> Shows = new List<string>();
+        public List<string> Against = new List<string>();
+        // For the model: what a line has to do. Asked when no label shows the technique, because a phrase gets
+        // only one label ("how does a song start for you?" is a follow_up and no open_question). null = not asked.
+        public string Check;
+        // It is about feelings, so a hint that was missed was a chance for it.
+        public bool HearsFeelings;
+
+        // checkedYes: the model's answer to Check. A line that does the opposite as well is no good example.
+        public bool IsUsedIn(IEnumerable<string> tags, bool checkedYes)
+        {
+            return (checkedYes || tags.Any(Shows.Contains)) && !tags.Any(Against.Contains);
+        }
+
+        public bool IsUsedIn(TurnAnalysis turn)
+        {
+            return !turn.Failed && IsUsedIn(turn.Behaviours.Select(b => b.Tag), turn.ShowsTechnique);
         }
     }
 

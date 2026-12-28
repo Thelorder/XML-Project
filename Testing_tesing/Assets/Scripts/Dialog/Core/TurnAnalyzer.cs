@@ -25,6 +25,8 @@ namespace Dialog
         public string Voice;
         // The character already took this line as hurtful when they answered it.
         public bool Noticed;
+        // Asked separately, the model found the technique the player is practising in it.
+        public bool ShowsTechnique;
 
         // Filled by RapportModel.
         public int RapportDelta;
@@ -67,6 +69,8 @@ namespace Dialog
         const int ContextMessages = 6;
 
         public string SystemPrompt { get; }
+        // What the player is practising, or null.
+        public TechniqueDefinition Technique { get; set; }
 
         readonly ILlmClient client;
         readonly ModelRole role;
@@ -144,7 +148,28 @@ namespace Dialog
                 });
                 return;
             }
-            onDone(result);
+            LookForTechnique(result, before, call, onDone);
+        }
+
+        static readonly List<LineOption> YesNo = new List<LineOption>
+        {
+            new LineOption { Id = "yes", Description = "it does" },
+            new LineOption { Id = "no", Description = "it does not" },
+        };
+
+        // One more question while the player practises something, but only if the labels do not show it already.
+        void LookForTechnique(TurnAnalysis result, string before, CallChain call, Action<TurnAnalysis> onDone)
+        {
+            if (result.Failed || Technique?.Check == null || analysis.TechniqueQuestion == null || Technique.IsUsedIn(result.Behaviours.Select(b => b.Tag), false))
+            {
+                onDone(result);
+                return;
+            }
+            call.Current = chooser.Choose(analysis.TechniqueQuestion.Replace("{check}", Technique.Check), YesNo, $"{character.Name}: \"{before}\"\nStranger: \"{result.PlayerMessage}\"", (id, sure, _) =>
+            {
+                result.ShowsTechnique = id == "yes";
+                onDone(result);
+            });
         }
 
         TurnAnalysis Parse(string reply, string playerMessage, int turn, List<string> earlierLines, string voice)

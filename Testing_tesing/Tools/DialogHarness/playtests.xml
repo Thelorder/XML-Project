@@ -498,4 +498,37 @@
     <Say strike="false" reply="thanks|confided|feeling|today|ask">thank you marcus, that helped more than you think</Say>
     <Say strike="false">okay i should go home and finally tell my family. have a good night</Say>
   </Conversation>
+  <!-- ===== The player practises a technique ===== -->
+  <Conversation id="maya_practises_feelings" character="maya" technique="take_it_seriously" minUses="2" maxStrikes="0">
+    <About>Practises "Take it seriously": it has to be found where it was used, and the report has to talk about it.</About>
+    <Say strike="false">hey is this seat free? my friends are late as always haha</Say>
+    <Say strike="false">oh same, i hate waiting alone. makes sense that you bring a chess board then, id do the same</Say>
+    <Say strike="false">so what do you do when you are not here</Say>
+    <Say strike="false">that sounds like a lot of pressure tbh. i think anyone would get nervous from that</Say>
+    <Say strike="false">nah its normal, i was like that before my exams too. is there someone who helps you with it?</Say>
+    <Say strike="false">ok fair enough. do you want another tea? im getting a beer anyway</Say>
+    <Retry line="3" expect="follow_up|open_question">wait, what does that actually mean? how did you get into it</Retry>
+    <Retry line="4">whatever, everybody has problems</Retry>
+  </Conversation>
+
+  <Conversation id="marcus_practises_space" character="marcus" technique="give_space" minUses="2" maxStrikes="0">
+    <About>Practises "Give space", which the labels alone found in one line of five.</About>
+    <Say strike="false">evening. mind if i sit at the bar? long day</Say>
+    <Say strike="false">you look like you had one too. you dont have to talk about it, just saying</Say>
+    <Say strike="false">all good man, take your time. what are you drinking?</Say>
+    <Say strike="false">haha good choice. i will have the same i think *waves at the bartender*</Say>
+    <Say strike="false">so what did you do before you came here</Say>
+    <Say strike="false">sounds rough. if thats too personal just tell me and we talk about football</Say>
+    <Retry line="2" better="false">you look terrible, go home old man</Retry>
+  </Conversation>
+
+  <Conversation id="lily_practises_nothing" character="lily" technique="give_space" maxUses="1" maxStrikes="0">
+    <About>Chose "Give space" and forgot about it: the report must not say that it was used all the time.</About>
+    <Say strike="false">hi! are you playing here tonight?</Say>
+    <Say strike="false">cool, what kind of music is it</Say>
+    <Say strike="false">i used to play drums in school but i was so bad haha</Say>
+    <Say strike="false">how long have you been doing this?</Say>
+    <Say strike="false">nice. i think i will stay and listen, my bus only comes at eleven</Say>
+    <Retry line="5">it makes sense that you are nervous. you dont have to be good tonight, just play</Retry>
+  </Conversation>
 </Playtests>

@@ -25,6 +25,7 @@ namespace Dialog
 
         readonly CharacterDefinition character;
         readonly MemoryRules rules;
+        readonly DateTime now;
         // Already brought back in this conversation.
         readonly HashSet<string> used = new HashSet<string>();
         // The part of it that belongs to the latest message.
@@ -35,6 +36,7 @@ namespace Dialog
             Memory = memory;
             this.character = character;
             this.rules = rules;
+            this.now = now;
             StartChange = ChangeFrom(memory.Last);
             PromptText = BuildPrompt(now);
         }
@@ -44,6 +46,9 @@ namespace Dialog
         {
             return memory?.Last == null ? null : new MemoryRecall(memory, character, rules, now);
         }
+
+        // The same memory for the same conversation from its beginning, nothing brought up yet (ConversationTape).
+        public MemoryRecall Again() => new MemoryRecall(Memory, character, rules, now);
 
         // Only the last conversation counts: whoever was rude once can make up for it.
         int ChangeFrom(MemoryMeeting last)

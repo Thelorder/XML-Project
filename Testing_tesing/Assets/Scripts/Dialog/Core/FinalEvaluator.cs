@@ -45,6 +45,8 @@ namespace Dialog
         public JObject Schema { get; }
         // What happened before this conversation, or null.
         public string Background { get; set; }
+        // What the player had chosen to practise, or null.
+        public TechniqueDefinition Technique { get; set; }
 
         readonly ILlmClient client;
         readonly ModelRole role;
@@ -169,6 +171,16 @@ namespace Dialog
                     sb.AppendLine($"- {b?.Description ?? p.Behaviour} (in {p.Sessions} of their last {p.OutOf} conversations)");
                 }
                 sb.AppendLine("If one of these happens again here, name it in weaknesses. If the player clearly avoided it this time, you may mention that as a strength.");
+                sb.AppendLine();
+            }
+
+            if (Technique != null)
+            {
+                sb.AppendLine("## What the player was practising");
+                sb.AppendLine($"The player chose to practise one technique in this conversation: \"{Technique.Name}\". {Technique.Tip} For example: \"{Technique.Example}\"");
+                List<string> used = turns.Where(Technique.IsUsedIn).Select(t => "line " + (t.MessageIndex + 1)).ToList();
+                sb.AppendLine(used.Count > 0 ? $"The analyzer found it in {string.Join(", ", used)}." : "The analyzer did not find it in any line.");
+                sb.AppendLine($"recommendation: how the player can get better at this technique with {character.Name}. rewrite: pick a PLAYER line where it was missing and would have fitted what {character.Name} had just said; the better version uses the technique. Score the rubric as always: practising earns no extra points.");
                 sb.AppendLine();
             }
 

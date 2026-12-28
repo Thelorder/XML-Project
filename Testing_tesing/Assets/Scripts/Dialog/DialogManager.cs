@@ -26,17 +26,24 @@ namespace Dialog
         [SerializeField] private Behaviour[] playerControls;
 
         OllamaClient client;
+        // The conversation that is going on, and its tape: the report can go back to any line of it.
         ConversationSession current;
+        ConversationTape currentTape;
         NpcConversationAnimator currentNpcAnimator;
         ReportUI report;
         ExitConfirmUI exitConfirm;
         ProgressUI progress;
         HourglassUI hourglass;
         ControlsUI controls;
+        PracticeUI practice;
+        TechniqueCard techniqueCard;
+        RetryUI retry;
+        // + player id: the technique they chose the last time.
+        const string TechniquePreference = "Dialog.Technique.";
         HistoryStore history;
         // What the characters remember of the player; null when switched off in settings.xml.
         MemoryKeeper memories;
-        // The report or the progress screen is open.
+        // The report, the progress screen or the choice of a technique is open.
         bool reading;
         // The coach is still reading the last conversation. The player can walk around, but the model is
         // busy, so nobody can be talked to.
@@ -48,6 +55,7 @@ namespace Dialog
         System.Action saveUnfinished;
         // Finished and not opened yet. offered = the player has been asked once; after that R opens it.
         SessionReport unread;
+        ConversationTape unreadTape;
         bool offered;
         // Setup problems (F1). Characters in here, or every character while the models are
         // not ready, cannot be talked to.
@@ -101,6 +109,9 @@ namespace Dialog
                 progress = gameObject.AddComponent<ProgressUI>();
             hourglass = gameObject.AddComponent<HourglassUI>();
             controls = gameObject.AddComponent<ControlsUI>();
+            practice = gameObject.AddComponent<PracticeUI>();
+            techniqueCard = gameObject.AddComponent<TechniqueCard>();
+            retry = gameObject.AddComponent<RetryUI>();
             Speech = GetComponent<DialogSpeech>();
             if (Speech == null)
                 Speech = gameObject.AddComponent<DialogSpeech>();
@@ -142,8 +153,10 @@ namespace Dialog
             startup.Add(dataIssues, false);
             if (Settings.Microphone != null && Data.Analysis.Voice.Tones.Count > 0)
             {
-                UI.Voice.SetUp(Data, client, new VoiceStore(Path.Combine(Application.persistentDataPath, "voice"),
-                    Path.Combine(Application.streamingAssetsPath, "Dialog", "Schemas", "voice.xsd")));
+                var voices = new VoiceStore(Path.Combine(Application.persistentDataPath, "voice"),
+                    Path.Combine(Application.streamingAssetsPath, "Dialog", "Schemas", "voice.xsd"));
+                UI.Voice.SetUp(Data, client, voices);
+                retry.Voice.SetUp(Data, client, voices);
             }
 
             UI.ShowNotice(Lang.T("Checking Ollama..."));
@@ -185,7 +198,7 @@ namespace Dialog
             if (unread != null && !offered && free)
                 OfferReport();
             // Nobody is talking and no report is being written: time to note what the last conversations were about.
-            if (memories != null && modelsReady && current == null && !analysing)
+            if (memories != null && modelsReady && current == null && !analysing && !retry.IsOpen)
                 memories.WorkWhenIdle(AuthService.CurrentUserId, AuthService.CurrentUserName);
         }
 
@@ -235,13 +248,35 @@ namespace Dialog
 
             npc.FaceTowards(Camera.main != null ? Camera.main.transform.position : npc.transform.position);
 
+            if (Data.Analysis.Techniques.Count == 0)
+            {
+                BeginConversation(npc, character, null);
+                return;
+            }
+            reading = true;
+            UI.SetInteractPrompt(null);
+            SetPlayerControls(false);
+            string preference = TechniquePreference + PlayerId;
+            practice.Show(Data.Analysis, character.Name, Data.Analysis.FindTechnique(PlayerPrefs.GetString(preference)), technique =>
+            {
+                reading = false;
+                PlayerPrefs.SetString(preference, technique?.Id ?? "");
+                BeginConversation(npc, character, technique);
+            }, CloseScreen);
+        }
+
+        // technique: what the player wants to practise, null = just talk.
+        void BeginConversation(NpcInteractable npc, CharacterDefinition character, TechniqueDefinition technique)
+        {
             ScenarioDefinition scenario = Data.FindScenario(npc.scenarioId, character.Id);
             memories?.Pause();
             hourglass.Hide();
             controls.Learned();
-            current = new ConversationSession(character, scenario, Data, client, RecallMemory(character));
+            currentTape = new ConversationTape(character, scenario, Data, client, RecallMemory(character), technique);
+            current = currentTape.Session;
             SetPlayerControls(false);
             UI.Open(current, LanguageChoice.Translator);
+            techniqueCard.Show(current);
             // The voices only speak English, so in Bulgarian the mouth moves without sound.
             DialogSpeech speech = Lang.IsBulgarian ? null : Speech;
             speech?.Attach(current);
@@ -266,17 +301,20 @@ namespace Dialog
             if (current == null)
                 return;
             ConversationSession session = current;
+            ConversationTape tape = currentTape;
             current = null;
+            currentTape = null;
+            techniqueCard.Hide();
             currentNpcAnimator?.EndConversation();
             currentNpcAnimator = null;
             Speech?.StopAndDetach();
             UI.Close();
             StartCoroutine(EnableControlsNextFrame());
-            StartCoroutine(Analyse(session, reason));
+            StartCoroutine(Analyse(session, tape, reason));
         }
 
         // Waits for the last turn's analysis, then evaluates and saves the conversation. The player walks around meanwhile.
-        IEnumerator Analyse(ConversationSession session, string reason)
+        IEnumerator Analyse(ConversationSession session, ConversationTape tape, string reason)
         {
             string playerId = PlayerId;
             var reporter = new ConversationReporter(Data, client, history);
@@ -317,7 +355,7 @@ namespace Dialog
                 Debug.Log($"[Report] {result.CharacterName}: {result.Total}/{result.MaxTotal} " +
                           $"({string.Join(", ", result.Criteria.Select(c => $"{c.Id} {c.Score:0.0} [llm {(c.EvaluatorScore.HasValue ? c.EvaluatorScore.Value.ToString("0") : "-")}, labels {c.LabelScore:0.0}]"))})");
                 Save(result, session.Character);
-                Translate(result, () => FinishAnalysing(result, playerId));
+                Translate(result, () => FinishAnalysing(result, tape, playerId));
             });
         }
 
@@ -329,7 +367,7 @@ namespace Dialog
             hourglass.ShowWaiting(session.Character.Name, estimate);
         }
 
-        void FinishAnalysing(SessionReport result, string playerId)
+        void FinishAnalysing(SessionReport result, ConversationTape tape, string playerId)
         {
             analysing = false;
             string times = estimate.Learn(result.EvaluatorOk);
@@ -342,6 +380,7 @@ namespace Dialog
                 return;
             }
             unread = result;
+            unreadTape = tape;
             offered = false;
             hourglass.ShowReady();
         }
@@ -363,9 +402,21 @@ namespace Dialog
             reading = true;
             SetPlayerControls(false);
             hourglass.Hide();
-            report.Show(unread, Data.Analysis, CloseScreen);
+            SessionReport shown = unread;
+            ConversationTape tape = unreadTape;
+            report.Show(shown, Data.Analysis, CloseScreen, line => TryAgain(shown, tape, line));
             unread = null;
+            unreadTape = null;
             return true;
+        }
+
+        // From the report: the player says one of their lines differently. Nothing of it is saved.
+        void TryAgain(SessionReport shown, ConversationTape tape, TurnRecord line)
+        {
+            // The characters' memory would share the model with it.
+            memories?.Pause();
+            report.Covered = true;
+            retry.Show(Data, tape, shown, line, LanguageChoice.Translator, Lang.IsBulgarian ? null : Speech, () => report.Covered = false);
         }
 
         void Save(SessionReport result, CharacterDefinition character)
@@ -442,6 +493,7 @@ namespace Dialog
             if (!analysing)
                 hourglass.Hide();
             unread = null;
+            unreadTape = null;
             AuthService.Logout();
             SetPlayerControls(false);
             if (FindAnyObjectByType<LoginUI>() == null)

@@ -38,6 +38,8 @@ namespace Dialog
         public IReadOnlyList<ChatMessage> Transcript => transcript;
         public IReadOnlyList<TurnAnalysis> Turns => turns;
 
+        // The player's line has been accepted; PlayerTurns counts it already.
+        public event Action<string, VoiceReading> PlayerLineSent;
         public event Action NpcReplyStarted;
         public event Action<string> NpcToken;
         public event Action<string> NpcReplyCompleted;
@@ -60,6 +62,8 @@ namespace Dialog
 
         // What the character remembers about the player, or null if they never met.
         public MemoryRecall Memory { get; }
+        // What the player is practising, or null. The character does not know about it.
+        public TechniqueDefinition Technique { get; }
 
         readonly Random random;
         // When the character brings up what happened today, and how often it was asked for.
@@ -86,9 +90,9 @@ namespace Dialog
         // What they want to know or have with it, as a full question; null = nothing.
         public string Wants { get; private set; }
 
-        // random: only the tests pass one, to get the same conversation twice.
+        // random: passed in to get the same conversation twice (ConversationTape).
         public ConversationSession(CharacterDefinition character, ScenarioDefinition scenario, GameData data, ILlmClient client,
-            MemoryRecall memory = null, Random random = null)
+            MemoryRecall memory = null, Random random = null, TechniqueDefinition technique = null)
         {
             this.random = random ?? new Random();
             character = character.ForToday(memory?.Memory.Told, this.random);
@@ -101,7 +105,8 @@ namespace Dialog
             analysis = data.Analysis;
             agenda = new ConversationAgenda(analysis.Agenda.With(character.Agenda), this.random);
             Rapport = new RapportModel(character, analysis, memory?.StartChange ?? 0);
-            analyzer = new TurnAnalyzer(client, data.Settings.Analyzer, character, analysis, memory);
+            Technique = technique;
+            analyzer = new TurnAnalyzer(client, data.Settings.Analyzer, character, analysis, memory) { Technique = technique };
             recognizer = new LineRecognizer(client, data.Settings.Analyzer, analysis, character.Name);
 
             string greeting = memory != null ? scenario?.ReturnGreeting(memory.Feeling) : null;
@@ -123,6 +128,7 @@ namespace Dialog
             int playerIndex = transcript.Count - 1;
             Recognised = null;
             Wants = null;
+            PlayerLineSent?.Invoke(text, voice);
             StartReply();
 
             // The analyzer reads this line only after the reply, so plain insults are recognised here.

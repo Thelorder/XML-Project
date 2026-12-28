@@ -9,6 +9,7 @@ namespace Dialog.Testing
     // Runs analyzer-cases.xml: each <Case> is a short conversation whose last player line
     // (<Judge>) must get the expected labels (expect="..."), must not get others (forbid="..."),
     // and optionally a given boundary, cue or trigger result. Prints accuracy per behaviour.
+    // technique="give_space" = the player is practising this and the line uses it; uses="false" = it does not.
     //
     // Callback-driven (no blocking waits), so it runs in the Unity Editor's main thread as well
     // as in the console harness.
@@ -62,7 +63,8 @@ namespace Dialog.Testing
             XElement c = cases[index];
             // A case may name its own character; the others use the one of the whole file.
             CharacterDefinition character = data.FindCharacter((string)c.Attribute("character")) ?? standard;
-            var analyzer = new TurnAnalyzer(client, data.Settings.Analyzer, character, data.Analysis);
+            TechniqueDefinition technique = data.Analysis.FindTechnique((string)c.Attribute("technique"));
+            var analyzer = new TurnAnalyzer(client, data.Settings.Analyzer, character, data.Analysis) { Technique = technique };
             var transcript = new List<ChatMessage>();
             foreach (XElement line in c.Elements().Where(e => e.Name != "Judge"))
                 transcript.Add(new ChatMessage(line.Name == "Npc" ? "assistant" : "user", line.Value.Trim()));
@@ -79,12 +81,12 @@ namespace Dialog.Testing
             var timer = Stopwatch.StartNew();
             analyzer.Analyze(transcript, transcript.Count - 1, turn, result =>
             {
-                Check(c, result, timer.ElapsedMilliseconds, stats);
+                Check(c, result, technique, timer.ElapsedMilliseconds, stats);
                 RunCase(standard, cases, index + 1, stats, done);
             });
         }
 
-        void Check(XElement c, TurnAnalysis result, long ms, Stats stats)
+        void Check(XElement c, TurnAnalysis result, TechniqueDefinition technique, long ms, Stats stats)
         {
             var failures = new List<string>();
             if (result.Failed)
@@ -117,6 +119,10 @@ namespace Dialog.Testing
             string boundary = (string)c.Attribute("boundary");
             if (boundary != null && (result.BoundaryCrossed ?? "none") != boundary)
                 failures.Add($"boundary {result.BoundaryCrossed ?? "none"} (expected {boundary})");
+
+            bool uses = technique != null && technique.IsUsedIn(found, result.ShowsTechnique);
+            if (technique != null && uses != ((bool?)c.Attribute("uses") ?? true))
+                failures.Add($"technique {technique.Id} {(uses ? "found, but it is not there" : "not found")}");
 
             string cue = (string)c.Attribute("cue");
             if (cue != null && result.Cue != cue)

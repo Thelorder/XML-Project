@@ -28,6 +28,12 @@ namespace Dialog.Testing
     // maxWords="40" = average length of a reply, maxSeems="1" = replies that describe the player
     // ("you seem...", "you sound like...").
     //
+    // technique="say_it_back" = what the player is practising; minUses="2" maxUses="4" = lines it is found in.
+    // After every conversation the player goes back to each of the lines (ConversationTape), and everything has
+    // to be as it was then. <Retry line="3" expect="validates" reply="confided" better="true">...</Retry> after the
+    // last <Say> = they say line 3 differently ("Say it differently" in the report); better = compared to what
+    // the original line did to the rapport.
+    //
     // The character's answers differ every time, so the checks are ranges and clear-cut labels.
     public class PlaytestRunner
     {
@@ -84,6 +90,7 @@ namespace Dialog.Testing
             readonly List<XElement> lines;
             readonly List<string> problems = new List<string>();
             readonly HashSet<string> stories = new HashSet<string>();
+            ConversationTape tape;
             ConversationSession session;
             Action done;
             int next;
@@ -119,7 +126,8 @@ namespace Dialog.Testing
                 MemoryRecall memory = MemoryRecall.Create(KnownBefore(), character, owner.data.Analysis.Memory, DateTime.Now);
                 if (memory != null)
                     log($"(returning player: parted {memory.Feeling}, start {memory.StartChange:+0;-0;0})\n" + memory.PromptText);
-                session = new ConversationSession(character, scenario, owner.data, owner.client, memory);
+                tape = new ConversationTape(character, scenario, owner.data, owner.client, memory, owner.data.Analysis.FindTechnique((string)script.Attribute("technique")));
+                session = tape.Session;
                 session.NpcReplyCompleted += OnReply;
                 session.TurnAnalyzed += OnAnalyzed;
                 session.ReplyFailed += error =>
@@ -252,7 +260,66 @@ namespace Dialog.Testing
             {
                 waitingForGoodbye = false;
                 session.Close(PlayerEnded);
-                new ConversationReporter(owner.data, owner.client, null).Run(ReportInput.FromSession(session, "playtest"), null, Finish);
+                CheckRewind();
+                Retry(0, () => new ConversationReporter(owner.data, owner.client, null).Run(ReportInput.FromSession(session, "playtest"), null, Finish));
+            }
+
+            void Retry(int index, Action onDone)
+            {
+                XElement retry = script.Elements("Retry").ElementAtOrDefault(index);
+                if (retry == null)
+                {
+                    onDone();
+                    return;
+                }
+                int turn = (int)retry.Attribute("line");
+                string text = retry.Value.Trim();
+                log($"  AGAIN {turn}. PLAYER: {text}");
+                ConversationSession again = tape.Rewind(turn);
+                TurnAnalysis before = session.Turns.FirstOrDefault(t => t.Turn == turn);
+                if (again == null || before == null)
+                {
+                    problems.Add($"line {turn} could not be tried again");
+                    Retry(index + 1, onDone);
+                    return;
+                }
+                again.NpcReplyCompleted += reply =>
+                {
+                    log($"    {again.Character.Name.ToUpperInvariant()}: {reply.Replace("\n", " ")}");
+                    log($"        ({again.Recognised ?? "-"}; about: {again.Prompted ?? "-"}; {again.PromptedBecause})");
+                };
+                again.ReplyFailed += error => problems.Add($"trying line {turn} again: {error}");
+                again.TurnAnalyzed += t =>
+                {
+                    log($"        [{string.Join(", ", t.Breakdown.DefaultIfEmpty("nothing"))}] {t.RapportDelta:+0;-0;0} instead of {before.RapportDelta:+0;-0;0}");
+                    foreach (string tag in Split((string)retry.Attribute("expect"), ' '))
+                    {
+                        if (!t.Behaviours.Any(b => tag.Split('|').Contains(b.Tag)))
+                            problems.Add($"trying line {turn} again: missing {tag}");
+                    }
+                    string wanted = (string)retry.Attribute("reply");
+                    if (wanted != null && !wanted.Split('|').Contains(again.Prompted))
+                        problems.Add($"trying line {turn} again: answered as {again.Prompted ?? "nothing"}, not as {wanted}");
+                    bool? better = (bool?)retry.Attribute("better");
+                    if (better != null && better != t.RapportDelta > before.RapportDelta)
+                        problems.Add($"trying line {turn} again: {t.RapportDelta} instead of {before.RapportDelta}");
+                    again.Close(PlayerEnded);
+                    Retry(index + 1, onDone);
+                };
+                again.SendPlayerMessage(text);
+            }
+
+            void CheckRewind()
+            {
+                for (int turn = 1; turn <= session.PlayerTurns; turn++)
+                {
+                    ConversationSession again = tape.Rewind(turn);
+                    // The analysis of the line before it, if there was one.
+                    float rapport = session.Turns.LastOrDefault(t => t.Turn < turn && !t.Failed)?.RapportAfter ?? session.Character.Rapport.Start + session.Rapport.StartChange;
+                    if (again == null || again.Rapport.Value != rapport || !again.Transcript.Select(m => m.content).SequenceEqual(session.Transcript.Take(2 * turn - 1).Select(m => m.content)))
+                        problems.Add($"going back to line {turn} gives another conversation");
+                    again?.Close(PlayerEnded);
+                }
             }
 
             void Finish(SessionReport r)
@@ -269,6 +336,9 @@ namespace Dialog.Testing
                     string end = (string)script.Attribute("end");
                     if (end != null && end != r.EndReason)
                         problems.Add($"ended with {r.EndReason} (expected {end})");
+                    int used = r.Turns.Count(t => t.Technique);
+                    if (used < ((int?)script.Attribute("minUses") ?? 0) || used > ((int?)script.Attribute("maxUses") ?? used))
+                        problems.Add($"{r.Technique} found in {used} lines");
                     if (!r.EvaluatorOk)
                         problems.Add("evaluator failed: " + r.EvaluatorError);
                     owner.summary.Add($"{id,-24} {r.PlayerTurns,5} {r.FinalRapport,7:0} {r.Strikes + "/" + r.MaxStrikes,7} {r.Total,5} {repeats,7} {asks + "/" + replies,5} {pushes,4} {(replies > 0 ? words / replies : 0),5} {seems,5}  {r.EndReason}");
@@ -353,6 +423,9 @@ namespace Dialog.Testing
                     if (!string.IsNullOrEmpty(c.EvidenceQuote))
                         log($"        quote: \"{c.EvidenceQuote}\"{(c.EvidenceVerified ? "" : "  (NOT FOUND)")}");
                 }
+                TechniqueUse use = TechniqueUse.Of(r, owner.data.Analysis);
+                if (use != null)
+                    log($"    Practised {use.Technique.Id}: used in {Numbers(use.Used)}; against it {Numbers(use.Against)}; missed {Numbers(use.Missed)}");
                 log("    Overview: " + r.Overview);
                 log("    Strengths: " + string.Join(" | ", r.Strengths));
                 log("    Weaknesses: " + string.Join(" | ", r.Weaknesses));
@@ -362,6 +435,8 @@ namespace Dialog.Testing
                 foreach (TurnRecord t in r.Turns.Where(t => t.Flags.Count > 0))
                     log($"    Flagged {t.Number}: {string.Join(" / ", t.Flags)}");
             }
+
+            static string Numbers(List<TurnRecord> turns) => turns.Count == 0 ? "-" : string.Join(", ", turns.Select(t => t.Number));
 
             // A question that is about the other person: ends with "?" and says "you".
             static bool AsksAboutThem(string reply)

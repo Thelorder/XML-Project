@@ -209,6 +209,19 @@ namespace Dialog
                 },
                 Report = ReadReportRules(root.Element("Report")),
                 Memory = ReadMemoryRules(root.Element("Memory")),
+                TechniqueQuestion = (string)root.Element("Techniques")?.Attribute("question"),
+                Techniques = root.Elements("Techniques").Elements("Group").Elements("Technique").Select(e => new TechniqueDefinition
+                {
+                    Id = (string)e.Attribute("id"),
+                    Name = (string)e.Attribute("name"),
+                    Group = (string)e.Parent.Attribute("name"),
+                    Tip = Text(e, "Tip"),
+                    Example = Text(e, "Example"),
+                    Shows = e.Elements("Shows").Select(s => (string)s.Attribute("behaviour")).ToList(),
+                    Against = e.Elements("Against").Select(s => (string)s.Attribute("behaviour")).ToList(),
+                    Check = e.Element("Check")?.Value.Trim(),
+                    HearsFeelings = (bool?)e.Attribute("hearsFeelings") ?? false,
+                }).ToList(),
                 ActionRules = ReadActionRules(root.Element("ActionRules")),
                 Voice = ReadVoiceRules(root.Element("Voice")),
                 SecondLooks = root.Elements("SecondLook").Select(e => new SecondLook

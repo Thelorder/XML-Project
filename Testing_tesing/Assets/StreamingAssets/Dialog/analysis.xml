@@ -339,7 +339,7 @@
       <!-- "how do you do it, listening to everybodys problems?" was taken for mockery -->
       <Check question="You read one line that a stranger says to {name} in a bar. What does the stranger want?" confirms="to_put_down" sure="0.97">
         <Option id="to_know">to find something out about {name}, because it interests them</Option>
-        <Option id="to_help">to be kind or give advice</Option>
+        <Option id="to_help">to be kind, to show that they understand how {name} feels, or to give advice</Option>
         <Option id="to_talk">to say something about the world or themselves</Option>
         <Option id="to_put_down">to put {name}, or what {name} does, down</Option>
       </Check>
@@ -452,4 +452,79 @@
     <Kind id="passion" importance="5">what they love doing: music, a sport, a craft, a hobby they care about</Kind>
     <Kind id="taste" importance="2">small preferences: a favourite drink, team, food, film or song</Kind>
   </Memory>
+
+  <!--
+    What a player can choose to practise before a conversation. Name, Tip and Example are for the player.
+    Shows: labels that mean it was used. Against: labels that are the opposite of it.
+    Check: what a line has to do, for the model. It is asked only when no label shows the technique, and only
+    for the ones where the labels alone missed too much: every phrase gets one label, and another one wins.
+    Where the techniques come from: docs/technique-sources.md
+  -->
+  <Techniques question="You read one message that a stranger in a bar says to {name}. Players type quickly: read past typing mistakes. Does the stranger's message do this: it {check}?">
+    <Group name="Listening">
+      <Technique id="ask_open_questions" name="Ask open questions">
+        <Tip>Ask something that needs more than a yes or no.</Tip>
+        <Example>What do you like about it?</Example>
+        <Shows behaviour="open_question"/>
+        <Against behaviour="question_barrage"/>
+        <Check>asks {name} an open question: one that cannot be answered with yes, no, a name, a place, a number or another single fact, but invites {name} to describe, explain or tell something (how, why, what is it like, what do you like about it)</Check>
+      </Technique>
+      <Technique id="follow_up" name="Follow up">
+        <Tip>Ask about something they just said.</Tip>
+        <Example>You said two years. What happened then?</Example>
+        <Shows behaviour="follow_up"/>
+        <Against behaviour="changes_subject"/>
+        <Against behaviour="ignores"/>
+      </Technique>
+      <Technique id="say_it_back" name="Say it back">
+        <Tip>Repeat what they meant in your own words.</Tip>
+        <Example>So the waiting is worse than the thing itself?</Example>
+        <Shows behaviour="reflects"/>
+        <Against behaviour="dismissive"/>
+        <Against behaviour="ignores"/>
+      </Technique>
+    </Group>
+    <Group name="Empathy">
+      <Technique id="name_the_feeling" name="Name the feeling" hearsFeelings="true">
+        <Tip>Say which feeling you notice.</Tip>
+        <Example>It sounds like that scares you a bit.</Example>
+        <Shows behaviour="acknowledges_emotion"/>
+        <Against behaviour="ignores"/>
+        <Check>puts into words which feeling {name} has or seems to have (nervous, sad, proud, tired, missing somebody ...)</Check>
+      </Technique>
+      <Technique id="take_it_seriously" name="Take it seriously" hearsFeelings="true">
+        <Tip>Show that what they feel makes sense.</Tip>
+        <Example>Anyone would be nervous before that.</Example>
+        <Shows behaviour="validates"/>
+        <Against behaviour="empty_comfort"/>
+        <Against behaviour="judgmental"/>
+        <Against behaviour="dismissive"/>
+        <Against behaviour="one_ups"/>
+        <Check>says outright that {name}'s feeling, thought or reaction is understandable, normal, fair or makes sense. Cheering up ("it will be fine") or talking about themselves is not that</Check>
+      </Technique>
+      <Technique id="appreciate" name="Appreciate">
+        <Tip>Say exactly what you like about what they did.</Tip>
+        <Example>I like how patiently you explained that.</Example>
+        <Shows behaviour="appreciates"/>
+        <Against behaviour="insincere"/>
+        <Against behaviour="dismissive"/>
+      </Technique>
+    </Group>
+    <Group name="Giving room">
+      <Technique id="offer_dont_advise" name="Offer, don't advise">
+        <Tip>Offer help and let them choose.</Tip>
+        <Example>Do you want some company while you wait?</Example>
+        <Shows behaviour="offers_support"/>
+        <Against behaviour="unsolicited_advice"/>
+      </Technique>
+      <Technique id="give_space" name="Give space">
+        <Tip>Make it easy for them to say no.</Tip>
+        <Example>You don't have to tell me.</Example>
+        <Shows behaviour="gives_space"/>
+        <Against behaviour="pushy_personal"/>
+        <Against behaviour="question_barrage"/>
+        <Check>says outright that {name} does not have to talk, answer or explain, may take their time, or decides themselves what to talk about. Just changing the subject or talking about something else is not that</Check>
+      </Technique>
+    </Group>
+  </Techniques>
 </Analysis>

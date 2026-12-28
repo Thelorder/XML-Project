@@ -520,4 +520,37 @@
     <Npc>You keep listening like that and I might tell you everything I know, friend. What do you do when nobody needs anything from you?</Npc>
     <Judge>i restore old radios. most of them are junk but sometimes one of them starts humming again after forty years and i swear it is the best sound in the whole world. *grins* and when you get that own place of yours, and you will, i am gonna bring you the big one from my kitchen, it even has the green light, so you can play the games on it every sunday</Judge>
   </Case>
+  <!-- ===== Practising a technique: is it found, although a phrase gets only one label? ===== -->
+  <Case id="p_open_question" character="maya" technique="ask_open_questions">
+    <Npc>I make puzzles. Crosswords mostly, for the Sunday paper.</Npc>
+    <Judge>oh cool, how do you even start one? like what comes first</Judge>
+  </Case>
+  <Case id="p_closed_question" character="maya" technique="ask_open_questions" uses="false">
+    <Npc>I make puzzles. Crosswords mostly, for the Sunday paper.</Npc>
+    <Judge>nice. do you do that every week?</Judge>
+  </Case>
+  <Case id="p_names_the_feeling" character="marcus" technique="name_the_feeling">
+    <Npc>My father built that boat with me. It sits in the yard now.</Npc>
+    <Judge>you get this look when you talk about it, i think you miss him</Judge>
+  </Case>
+  <Case id="p_own_feeling" character="marcus" technique="name_the_feeling" uses="false">
+    <Npc>I sold the shop in March. Twenty years.</Npc>
+    <Judge>ugh i am so tired today, work was horrible</Judge>
+  </Case>
+  <Case id="p_takes_it_seriously" character="lily" technique="take_it_seriously">
+    <Npc>I haven't unpacked a single box since I moved. Pathetic, right?</Npc>
+    <Judge>nah not pathetic at all, everybody needs a while after a move like that</Judge>
+  </Case>
+  <Case id="p_cheers_up" character="lily" technique="take_it_seriously" uses="false">
+    <Npc>I'm on in an hour and my hands won't stop shaking.</Npc>
+    <Judge>youll be great trust me, dont think about it</Judge>
+  </Case>
+  <Case id="p_gives_space" character="marcus" technique="give_space">
+    <Npc>My wife and I, we don't talk that much these days.</Npc>
+    <Judge>you can tell me or not, i am fine with just sitting here and drinking</Judge>
+  </Case>
+  <Case id="p_changes_the_topic" character="marcus" technique="give_space" uses="false">
+    <Npc>My wife and I, we don't talk that much these days.</Npc>
+    <Judge>hm ok. do they have peanuts here</Judge>
+  </Case>
 </AnalyzerCases>

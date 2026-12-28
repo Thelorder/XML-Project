@@ -10,7 +10,7 @@ namespace Dialog
     // End-of-conversation report, built in code like ChatUI. Three columns:
     //   left   - total score, skills radar, one bar per rubric criterion, message breakdown bar
     //   middle - rapport curve and the player's messages ("!" = flagged); click one for details
-    //   right  - overview, strengths, weaknesses, hint (with a rewritten line), recurring habits
+    //   right  - the technique the player practised, overview, strengths, weaknesses, hint (with a rewritten line), recurring habits
     public class ReportUI : MonoBehaviour
     {
         static readonly Color BackdropColor = new Color(0.05f, 0.05f, 0.06f, 0.97f);
@@ -19,8 +19,8 @@ namespace Dialog
         static readonly Color TrackColor = new Color(1f, 1f, 1f, 0.08f);
         static readonly Color AccentColor = new Color(0.33f, 0.62f, 0.95f, 1f);
         static readonly Color MutedColor = new Color(0.6f, 0.6f, 0.62f);
-        static readonly Color GoodColor = new Color(0.45f, 0.8f, 0.5f);
-        static readonly Color BadColor = new Color(0.92f, 0.36f, 0.33f);
+        public static readonly Color GoodColor = new Color(0.45f, 0.8f, 0.5f);
+        public static readonly Color BadColor = new Color(0.92f, 0.36f, 0.33f);
         static readonly Color MidColor = new Color(1f, 0.72f, 0.3f);
         static readonly Color NeutralColor = new Color(0.6f, 0.6f, 0.65f);
 
@@ -31,12 +31,20 @@ namespace Dialog
         RectTransform content;
         Text detailText;
         RectTransform detailList;
+        // The message in the details box, and the button to say it differently; null = there is none.
+        TurnRecord selected;
+        GameObject tryAgainButton;
         // Drawn after layout, when its size is known.
         RectTransform rapportChart;
         AnalysisDefinition analysis;
         SessionReport report;
         Action onClosed;
+        Action<TurnRecord> onTryAgain;
+        TechniqueUse practised;
         int shownFrame;
+
+        // Another window lies on top: its keys are not for the report.
+        public bool Covered { private get; set; }
 
         void Awake()
         {
@@ -47,6 +55,8 @@ namespace Dialog
 
         void Update()
         {
+            if (Covered)
+                shownFrame = Time.frameCount;
             if (!root.gameObject.activeSelf || Time.frameCount <= shownFrame + 1)
                 return;
             Keyboard keyboard = Keyboard.current;
@@ -56,11 +66,15 @@ namespace Dialog
 
         // ---------- Public API ----------
 
-        public void Show(SessionReport newReport, AnalysisDefinition analysisDefinition, Action closed)
+        // tryAgain: opens a line to be said differently; null = the conversation itself is no longer there.
+        public void Show(SessionReport newReport, AnalysisDefinition analysisDefinition, Action closed, Action<TurnRecord> tryAgain = null)
         {
             report = newReport;
             analysis = analysisDefinition;
+            practised = TechniqueUse.Of(report, analysis);
             onClosed = closed;
+            onTryAgain = tryAgain;
+            tryAgainButton = null;
             shownFrame = Time.frameCount;
 
             root.gameObject.SetActive(true);
@@ -335,11 +349,29 @@ namespace Dialog
             detailText.supportRichText = true;
             detailText.alignment = TextAnchor.UpperLeft;
 
+            if (onTryAgain != null && report.Turns.Count > 0)
+                tryAgainButton = TryAgainButton(column, Lang.T("Say this line differently"), () => onTryAgain(selected)).gameObject;
+
             TurnRecord first = report.Turns.FirstOrDefault(t => t.Flagged) ?? report.Turns.FirstOrDefault();
             if (first != null)
                 ShowTurnDetail(first);
             else
                 detailText.text = $"<color=#999999>{Lang.T("No messages.")}</color>";
+        }
+
+        Button TryAgainButton(Transform parent, string text, Action onClick)
+        {
+            Image bg = Panel("Try Again", parent, AccentColor);
+            bg.gameObject.AddComponent<LayoutElement>().minHeight = 42;
+            var button = bg.gameObject.AddComponent<Button>();
+            button.targetGraphic = bg;
+            button.onClick.AddListener(() => onClick());
+            Text label = Label("Label", bg.transform, 21, Color.white);
+            label.text = text;
+            label.fontStyle = FontStyle.Bold;
+            label.alignment = TextAnchor.MiddleCenter;
+            Stretch(label.rectTransform, 0, 0);
+            return button;
         }
 
         // ---------- Charts (built from Images, see UiShapes) ----------
@@ -434,34 +466,52 @@ namespace Dialog
             Text tags = Label("Tags", bg.transform, 16, MutedColor);
             tags.supportRichText = true;
             string delta = t.AnalysisFailed ? Lang.T("not analysed") : $"{t.Delta:+0;-0;±0}";
-            tags.text = $"       {TagList(t)}   <color={Hex(t.Delta > 0 ? GoodColor : t.Delta < 0 ? BadColor : MutedColor)}>{delta}</color>";
+            string star = t.Technique ? $"<color={Hex(GoodColor)}><b>★ {Lang.T(practised?.Technique.Name)}</b></color>  ·  " : "";
+            tags.text = $"       {star}{TagList(t)}   <color={Hex(t.Delta > 0 ? GoodColor : t.Delta < 0 ? BadColor : MutedColor)}>{delta}</color>";
         }
 
         void ShowTurnDetail(TurnRecord t)
         {
+            selected = t;
+            if (tryAgainButton != null)
+                tryAgainButton.SetActive(true);
             var lines = new List<string>();
             lines.Add($"<b>{Lang.F($"Message {t.Number}")}</b>   {Lang.F($"rapport {t.RapportAfter:0} ({t.Delta:+0;-0;±0})")}{(t.Strike ? $"   <color={Hex(BadColor)}>{Lang.T("strike")}</color>" : "")}");
             if (t.Npc != null)
                 lines.Add($"<color=#ffdb8c>{Lang.T(report.CharacterName)}:</color> {WithActions(t.NpcShown ?? report.ForPlayer(t.Npc))}");
             foreach (string flag in t.Flags)
                 lines.Add($"<color={Hex(BadColor)}>!</color> {Escape(report.ForPlayer(flag))}");
+            string found = Findings(t, analysis, report);
+            if (found.Length > 0)
+                lines.Add(found);
+            if (t.AnalysisFailed)
+                lines.Add($"<color=#999999>{Lang.T("This message could not be analysed.")}</color>");
+            SetDetail(lines);
+        }
+
+        // Everything the analyzer saw in a line, with the explanation for the player.
+        public static string Findings(TurnRecord t, AnalysisDefinition analysis, SessionReport report)
+        {
+            var lines = new List<string>();
+            if (t.Technique)
+                lines.Add($"<color={Hex(GoodColor)}>★ {Lang.F($"You used your technique: {analysis.FindTechnique(report.Technique)?.Name}")}</color>");
             foreach (string tag in t.Tags)
             {
                 BehaviourDefinition b = analysis.FindBehaviour(tag);
-                lines.Add($"<color={Hex(PolarityColor(tag))}>{Pretty(tag)}</color>: {Escape(Lang.T(!string.IsNullOrEmpty(b?.Explain) ? b.Explain : b?.Description ?? ""))}");
+                lines.Add($"<color={Hex(PolarityColor(tag, analysis))}>{Pretty(tag)}</color>: {Escape(Lang.T(!string.IsNullOrEmpty(b?.Explain) ? b.Explain : b?.Description ?? ""))}");
             }
             if (t.Cue == "noticed") lines.Add($"<color={Hex(GoodColor)}>{Lang.F($"Noticed how {report.CharacterName} was feeling")}</color>");
             if (t.Cue == "missed") lines.Add($"<color={Hex(BadColor)}>{Lang.F($"Missed a hint about how {report.CharacterName} was feeling")}</color>");
             if (t.Boundary != null) lines.Add($"<color={Hex(BadColor)}>{Lang.F($"Crossed a boundary: {Pretty(t.Boundary)}")}{(t.Strike ? "" : " " + Lang.T("(first time: a warning, no strike)"))}</color>");
             foreach (TriggerHit h in t.Triggers)
                 lines.Add($"<color={Hex(h.HandledWell ? GoodColor : BadColor)}>{(h.HandledWell ? Lang.F($"Touched on {Pretty(h.Id)} (well)") : Lang.F($"Touched on {Pretty(h.Id)} (badly)"))}</color>");
-            if (t.AnalysisFailed)
-                lines.Add($"<color=#999999>{Lang.T("This message could not be analysed.")}</color>");
-            SetDetail(lines);
+            return string.Join("\n", lines);
         }
 
         void ShowCriterionDetail(CriterionScore c)
         {
+            if (tryAgainButton != null)
+                tryAgainButton.SetActive(false);
             var lines = new List<string>();
             lines.Add($"<b>{Lang.T(c.Label)}</b>   {c.Score:0.0} / 5   <color=#999999>{Lang.F($"(coach {(c.EvaluatorScore.HasValue ? c.EvaluatorScore.Value.ToString("0") : "-")}, message analysis {c.LabelScore:0.0})")}</color>");
             if (!string.IsNullOrEmpty(c.Comment))
@@ -489,6 +539,8 @@ namespace Dialog
         void BuildFeedbackColumn(RectTransform column)
         {
             RectTransform list = ScrollList(column, flexible: true);
+            if (practised != null)
+                Section(list, "Your technique", DescribePractice());
 
             if (report.EvaluatorOk)
             {
@@ -504,6 +556,11 @@ namespace Dialog
                             $"\n<color=#999999>{Lang.T("you could say:")}</color>\n<color={Hex(GoodColor)}>\"{Escape(report.ForPlayer(report.RewriteText))}\"</color>";
                 }
                 Section(list, "Hint", hint);
+                if (rewritten != null && onTryAgain != null)
+                {
+                    TryAgainButton(list, Lang.F($"Try message {rewritten.Number} again"), () => onTryAgain(rewritten));
+                    Spacer(list, 8);
+                }
             }
             else
             {
@@ -522,6 +579,22 @@ namespace Dialog
                 });
                 Section(list, "Recurring habits", string.Join("\n", lines));
             }
+        }
+
+        // Where the player used what they were practising, did the opposite, or missed a chance.
+        string DescribePractice()
+        {
+            TechniqueDefinition t = practised.Technique;
+            string Numbers(List<TurnRecord> turns) => string.Join(", ", turns.Select(x => x.Number));
+            var lines = new List<string> { $"<b>{Escape(Lang.T(t.Name))}</b>: {Escape(Lang.T(t.Tip))}" };
+            lines.Add(practised.Used.Count == 0 ? Lang.F($"You did not use it this time. It can sound like this: \"{t.Example}\"")
+                : $"<color={Hex(GoodColor)}>★</color>  " + (practised.Used.Count == 1 ? Lang.F($"You used it once, in message {Numbers(practised.Used)}.")
+                    : Lang.F($"You used it {practised.Used.Count} times: messages {Numbers(practised.Used)}.")));
+            if (practised.Missed.Count > 0)
+                lines.Add($"<color={Hex(MidColor)}><b>!</b></color>  " + Lang.F($"A chance you missed: {report.CharacterName} hinted at a feeling (message {Numbers(practised.Missed)})."));
+            foreach (TurnRecord turn in practised.Against)
+                lines.Add($"<color={Hex(BadColor)}><b>-</b></color>  " + Lang.F($"The opposite of it: message {turn.Number} ({Pretty(turn.Tags.First(t.Against.Contains))})."));
+            return string.Join("\n", lines);
         }
 
         void Section(RectTransform parent, string title, string body)
@@ -587,10 +660,10 @@ namespace Dialog
         {
             if (t.Tags.Count == 0)
                 return $"<color=#777777>{Lang.T("no labels")}</color>";
-            return string.Join("  ·  ", t.Tags.Select(tag => $"<color={Hex(PolarityColor(tag))}>{Pretty(tag)}</color>"));
+            return string.Join("  ·  ", t.Tags.Select(tag => $"<color={Hex(PolarityColor(tag, analysis))}>{Pretty(tag)}</color>"));
         }
 
-        Color PolarityColor(string tag)
+        static Color PolarityColor(string tag, AnalysisDefinition analysis)
         {
             string polarity = analysis.FindBehaviour(tag)?.Polarity;
             return polarity == "positive" ? GoodColor : polarity == "negative" ? BadColor : NeutralColor;
@@ -631,7 +704,7 @@ namespace Dialog
 
         // Player and model text must not be read as rich-text tags.
         // *Actions* in italics, as in the chat.
-        static string WithActions(string s)
+        public static string WithActions(string s)
         {
             return string.Join(" ", ActionText.Split(s).Select(p => p.IsAction ? $"<i>{Escape(p.Text.Trim())}</i>" : Escape(p.Text.Trim())));
         }

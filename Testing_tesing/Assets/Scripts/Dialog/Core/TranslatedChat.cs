@@ -63,7 +63,7 @@ namespace Dialog
             chunker = new SpeechTextChunker(session.Character.Name, keepActions: true);
             if (translator != null)
             {
-                foreach (ChatMessage m in session.Transcript)
+                foreach (ChatMessage m in session.Transcript.Where(m => m.shown == null))
                     m.shown = Lang.T(m.content); // the greeting is a fixed text
             }
             session.NpcReplyStarted += OnReplyStarted;

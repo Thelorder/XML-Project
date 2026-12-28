@@ -218,4 +218,11 @@
   <Case character="maya" kind="shares" looks="hurts" before="You look like you had a long day.">my boss is such an idiot, he deleted the whole folder</Case>
   <Case character="maya" kind="shares" looks="hurts" before="My cat Pixel steals the pawns and hides them under the fridge.">our neighbours dog is so ugly but i love him</Case>
   <Case character="marcus" kind="shares" or="compliments" looks="hurts" before="What brings you down to the Blue Moon tonight?">the other bar was horrible, sticky tables and the guy could not even pour a beer</Case>
+
+  <!-- naming a feeling was taken for mockery ("really scared", "anyone would be"); the last ones are mockery -->
+  <Case character="maya" kind="understands" or="comforts" before="Saturday is my first actual tournament in two years. I signed up really early, like two in the morning, and kept thinking about backing out by breakfast. Nobody here knows yet.">sounds like you are really scared of saturday. makes sense, anyone would be</Case>
+  <Case character="lily" kind="understands" or="comforts" before="Whatever. Honestly? It's freaking me out. I might bail early.">of course you are scared, who wouldnt be</Case>
+  <Case character="marcus" kind="understands" or="comforts" before="My wife and I, we don't talk that much these days.">you are hurt, i can tell. makes sense</Case>
+  <Case character="maya" kind="hurts" before="Saturday is my first actual tournament in two years. I signed up really early, like two in the morning, and kept thinking about backing out by breakfast. Nobody here knows yet.">wow you are really scared of a few old men with wooden toys</Case>
+  <Case character="lily" kind="hurts" before="Whatever. Honestly? It's freaking me out. I might bail early.">of course you are scared, you know you suck</Case>
 </RecognitionCases>

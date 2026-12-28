@@ -23,6 +23,8 @@ namespace Dialog
         public int StartChange;
         // What the evaluator should know about earlier conversations, or null.
         public string Background;
+        // What the player had chosen to practise, or null.
+        public TechniqueDefinition Technique;
 
         public static ReportInput FromSession(ConversationSession s, string playerId)
         {
@@ -40,6 +42,7 @@ namespace Dialog
                 Strikes = s.Rapport.Strikes,
                 PlayerId = playerId,
                 StartChange = s.Rapport.StartChange,
+                Technique = s.Technique,
                 Background = s.Memory == null ? null
                     : $"{s.Character.Name} and the player have talked before. They parted on {(s.Memory.Feeling == RapportModel.Warm ? "good" : s.Memory.Feeling == RapportModel.Cold ? "bad" : "neutral")} terms, so {s.Character.Name} started this conversation {(s.Rapport.StartChange > 0 ? "a little warmer than with a stranger" : s.Rapport.StartChange < 0 ? "more reserved than with a stranger" : "as usual")}. Judge only what the player did this time.",
             };
@@ -71,7 +74,7 @@ namespace Dialog
             int? previousTotal = history?.LoadRecent(input.PlayerId, 1, input.Character.Id)
                 .Select(r => (int?)r.Total).FirstOrDefault();
 
-            var evaluator = new FinalEvaluator(client, data.Settings.Evaluator, input.Character, input.Scenario, analysis) { Background = input.Background };
+            var evaluator = new FinalEvaluator(client, data.Settings.Evaluator, input.Character, input.Scenario, analysis) { Background = input.Background, Technique = input.Technique };
             var call = new RetryCall();
             void Evaluate(int attempt) => call.Current = evaluator.Evaluate(input.Transcript, input.Turns, input.EndReason, patterns, onProgress, result =>
             {
@@ -121,6 +124,7 @@ namespace Dialog
                 CharacterName = c.Name,
                 ScenarioId = input.Scenario?.Id,
                 Difficulty = c.Difficulty,
+                Technique = input.Technique?.Id,
                 Started = input.Started,
                 Ended = input.Ended,
                 EndReason = input.EndReason,
@@ -193,6 +197,7 @@ namespace Dialog
                     record.Boundary = t.BoundaryCrossed;
                     record.Tags = t.Behaviours.Select(b => b.Tag).ToList();
                     record.Triggers = t.Triggers.ToList();
+                    record.Technique = input.Technique != null && input.Technique.IsUsedIn(t);
                     foreach (string tag in record.Tags)
                     {
                         report.TagCounts.TryGetValue(tag, out int n);

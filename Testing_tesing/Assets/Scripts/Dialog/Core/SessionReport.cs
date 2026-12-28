@@ -14,6 +14,8 @@ namespace Dialog
         public string CharacterName;
         public string ScenarioId;
         public string Difficulty;
+        // What the player had chosen to practise (TechniqueDefinition.Id); null = just a talk.
+        public string Technique;
         public DateTime Started;
         public DateTime Ended;
         public string EndReason;
@@ -112,6 +114,8 @@ namespace Dialog
         public bool AnalysisFailed;
         public List<string> Tags = new List<string>();
         public List<TriggerHit> Triggers = new List<TriggerHit>();
+        // The technique the player was practising is in this line.
+        public bool Technique;
         // Problems the evaluator pointed out in this line.
         public List<string> Flags = new List<string>();
         // Shown with a "!" in the report: negative labels, a strike or an evaluator flag.

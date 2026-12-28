@@ -116,6 +116,7 @@ namespace Dialog
                 new XAttribute("character", r.CharacterId),
                 r.ScenarioId != null ? new XAttribute("scenario", r.ScenarioId) : null,
                 r.Difficulty != null ? new XAttribute("difficulty", r.Difficulty) : null,
+                r.Technique != null ? new XAttribute("technique", r.Technique) : null,
                 new XAttribute("started", Date(r.Started)),
                 new XAttribute("ended", Date(r.Ended)),
                 new XAttribute("endReason", r.EndReason ?? "unknown"),
@@ -196,6 +197,7 @@ namespace Dialog
                     new XAttribute("strike", t.Strike),
                     new XAttribute("cue", t.Cue ?? "none"),
                     t.Boundary != null ? new XAttribute("boundary", t.Boundary) : null,
+                    t.Technique ? new XAttribute("technique", true) : null,
                     new XAttribute("flagged", t.Flagged),
                     new XAttribute("analysisFailed", t.AnalysisFailed));
                 if (storeTranscripts)
@@ -248,6 +250,7 @@ namespace Dialog
                 CharacterId = (string)s.Attribute("character"),
                 ScenarioId = (string)s.Attribute("scenario"),
                 Difficulty = (string)s.Attribute("difficulty"),
+                Technique = (string)s.Attribute("technique"),
                 Started = (DateTime)s.Attribute("started"),
                 Ended = (DateTime)s.Attribute("ended"),
                 EndReason = (string)s.Attribute("endReason"),
@@ -306,6 +309,7 @@ namespace Dialog
                 Strike = (bool?)e.Attribute("strike") ?? false,
                 Cue = (string)e.Attribute("cue") ?? "none",
                 Boundary = (string)e.Attribute("boundary"),
+                Technique = (bool?)e.Attribute("technique") ?? false,
                 Flagged = (bool?)e.Attribute("flagged") ?? false,
                 AnalysisFailed = (bool?)e.Attribute("analysisFailed") ?? false,
                 Player = (string)e.Element("Player"),

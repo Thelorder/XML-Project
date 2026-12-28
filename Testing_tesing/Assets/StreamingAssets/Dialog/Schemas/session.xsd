@@ -118,6 +118,8 @@
     <xs:attribute name="strike" type="xs:boolean" default="false"/>
     <xs:attribute name="cue" type="Cue" default="none"/>
     <xs:attribute name="boundary" type="IdType"/>
+    <!-- The technique of the session was used in this message -->
+    <xs:attribute name="technique" type="xs:boolean" default="false"/>
     <xs:attribute name="flagged" type="xs:boolean" default="false"/>
     <!-- The turn analyzer failed on this message, so it has no labels -->
     <xs:attribute name="analysisFailed" type="xs:boolean" default="false"/>
@@ -225,6 +227,8 @@
       <xs:attribute name="character" type="IdType" use="required"/>
       <xs:attribute name="scenario" type="xs:string"/>
       <xs:attribute name="difficulty" type="xs:string"/>
+      <!-- What the player had chosen to practise (a Technique of analysis.xml); absent = just a talk -->
+      <xs:attribute name="technique" type="IdType"/>
       <xs:attribute name="started" type="xs:dateTime" use="required"/>
       <xs:attribute name="ended" type="xs:dateTime" use="required"/>
       <xs:attribute name="endReason" type="xs:string" use="required"/>
