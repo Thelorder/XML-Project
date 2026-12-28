@@ -10,14 +10,14 @@ Checked on 28 December 2026.
 
 | # | Technique | Comes from | How close it is to the source |
 |---|---|---|---|
-| 1 | Ask open questions | Motivational interviewing (the "O" in OARS) [1]; also in the AI role-play study [4] | Direct |
+| 1 | Ask open questions | Motivational interviewing (the "O" in OARS) [1]; also in the studies [4] and [5] | Direct |
 | 2 | Follow up | Research on question-asking [2] | Direct |
-| 3 | Say it back | Motivational interviewing: reflective listening (the "R" in OARS) [1]; also in [4] as paraphrasing | Direct |
-| 4 | Name the feeling | NURSE statements: Naming [3] | Direct |
-| 5 | Take it seriously | NURSE statements: Understanding [3]; also in [4] as validating emotions | Close: our version says that the feeling makes sense |
-| 6 | Appreciate | Motivational interviewing: affirmations (the "A" in OARS) [1]; NURSE: Respecting [3] | Direct |
-| 7 | Offer, don't advise | Study [4] counts unsolicited advice as something to avoid; NURSE: Supporting [3] | Partly our own: the sources name the two halves, we put them together |
-| 8 | Give space | - | Our own choice, from the characters' boundaries in the game. No source checked yet |
+| 3 | Say it back | Motivational interviewing: reflective listening (the "R" in OARS) [1]; also in [4] as demonstrating understanding and in [5] as reflections | Direct |
+| 4 | Name the feeling | NURSE statements: Naming [3]; also in [4] as naming emotions | Direct |
+| 5 | Take it seriously | NURSE statements: Understanding [3]; also in [4] as validating emotions and in [5] as validation | Close: our version says that the feeling makes sense |
+| 6 | Appreciate | Motivational interviewing: affirmations (the "A" in OARS) [1]; NURSE: Respecting [3]; also in [4] as affirming | Direct |
+| 7 | Offer, don't advise | Study [4]: unsolicited advice is something to avoid, and its coach allows advice only after asking for permission; [5]: suggestions should be respectful and leave the choice to the other person; NURSE: Supporting [3] | Direct for the advice, close for the offer |
+| 8 | Give space | - | Our own choice, from the characters' boundaries in the game. Neither [4] nor [5] has it as a skill; the closest is leaving the choice to the other person in [5] |
 
 ## The sources
 
@@ -47,8 +47,39 @@ Handout "Strategies of Motivational Interviewing - OARS", University of Connecti
 <https://www.alphaxiv.org/abs/2603.15245>
 
 - 968 people had 2,904 conversations with a language model about realistic troubles. Personal feedback from an AI coach made them better at showing empathy.
-- The coach looked at six things: validating emotions, paraphrasing, open questions, no unsolicited advice, not turning the talk to oneself, and not dismissing feelings.
+- The coach looked at six things. To do: encouraging elaboration, validating emotions, demonstrating understanding. To avoid: advice-giving, self-oriented responding, dismissing emotions.
+- 87% of the people believed that they had shown understanding; the judges agreed for 9%.
 - The effect was measured in the same kind of exercise, not in real life.
+
+**[5] CARE, practice with feedback for beginning counselors.** Stanford (2025), arXiv 2505.02428.
+<https://www.alphaxiv.org/abs/2505.02428>
+
+- 94 beginners talked to simulated patients. With practice and feedback their questions and reflections became better. With practice alone they did not, and their empathy became worse.
+- The feedback on a line has three parts: the goal at this point, what could be better, and another way to say it.
+- The skills come from Hill's Helping Skills model: questions, reflections, empathy, validation, suggestions, self-disclosure, session management, professionalism. Each one is rated as a strength or as something to improve, so also how well it was done.
+
+## What the studies call our labels
+
+The analyzer has its own names for what it notices (`<Behaviours>` in `analysis.xml`). These are the names in the studies.
+
+| Our label | In study [4] | In study [5] |
+|---|---|---|
+| open_question, follow_up | Encouraging elaboration | Questions |
+| reflects | Demonstrating understanding | Reflections |
+| acknowledges_emotion | Validating emotions: naming emotions | Empathy |
+| validates | Validating emotions | Validation |
+| appreciates | Affirming | - |
+| offers_support | Demonstrating availability | - |
+| gives_space | - | Close to suggestions that leave the choice to them |
+| self_disclosure | - | Self-disclosure |
+| unsolicited_advice | Advice-giving | Suggestions, to improve |
+| dismissive | Dismissing emotions | - |
+| self_centered, one_ups | Self-oriented responding | - |
+| empty_comfort | - (reassurance counts as positive there; we are stricter with cliches) | - |
+
+The other labels are ours: remembers, apologises, humor, flirting, hostile, judgmental, pushy_personal, changes_subject, ignores, low_effort, question_barrage, and the ones about gestures and the voice.
+
+Study [4] sorts its labels into four groups: affective (feelings), cognitive (understanding), motivational (encouragement) and misattuned (what gets in the way).
 
 ## Left out for now
 
@@ -58,5 +89,5 @@ Handout "Strategies of Motivational Interviewing - OARS", University of Connecti
 
 ## How far we checked
 
-- Read directly: the handout [1], the page of the study [2] (its summary, not the full paper), the NURSE guide [3] and parts of the paper [4].
+- Read directly: the handout [1], the page of the study [2] (its summary, not the full paper), the NURSE guide [3], and the papers [4] and [5] completely.
 - Not read: the book by Miller & Rollnick. Quote the handout, not the book, or look it up first.
