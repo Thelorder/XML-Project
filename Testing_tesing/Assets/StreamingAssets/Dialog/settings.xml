@@ -17,4 +17,8 @@
   <History enabled="true" storeTranscripts="true" npcMemory="true"/>
   <!-- Speaks character lines through Windows TTS -->
   <Speech enabled="true" volume="100"/>
+  <!-- Playing in Bulgarian: what is said goes through Google Translate, so it leaves this computer.
+       Needs a key in google-translate-key.txt in the game's data folder, never in this file.
+       Remove this line for English only. -->
+  <Translator url="https://translation.googleapis.com/language/translate/v2" timeoutSeconds="10"/>
 </GameSettings>

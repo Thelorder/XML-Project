@@ -39,6 +39,9 @@ namespace Dialog
         static readonly Color CardRim = new Color32(0xF5, 0xA7, 0x42, 64);
         static readonly Color FieldFill = new Color32(0x0E, 0x0A, 0x08, 255);
         static readonly Color FieldEdge = new Color32(0x3D, 0x31, 0x29, 255);
+        static readonly Color SecondaryFill = new Color32(0x28, 0x20, 0x1B, 255);
+        static readonly Color SecondaryHover = new Color32(0x38, 0x2C, 0x24, 255);
+        static readonly Color SecondaryPressed = new Color32(0x1E, 0x18, 0x14, 255);
         static readonly Color Danger = new Color32(0xFF, 0x7A, 0x6B, 255);
 
         Font sans, serif;
@@ -52,6 +55,7 @@ namespace Dialog
         Toggle rememberToggle;
         bool registerMode, leaving;
         float shownAt, nextFlicker, flickerUntil;
+        int shownFrame;
         readonly List<Behaviour> frozen = new List<Behaviour>();
         readonly List<(InputField field, Image edge)> fieldEdges = new List<(InputField, Image)>();
         static readonly Dictionary<int, Sprite> roundedCache = new Dictionary<int, Sprite>();
@@ -77,6 +81,7 @@ namespace Dialog
             SetMode(false);
             userField.text = PlayerPrefs.GetString("Dialog.LastUser", "");
             shownAt = Time.unscaledTime;
+            shownFrame = Time.frameCount;
             nextFlicker = shownAt + 4f;
         }
 
@@ -99,7 +104,7 @@ namespace Dialog
                 edge.color = Color.Lerp(edge.color, field.isFocused ? Amber : FieldEdge, dt * 14f);
 
             Keyboard kb = Keyboard.current;
-            if (kb == null) return;
+            if (kb == null || Time.frameCount <= shownFrame + 1) return;
             if (kb.tabKey.wasPressedThisFrame)
             {
                 InputField[] order = registerMode
@@ -141,12 +146,12 @@ namespace Dialog
         {
             registerMode = register;
             eyebrowText.text = Spaced(register ? "New in town" : "Guest list");
-            titleText.text = register ? "Create an account" : "Welcome back";
-            subtitleText.text = register ? "Choose a name and a password to get started."
-                                         : "Sign in to pick up where you left off.";
+            titleText.text = Lang.T(register ? "Create an account" : "Welcome back");
+            subtitleText.text = Lang.T(register ? "Choose a name and a password to get started."
+                                                : "Sign in to pick up where you left off.");
             buttonLabel.text = Spaced(register ? "Create account" : "Step inside");
-            switchPrompt.text = register ? "Already have an account?" : "First time at the Blue Moon?";
-            switchLink.text = register ? "Sign in" : "Register here";
+            switchPrompt.text = Lang.T(register ? "Already have an account?" : "First time at the Blue Moon?");
+            switchLink.text = Lang.T(register ? "Sign in" : "Register here");
             confirmField.transform.parent.gameObject.SetActive(register);
             rememberToggle.transform.parent.gameObject.SetActive(!register);
             errorText.text = "";
@@ -197,7 +202,38 @@ namespace Dialog
             Destroy(this);
         }
 
-        void ShowError(string msg) { errorText.text = msg; }
+        void QuitApp()
+        {
+            if (leaving) return;
+            Debug.Log("[Dialog] Quitting application from the login menu.");
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
+        void ShowError(string msg) { errorText.text = Lang.T(msg); }
+
+        // English <-> Bulgarian. Every text on this screen changes, so it is simply built again.
+        void SwitchLanguage()
+        {
+            if (leaving) return;
+            if (Lang.IsBulgarian)
+                LanguageChoice.UseEnglish();
+            else if (!LanguageChoice.UseBulgarian())
+            {
+                errorText.text = $"Bulgarian needs a Google Translate key. Save it in this file and click again:\n{GoogleTranslator.KeyPath}";
+                return;
+            }
+            string user = userField.text;
+            Destroy(canvasGo);
+            fieldEdges.Clear();
+            BuildUI();
+            fade.alpha = 1f;
+            SetMode(registerMode);
+            userField.text = user;
+        }
 
         void Focus(InputField f)
         {
@@ -249,6 +285,22 @@ namespace Dialog
             fr.pivot = new Vector2(0.5f, 0f);
             fr.anchoredPosition = new Vector2(0f, 28f);
             fr.sizeDelta = new Vector2(0f, 24f);
+
+            if (LanguageChoice.HasBulgarian) BuildLanguageSwitch(root);
+        }
+
+        // Top right: the other language, in its own words.
+        void BuildLanguageSwitch(RectTransform parent)
+        {
+            Text link = Label(parent, "", 20, Color.white, FontStyle.Bold);
+            link.text = Lang.IsBulgarian ? "English" : "Български";
+            link.alignment = TextAnchor.UpperRight;
+            link.raycastTarget = true;
+            var r = link.rectTransform;
+            r.anchorMin = r.anchorMax = r.pivot = new Vector2(1f, 1f);
+            r.anchoredPosition = new Vector2(-48f, -36f);
+            r.sizeDelta = new Vector2(160f, 32f);
+            LinkButton(link).onClick.AddListener(SwitchLanguage);
         }
 
         void BuildSign(RectTransform parent)
@@ -376,6 +428,8 @@ namespace Dialog
             submitButton.onClick.AddListener(Submit);
             Spacer(card.transform, 10);
             BuildSwitchRow(card.transform);
+            Spacer(card.transform, 12);
+            BuildExitButton(card.transform);
         }
 
         InputField LabeledField(Transform parent, string label, string placeholder, bool password)
@@ -475,6 +529,36 @@ namespace Dialog
             return b;
         }
 
+        void BuildExitButton(Transform parent)
+        {
+            Image edge = Panel("Exit Edge", parent, FieldEdge);
+            edge.sprite = Rounded(12); edge.type = Image.Type.Sliced;
+            edge.gameObject.AddComponent<LayoutElement>().preferredHeight = 48;
+
+            Image bg = Panel("Exit", edge.transform, Color.white);
+            bg.sprite = Rounded(11); bg.type = Image.Type.Sliced;
+            Stretch(bg.rectTransform, 1.5f, 1.5f);
+
+            var b = bg.gameObject.AddComponent<Button>();
+            b.targetGraphic = bg;
+            b.transition = Selectable.Transition.ColorTint;
+            b.colors = new ColorBlock
+            {
+                normalColor = SecondaryFill,
+                highlightedColor = SecondaryHover,
+                pressedColor = SecondaryPressed,
+                selectedColor = SecondaryHover,
+                disabledColor = FieldFill,
+                colorMultiplier = 1f,
+                fadeDuration = 0.1f
+            };
+            b.onClick.AddListener(QuitApp);
+
+            Text label = Label(bg.transform, Spaced("Exit"), 16, Muted, FontStyle.Bold);
+            label.alignment = TextAnchor.MiddleCenter;
+            Stretch(label.rectTransform, 0, 0);
+        }
+
         void BuildSwitchRow(Transform parent)
         {
             var row = new GameObject("Switch Row", typeof(RectTransform), typeof(HorizontalLayoutGroup));
@@ -491,8 +575,13 @@ namespace Dialog
             switchLink = Label(row.transform, "", 18, Color.white, FontStyle.Bold);
             switchLink.horizontalOverflow = HorizontalWrapMode.Overflow;
             switchLink.raycastTarget = true;
-            var btn = switchLink.gameObject.AddComponent<Button>();
-            btn.targetGraphic = switchLink;
+            LinkButton(switchLink).onClick.AddListener(() => SetMode(!registerMode));
+        }
+
+        static Button LinkButton(Text link)
+        {
+            var btn = link.gameObject.AddComponent<Button>();
+            btn.targetGraphic = link;
             btn.colors = new ColorBlock
             {
                 normalColor = Neon,
@@ -503,7 +592,7 @@ namespace Dialog
                 colorMultiplier = 1f,
                 fadeDuration = 0.1f
             };
-            btn.onClick.AddListener(() => SetMode(!registerMode));
+            return btn;
         }
 
         // ---------- Helpers ----------
@@ -513,7 +602,7 @@ namespace Dialog
             var go = new GameObject("Text", typeof(RectTransform), typeof(Text));
             go.transform.SetParent(parent, false);
             var t = go.GetComponent<Text>();
-            t.font = face != null ? face : sans; t.text = text; t.fontSize = size; t.color = color; t.fontStyle = style;
+            t.font = face != null ? face : sans; t.text = Lang.T(text); t.fontSize = size; t.color = color; t.fontStyle = style;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Overflow;
             t.raycastTarget = false;
@@ -561,7 +650,7 @@ namespace Dialog
         }
 
         // Letter-spaced capitals, e.g. "Step inside" -> "S T E P   I N S I D E".
-        static string Spaced(string s) => string.Join(" ", s.ToUpperInvariant().ToCharArray());
+        static string Spaced(string s) => string.Join(" ", Lang.T(s).ToUpperInvariant().ToCharArray());
 
         static Color WithAlpha(Color c, float a) { c.a = a; return c; }
 

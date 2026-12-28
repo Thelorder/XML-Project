@@ -107,3 +107,6 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# The Google Translate key belongs in the game's data folder; in case a copy ends up here
+google-translate-key.txt

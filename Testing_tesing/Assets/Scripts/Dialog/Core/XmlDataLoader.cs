@@ -109,6 +109,7 @@ namespace Dialog
             XElement history = root.Element("History");
             XElement speech = root.Element("Speech");
             XElement microphone = root.Element("Microphone");
+            XElement translator = root.Element("Translator");
             return new GameSettings
             {
                 OllamaUrl = ((string)ollama.Attribute("url")).TrimEnd('/'),
@@ -128,7 +129,31 @@ namespace Dialog
                 NpcMemory = (bool?)history?.Attribute("npcMemory") ?? true,
                 SpeechEnabled = (bool?)speech?.Attribute("enabled") ?? true,
                 SpeechVolume = Math.Max(0, Math.Min(100, (int?)speech?.Attribute("volume") ?? 100)),
+                Translator = translator == null ? null : new TranslatorSettings
+                {
+                    Url = (string)translator.Attribute("url"),
+                    TimeoutSeconds = (int?)translator.Attribute("timeoutSeconds") ?? 10,
+                },
             };
+        }
+
+        // The fixed texts in another language: English -> translation. null if the file is missing or invalid.
+        public static Dictionary<string, string> LoadTexts(string dataRoot, string fileName, List<string> errors)
+        {
+            XDocument doc = LoadValidated(Path.Combine(dataRoot, "Languages", fileName), Schema(dataRoot, "texts.xsd"), errors);
+            if (doc == null)
+                return null;
+
+            var texts = new Dictionary<string, string>();
+            foreach (XElement e in doc.Root.Descendants("Text"))
+            {
+                string english = (string)e.Attribute("en");
+                if (Lang.SameValues(english, e.Value))
+                    texts[english] = e.Value;
+                else
+                    errors.Add($"{fileName}: \"{english}\" and its translation do not have the same {{values}}, skipped.");
+            }
+            return texts;
         }
 
         public static AnalysisDefinition LoadAnalysis(string dataRoot, List<string> errors)

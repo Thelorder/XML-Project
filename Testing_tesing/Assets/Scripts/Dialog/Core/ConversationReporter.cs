@@ -176,8 +176,10 @@ namespace Dialog
                     Number = number,
                     Line = i + 1,
                     Player = transcript[i].content,
+                    PlayerShown = transcript[i].shown,
                     Voice = transcript[i].voice,
                     Npc = i + 1 < transcript.Count && transcript[i + 1].role == "assistant" ? transcript[i + 1].content : null,
+                    NpcShown = i + 1 < transcript.Count && transcript[i + 1].role == "assistant" ? transcript[i + 1].shown : null,
                     AnalysisFailed = t == null || t.Failed,
                     RapportAfter = rapport,
                 };

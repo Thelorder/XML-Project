@@ -16,7 +16,7 @@ namespace Dialog
         [Tooltip("Minimum dot product between camera forward and direction to the door.")]
         [SerializeField, Range(-1f, 1f)] private float facingDotThreshold = 0.4f;
 
-        [SerializeField] private string promptText = "[Esc]  Leave game";
+        [SerializeField] private string promptText = "[Esc]  Exit";
 
         public float PromptRange => promptRange;
         public string PromptText => promptText;

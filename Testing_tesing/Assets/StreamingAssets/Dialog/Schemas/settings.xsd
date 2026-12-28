@@ -87,6 +87,17 @@
             </xs:attribute>
           </xs:complexType>
         </xs:element>
+        <!-- Google Cloud Translation, for playing in Bulgarian: the texts of a conversation are translated,
+             the models only ever see English. Without this element the game is English only.
+             The key does NOT belong here, this file is on GitHub: it is read from google-translate-key.txt
+             in the game's data folder (persistentDataPath). -->
+        <xs:element name="Translator" minOccurs="0">
+          <xs:complexType>
+            <xs:attribute name="url" type="xs:anyURI" use="required"/>
+            <!-- Seconds to wait for one translation -->
+            <xs:attribute name="timeoutSeconds" type="xs:positiveInteger" default="10"/>
+          </xs:complexType>
+        </xs:element>
       </xs:sequence>
     </xs:complexType>
   </xs:element>

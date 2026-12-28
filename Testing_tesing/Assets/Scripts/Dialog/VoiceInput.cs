@@ -45,7 +45,10 @@ namespace Dialog
         {
             column = new GameObject("Voice", typeof(RectTransform), typeof(VerticalLayoutGroup));
             column.transform.SetParent(row, false);
-            column.AddComponent<LayoutElement>().preferredWidth = 150;
+            var size = column.AddComponent<LayoutElement>();
+            size.preferredWidth = 150;
+            // Or it would share the free width with the text field.
+            size.flexibleWidth = 0;
             var layout = column.GetComponent<VerticalLayoutGroup>();
             layout.spacing = 6;
             layout.childControlWidth = layout.childControlHeight = true;
@@ -78,6 +81,12 @@ namespace Dialog
             store = voices;
             listener = new SpeechListener(client, data.Settings.Microphone.Role, data.Analysis.Voice);
             column.SetActive(true);
+        }
+
+        // Hidden while the game is in Bulgarian: recordings are written down in English.
+        public void Show(bool on)
+        {
+            column.SetActive(on && listener != null);
         }
 
         // false while the character is answering or the conversation is over.

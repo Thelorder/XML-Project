@@ -61,6 +61,15 @@ namespace Dialog
         public int? PreviousTotal;
         // Not saved: false when the file was written without transcripts.
         public bool HasTranscript = true;
+        // Not saved: English text of this report -> what a Bulgarian player reads (ReportTranslator).
+        public Dictionary<string, string> Translations = new Dictionary<string, string>();
+        // Not saved: the translator did not answer for some of them.
+        public bool PartlyEnglish;
+
+        public string ForPlayer(string english)
+        {
+            return english != null && Translations.TryGetValue(english, out string translated) ? translated : english;
+        }
     }
 
     public class CriterionScore
@@ -88,6 +97,9 @@ namespace Dialog
         // 1-based transcript line of the player message.
         public int Line;
         public string Player;
+        // What the player wrote and read when that was not English; null = the same.
+        public string PlayerShown;
+        public string NpcShown;
         // Spoken instead of typed: how it sounded.
         public VoiceReading Voice;
         // The character's reply to it (null if there was none).

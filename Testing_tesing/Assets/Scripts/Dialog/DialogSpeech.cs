@@ -18,6 +18,7 @@ namespace Dialog
         ConversationSession session;
         SpeechTextChunker chunker;
         AudioClip currentClip;
+        LipSyncTimeline currentTimeline;
         int generation;
         int masterVolume = 100;
         bool speechEnabled = true;
@@ -41,6 +42,21 @@ namespace Dialog
             (audioSource != null && audioSource.isPlaying) ||
             playbackQueue.Count > 0 ||
             (synth != null && synth.HasPendingWork);
+
+        public bool IsPlayingAudio => audioSource != null && audioSource.isPlaying && currentTimeline != null;
+
+        // Samples the current lip-sync pose aligned to AudioSource playback time.
+        // Returns false when no TTS clip is actively playing (e.g. muted or idle).
+        public bool TrySampleLipSync(out VisemePose pose)
+        {
+            if (audioSource != null && audioSource.isPlaying && currentTimeline != null)
+            {
+                pose = currentTimeline.Sample(audioSource.time);
+                return true;
+            }
+            pose = VisemePose.Rest;
+            return false;
+        }
 
         void Awake()
         {
@@ -229,12 +245,14 @@ namespace Dialog
 
             currentClip = AudioClip.Create("NpcSpeech", clip.Samples.Length, 1, clip.SampleRate, false);
             currentClip.SetData(clip.Samples, 0);
+            currentTimeline = LipSyncTimeline.BuildForClip(clip.Text, clip.Visemes, clip.Samples, clip.SampleRate);
             audioSource.clip = currentClip;
             audioSource.Play();
         }
 
         void ReleaseCurrentClip()
         {
+            currentTimeline = null;
             if (audioSource != null && audioSource.clip == currentClip)
                 audioSource.clip = null;
             if (currentClip != null)

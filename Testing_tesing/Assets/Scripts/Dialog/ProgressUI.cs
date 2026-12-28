@@ -141,19 +141,19 @@ namespace Dialog
 
             Text title = Label("Title", content, 40, Color.white);
             title.fontStyle = FontStyle.Bold;
-            title.text = "Your progress";
+            title.text = Lang.T("Your progress");
             Anchor(title.rectTransform, new Vector2(0.03f, 0.9f), new Vector2(0.7f, 0.97f));
 
             Text hint = Label("Hint", content, 20, MutedColor);
             hint.alignment = TextAnchor.MiddleRight;
-            hint.text = "Esc to close";
+            hint.text = Lang.T("Esc to close");
             Anchor(hint.rectTransform, new Vector2(0.7f, 0.9f), new Vector2(0.97f, 0.97f));
 
             BuildTabs();
 
             Text note = Label("Note", content, 20, MutedColor);
             note.fontStyle = FontStyle.Italic;
-            note.text = "Grey dots: conversations that ended before the minimum length.";
+            note.text = Lang.T("Grey dots: conversations that ended before the minimum length.");
             Anchor(note.rectTransform, new Vector2(0.03f, 0.03f), new Vector2(0.58f, 0.08f));
 
             if (onForget != null && all.Count > 0)
@@ -165,7 +165,7 @@ namespace Dialog
             button.targetGraphic = bg;
             button.onClick.AddListener(Close);
             Text label = Label("Label", bg.transform, 26, Color.white);
-            label.text = "Close";
+            label.text = Lang.T("Close");
             label.fontStyle = FontStyle.Bold;
             label.alignment = TextAnchor.MiddleCenter;
             Stretch(label.rectTransform, 0, 0);
@@ -179,7 +179,7 @@ namespace Dialog
             var button = bg.gameObject.AddComponent<Button>();
             button.targetGraphic = bg;
             Text label = Label("Label", bg.transform, 22, Color.white);
-            label.text = "Make them forget me";
+            label.text = Lang.T("Make them forget me");
             label.alignment = TextAnchor.MiddleCenter;
             Stretch(label.rectTransform, 0, 0);
 
@@ -189,7 +189,7 @@ namespace Dialog
                 if (!asked)
                 {
                     asked = true;
-                    label.text = "Sure? Click again";
+                    label.text = Lang.T("Sure? Click again");
                     bg.color = BadColor;
                     return;
                 }
@@ -197,7 +197,7 @@ namespace Dialog
                 bg.color = RowColor;
                 label.color = MutedColor;
                 onForget();
-                label.text = "You are a stranger again";
+                label.text = Lang.T("You are a stranger again");
             });
         }
 
@@ -217,11 +217,11 @@ namespace Dialog
             foreach (string id in ids)
             {
                 string difficulty = CharacterDifficulty(id);
-                string text = Escape(CharacterName(id)) +
-                              (string.IsNullOrEmpty(difficulty) ? "" : $"  <color=#999999>{Escape(difficulty)}</color>");
+                string text = Escape(Lang.T(CharacterName(id))) +
+                              (string.IsNullOrEmpty(difficulty) ? "" : $"  <color=#999999>{Escape(Lang.T(difficulty))}</color>");
                 AddTab(row, id, text);
             }
-            AddTab(row, null, "All");
+            AddTab(row, null, Lang.T("All"));
         }
 
         void AddTab(RectTransform row, string id, string text)
@@ -287,7 +287,7 @@ namespace Dialog
                 Text empty = Label("Empty", c, 28, MutedColor);
                 empty.alignment = TextAnchor.MiddleCenter;
                 empty.fontStyle = FontStyle.Italic;
-                empty.text = "No sessions yet";
+                empty.text = Lang.T("No sessions yet");
                 Anchor(empty.rectTransform, new Vector2(0.03f, 0.4f), new Vector2(0.97f, 0.6f));
                 return;
             }
@@ -302,7 +302,7 @@ namespace Dialog
 
             Text caption = Label("X Caption", c, 16, MutedColor);
             caption.alignment = TextAnchor.MiddleCenter;
-            caption.text = "conversation (oldest first)";
+            caption.text = Lang.T("conversation (oldest first)");
             Anchor(caption.rectTransform, new Vector2(0.08f, 0.45f), new Vector2(0.97f, 0.48f));
 
             Text skills = Heading(c, "By skill  (1 to 5)");
@@ -344,7 +344,7 @@ namespace Dialog
             if (ids.Count == 0)
             {
                 Text none = Label("None", area, 20, MutedColor);
-                none.text = "No skill scores recorded.";
+                none.text = Lang.T("No skill scores recorded.");
                 Stretch(none.rectTransform, 8, 8);
                 return;
             }
@@ -369,7 +369,7 @@ namespace Dialog
                 int present = values.Count(v => v.HasValue);
 
                 Text name = Label("Name", rect, 18, Color.white);
-                name.text = labels[id];
+                name.text = Lang.T(labels[id]);
                 name.alignment = TextAnchor.MiddleLeft;
                 name.horizontalOverflow = HorizontalWrapMode.Overflow;
                 Anchor(name.rectTransform, new Vector2(0.04f, 0.68f), new Vector2(0.6f, 0.97f));
@@ -417,7 +417,7 @@ namespace Dialog
             Heading(card.transform, "Recurring habits");
             Text explain = Label("Explain", card.transform, 17, MutedColor);
             explain.fontStyle = FontStyle.Italic;
-            explain.text = "In how many of these conversations each unhelpful habit showed up.";
+            explain.text = Lang.T("In how many of these conversations each unhelpful habit showed up.");
             Text habits = Label("Habits", card.transform, 20, Color.white);
             habits.supportRichText = true;
             habits.text = HabitsText(shown);
@@ -427,21 +427,21 @@ namespace Dialog
         {
             int n = shown.Count;
             if (n == 0)
-                return "<color=#999999>No conversations yet.</color>";
+                return $"<color=#999999>{Lang.T("No conversations yet.")}</color>";
 
             var lines = new List<string>();
             int shortOnes = shown.Count(s => !s.Complete);
-            lines.Add($"Conversations played:  <b>{n}</b>" +
-                      (shortOnes > 0 ? $"  <color=#999999>({shortOnes} cut short)</color>" : ""));
+            lines.Add($"{Lang.T("Conversations played:")}  <b>{n}</b>" +
+                      (shortOnes > 0 ? $"  <color=#999999>{Lang.F($"({shortOnes} cut short)")}</color>" : ""));
 
             SessionReport best = shown.OrderByDescending(s => Fraction(s)).First();
-            lines.Add($"Best total:  <color={Hex(ScoreColor(Fraction(best)))}><b>{best.Total}</b></color> / {best.MaxTotal}" +
-                      (selected == null ? $"  <color=#999999>({Escape(best.CharacterName)})</color>" : ""));
+            lines.Add($"{Lang.T("Best total:")}  <color={Hex(ScoreColor(Fraction(best)))}><b>{best.Total}</b></color> / {best.MaxTotal}" +
+                      (selected == null ? $"  <color=#999999>({Escape(Lang.T(CharacterName(best.CharacterId)))})</color>" : ""));
 
             int k = n >= 6 ? 3 : n / 2;
             if (k == 0)
             {
-                lines.Add("Average trend:  <color=#999999>needs at least 2 conversations</color>");
+                lines.Add($"{Lang.T("Average trend:")}  <color=#999999>{Lang.T("needs at least 2 conversations")}</color>");
             }
             else
             {
@@ -452,7 +452,7 @@ namespace Dialog
                 float diff = lastAvg - firstAvg;
                 string unit = uniform ? "" : "%";
                 Color c = Mathf.Abs(diff) < 0.05f ? NeutralColor : diff > 0 ? GoodColor : BadColor;
-                lines.Add($"Average, first {k} vs last {k}:\n" +
+                lines.Add(Lang.F($"Average, first {k} vs last {k}:") + "\n" +
                           $"   <b>{Num(firstAvg, "0.#")}{unit}</b>  →  <b>{Num(lastAvg, "0.#")}{unit}</b>   <color={Hex(c)}>{Signed(diff)}</color>");
             }
 
@@ -460,7 +460,7 @@ namespace Dialog
                 .OrderByDescending(g => g.Count())
                 .ThenByDescending(g => g.Max(s => s.Started))
                 .First();
-            lines.Add($"Most common ending:\n   <b>{DescribeEnd(ending.Key)}</b>  <color=#999999>({ending.Count()} of {n})</color>");
+            lines.Add($"{Lang.T("Most common ending:")}\n   <b>{DescribeEnd(ending.Key)}</b>  <color=#999999>{Lang.F($"({ending.Count()} of {n})")}</color>");
             return string.Join("\n\n", lines);
         }
 
@@ -480,10 +480,10 @@ namespace Dialog
                 .Take(6)
                 .ToList();
             if (counts.Count == 0)
-                return $"<color={Hex(GoodColor)}>None of the unhelpful habits showed up. Well done.</color>";
+                return $"<color={Hex(GoodColor)}>{Lang.T("None of the unhelpful habits showed up. Well done.")}</color>";
 
             return string.Join("\n", counts.Select(x =>
-                $"<color={Hex(BadColor)}>{Capitalize(Pretty(x.id))}</color> — {x.sessions} of {n} {(n == 1 ? "session" : "sessions")}"));
+                $"<color={Hex(BadColor)}>{Capitalize(Pretty(x.id))}</color> — {(n == 1 ? Lang.F($"{x.sessions} of {n} session") : Lang.F($"{x.sessions} of {n} sessions"))}"));
         }
 
         // ---------- Charts (built from Images, see UiShapes) ----------
@@ -615,14 +615,14 @@ namespace Dialog
         {
             switch (reason)
             {
-                case ConversationSession.EndTurnLimit: return "Ran its full length";
-                case ConversationSession.EndBoundaryStrikes: return "Ended early: too many boundaries crossed";
+                case ConversationSession.EndTurnLimit: return Lang.T("Ran its full length");
+                case ConversationSession.EndBoundaryStrikes: return Lang.T("Ended early: too many boundaries crossed");
                 case ConversationSession.EndRapportLost:
-                    return selected != null ? $"{Escape(CharacterName(selected))} lost interest and left" : "The character lost interest and left";
-                case "player_left_early": return "You left early";
-                case "player_ended": return "You ended the conversation";
+                    return selected != null ? Lang.F($"{Escape(CharacterName(selected))} lost interest and left") : Lang.T("The character lost interest and left");
+                case "player_left_early": return Lang.T("You left early");
+                case "player_ended": return Lang.T("You ended the conversation");
                 case "":
-                case "unknown": return "Unknown";
+                case "unknown": return Lang.T("Unknown");
                 default: return Capitalize(Pretty(reason));
             }
         }
@@ -633,7 +633,7 @@ namespace Dialog
         {
             Text t = Label("Heading", parent, 22, AccentColor);
             t.fontStyle = FontStyle.Bold;
-            t.text = text;
+            t.text = Lang.T(text);
             return t;
         }
 
@@ -658,7 +658,7 @@ namespace Dialog
 
         static string Pretty(string id)
         {
-            return (id ?? "").Replace('_', ' ');
+            return Lang.T((id ?? "").Replace('_', ' '));
         }
 
         static string Capitalize(string s)

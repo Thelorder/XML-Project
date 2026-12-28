@@ -79,8 +79,12 @@
 
   <xs:complexType name="TurnType">
     <xs:sequence>
+      <!-- What was said, always in English: the analyzer, the evaluator and the characters' memory read it.
+           The "Shown" ones are what the player wrote and read, only when that was another language -->
       <xs:element name="Player" type="xs:string" minOccurs="0"/>
+      <xs:element name="PlayerShown" type="xs:string" minOccurs="0"/>
       <xs:element name="Npc" type="xs:string" minOccurs="0"/>
+      <xs:element name="NpcShown" type="xs:string" minOccurs="0"/>
       <!-- Only for spoken lines: the tone the model guessed, the one the game used ("none" if
            nothing stood out), and the difference from the player's normal voice -->
       <xs:element name="Voice" minOccurs="0">

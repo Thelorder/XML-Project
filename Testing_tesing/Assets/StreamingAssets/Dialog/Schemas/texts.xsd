@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Schema for StreamingAssets/Dialog/Languages/*.xml: the fixed texts of the game in another language.
+     What is said in a conversation is not in there, that is translated while playing (settings.xml, Translator). -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+
+  <xs:simpleType name="NotEmpty">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[\s\S]*\S[\s\S]*"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- en = the English text exactly as it stands in the code or in the other XML files. Numbers in
+       braces are values the game fills in, {0} = the first one; the translation must have the same
+       ones, in any order. -->
+  <xs:complexType name="TextType">
+    <xs:simpleContent>
+      <xs:extension base="NotEmpty">
+        <xs:attribute name="en" type="NotEmpty" use="required"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <xs:element name="Texts">
+    <xs:complexType>
+      <xs:sequence>
+        <!-- Only to keep the file readable: where the player sees these texts -->
+        <xs:element name="Group" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Text" type="TextType" maxOccurs="unbounded"/>
+            </xs:sequence>
+            <xs:attribute name="name" type="NotEmpty" use="required"/>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+      <xs:attribute name="language" type="xs:language" use="required"/>
+    </xs:complexType>
+    <!-- One English text, one translation -->
+    <xs:unique name="UniqueText">
+      <xs:selector xpath="Group/Text"/>
+      <xs:field xpath="@en"/>
+    </xs:unique>
+  </xs:element>
+
+</xs:schema>

@@ -201,8 +201,12 @@ namespace Dialog
                 if (storeTranscripts)
                 {
                     e.Add(new XElement("Player", t.Player ?? ""));
+                    if (t.PlayerShown != null)
+                        e.Add(new XElement("PlayerShown", t.PlayerShown));
                     if (t.Npc != null)
                         e.Add(new XElement("Npc", t.Npc));
+                    if (t.NpcShown != null)
+                        e.Add(new XElement("NpcShown", t.NpcShown));
                 }
                 if (t.Voice?.Change != null)
                 {
@@ -305,7 +309,9 @@ namespace Dialog
                 Flagged = (bool?)e.Attribute("flagged") ?? false,
                 AnalysisFailed = (bool?)e.Attribute("analysisFailed") ?? false,
                 Player = (string)e.Element("Player"),
+                PlayerShown = (string)e.Element("PlayerShown"),
                 Npc = (string)e.Element("Npc"),
+                NpcShown = (string)e.Element("NpcShown"),
                 Voice = e.Element("Voice") is XElement v ? new VoiceReading
                 {
                     Heard = (string)v.Attribute("heard"),
