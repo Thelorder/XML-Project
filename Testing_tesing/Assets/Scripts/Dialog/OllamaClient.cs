@@ -56,6 +56,24 @@ namespace Dialog
             };
         }
 
+        // Downloads a model (POST /api/pull) and keeps progress up to date. onDone(null) when it is there,
+        // otherwise what went wrong; not called after Abort.
+        public ILlmCall Pull(string model, PullProgress progress, Action<string> onDone)
+        {
+            // Takes as long as it takes.
+            var call = new Call(CreatePost(PullProgress.Path, PullProgress.BuildRequest(model), new LineStreamHandler(progress.Read), 0));
+            call.Web.SendWebRequest().completed += _ =>
+            {
+                UnityWebRequest web = call.Web;
+                string error = progress.Error ?? (web.result != UnityWebRequest.Result.Success ? web.error : progress.Succeeded ? null : "no answer from Ollama");
+                bool aborted = call.Aborted;
+                web.Dispose();
+                if (!aborted)
+                    onDone(error);
+            };
+            return call;
+        }
+
         public ILlmCall Chat(LlmRequest request, Action<string> onToken, Action<string> onComplete, Action<string> onError)
         {
             var reply = new StringBuilder();
@@ -92,12 +110,17 @@ namespace Dialog
 
         UnityWebRequest CreatePost(string json, DownloadHandler download)
         {
-            var web = new UnityWebRequest(baseUrl + OllamaProtocol.ChatPath, UnityWebRequest.kHttpVerbPOST)
+            return CreatePost(OllamaProtocol.ChatPath, json, download, timeoutSeconds);
+        }
+
+        UnityWebRequest CreatePost(string path, string json, DownloadHandler download, int timeout)
+        {
+            var web = new UnityWebRequest(baseUrl + path, UnityWebRequest.kHttpVerbPOST)
             {
                 uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json)),
                 downloadHandler = download,
                 // Covers the whole request, not just the wait for the first token.
-                timeout = timeoutSeconds,
+                timeout = timeout,
             };
             web.SetRequestHeader("Content-Type", "application/json");
             return web;

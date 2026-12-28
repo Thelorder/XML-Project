@@ -48,6 +48,12 @@ namespace Dialog
                 panel.SetActive(false);
         }
 
+        // Until something new needs fixing, or F1.
+        public void Hide()
+        {
+            panel.SetActive(false);
+        }
+
         void Refresh()
         {
             int errors = issues.Count(i => i.Level == IssueLevel.Error);

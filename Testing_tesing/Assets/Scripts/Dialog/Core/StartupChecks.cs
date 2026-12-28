@@ -80,22 +80,32 @@ namespace Dialog
             if (installed == null)
             {
                 issues.Add(new StartupIssue(IssueLevel.Error,
-                    $"Ollama is not reachable at {settings.OllamaUrl} ({connectionError}). Start Ollama, then restart the game. Nobody can be talked to until then."));
+                    $"Ollama is not reachable at {settings.OllamaUrl} ({connectionError}). Start or install Ollama, then restart the game. Nobody can be talked to until then."));
                 return issues;
             }
 
-            var roles = new List<(string, ModelRole)> { ("Actor", settings.Actor), ("Analyzer", settings.Analyzer), ("Evaluator", settings.Evaluator) };
-            if (settings.Microphone != null)
-                roles.Add(("Microphone", settings.Microphone.Role));
-            foreach (var group in roles.GroupBy(r => r.Item2.Model))
+            foreach (var group in MissingRoles(settings, installed))
             {
-                if (IsInstalled(group.Key, installed))
-                    continue;
-                string uses = string.Join(", ", group.Select(r => r.Item1));
+                string uses = string.Join(", ", group.Select(r => r.Use));
                 issues.Add(new StartupIssue(IssueLevel.Error,
                     $"Model '{group.Key}' ({uses}, from settings.xml) is not installed. Run: ollama pull {group.Key}"));
             }
             return issues;
+        }
+
+        // The models from settings.xml that Ollama does not have.
+        public static List<string> MissingModels(GameSettings settings, IReadOnlyCollection<string> installed)
+        {
+            return MissingRoles(settings, installed).Select(g => g.Key).ToList();
+        }
+
+        // Per model, what it is used for.
+        static IEnumerable<IGrouping<string, (string Use, ModelRole Role)>> MissingRoles(GameSettings settings, IReadOnlyCollection<string> installed)
+        {
+            var roles = new List<(string Use, ModelRole Role)> { ("Actor", settings.Actor), ("Analyzer", settings.Analyzer), ("Evaluator", settings.Evaluator) };
+            if (settings.Microphone != null)
+                roles.Add(("Microphone", settings.Microphone.Role));
+            return roles.GroupBy(r => r.Role.Model).Where(g => !IsInstalled(g.Key, installed));
         }
 
         // Ollama treats "gemma4" and "gemma4:latest" as the same model.

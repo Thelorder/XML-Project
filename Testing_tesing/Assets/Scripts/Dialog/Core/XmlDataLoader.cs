@@ -110,11 +110,20 @@ namespace Dialog
             XElement speech = root.Element("Speech");
             XElement microphone = root.Element("Microphone");
             XElement translator = root.Element("Translator");
+            XElement setup = root.Element("Setup");
             return new GameSettings
             {
                 OllamaUrl = ((string)ollama.Attribute("url")).TrimEnd('/'),
                 KeepAlive = (string)ollama.Attribute("keepAlive") ?? "30m",
                 TimeoutSeconds = (int?)ollama.Attribute("timeoutSeconds") ?? 180,
+                Setup = setup == null ? null : new SetupSettings
+                {
+                    InstallerUrl = (string)setup.Attribute("installer"),
+                    Publisher = (string)setup.Attribute("publisher"),
+                    DownloadSize = (double)setup.Attribute("downloadSize"),
+                    InstalledSize = (double)setup.Attribute("installedSize"),
+                    ModelSize = (double)setup.Attribute("modelSize"),
+                },
                 Actor = ReadModelRole(root.Element("Actor")),
                 Analyzer = ReadModelRole(root.Element("Analyzer")),
                 Evaluator = ReadModelRole(root.Element("Evaluator")),

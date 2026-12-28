@@ -46,6 +46,30 @@
     <Text en="This username is already taken.">Това потребителско име вече е заето.</Text>
     <Text en="Invalid username or password.">Грешно потребителско име или парола.</Text>
   </Group>
+  <Group name="Installing Ollama">
+    <Text en="Starting Ollama...">Стартиране на Ollama...</Text>
+    <Text en="One thing before your first visit">Едно нещо преди първото посещение</Text>
+    <Text en="The people in this bar think with an AI model that runs on your own computer. Two free things are missing: Ollama, the program that runs the model, and the model itself. The game can get both for you.">Хората в този бар мислят с AI модел, който работи на твоя компютър. Липсват две безплатни неща: Ollama, програмата, която пуска модела, и самият модел. Играта може да ги изтегли вместо теб.</Text>
+    <Text en="The people in this bar think with an AI model that runs on your own computer. That model is missing. The game can get it for you.">Хората в този бар мислят с AI модел, който работи на твоя компютър. Този модел липсва. Играта може да го изтегли вместо теб.</Text>
+    <Text en="It is downloaded from ollama.com, once: about {0:0} GB. It needs about {1:0} GB of free space; you have {2:0} GB.">Изтегля се от ollama.com само веднъж: около {0:0} GB. Нужни са около {1:0} GB свободно място; при теб има {2:0} GB.</Text>
+    <Text en="Nobody can be talked to until it is there.">Дотогава не може да се говори с никого.</Text>
+    <Text en="Install">Инсталирай</Text>
+    <Text en="Not now">Не сега</Text>
+    <Text en="Cancel">Отказ</Text>
+    <Text en="Try again">Опитай пак</Text>
+    <Text en="There may not be enough free space.">Свободното място може да не стигне.</Text>
+    <Text en="You can do something else in the meantime, but leave the game open and do not let the computer go to sleep. If the download of the model is interrupted, it goes on from there the next time.">През това време можеш да правиш друго, но остави играта отворена и не позволявай на компютъра да заспи. Ако изтеглянето на модела прекъсне, следващия път продължава оттам.</Text>
+    <Text en="Step 1 of 2: downloading Ollama">Стъпка 1 от 2: изтегляне на Ollama</Text>
+    <Text en="Step 1 of 2: installing Ollama. This can take a few minutes.">Стъпка 1 от 2: инсталиране на Ollama. Може да отнеме няколко минути.</Text>
+    <Text en="Step 2 of 2: downloading the model {0}">Стъпка 2 от 2: изтегляне на модела {0}</Text>
+    <Text en="Downloading the model {0}">Изтегляне на модела {0}</Text>
+    <Text en="{0:0.0} of {1:0.0} GB">{0:0.0} от {1:0.0} GB</Text>
+    <Text en="{0:0.0} of {1:0.0} GB, about {2} min left">{0:0.0} от {1:0.0} GB, остават около {2} мин</Text>
+    <Text en="The download stopped ({0}). Check the internet connection and try again.">Изтеглянето спря ({0}). Провери интернет връзката и опитай пак.</Text>
+    <Text en="The downloaded installer does not come from Ollama, so it was not started.">Изтеглената инсталация не е от Ollama, затова не беше пусната.</Text>
+    <Text en="The installer could not be started: {0}">Инсталацията не можа да се пусне: {0}</Text>
+    <Text en="Ollama does not answer. Restart the computer, then start the game again.">Ollama не отговаря. Рестартирай компютъра и пусни играта отново.</Text>
+  </Group>
   <Group name="In the bar">
     <Text en="[E]  Talk to {0}">[E]  Говори с {0}</Text>
     <Text en="[Esc]  Exit">[Esc]  Изход</Text>

@@ -36,6 +36,7 @@ namespace Dialog
         HourglassUI hourglass;
         ControlsUI controls;
         PracticeUI practice;
+        SetupUI setup;
         TechniqueCard techniqueCard;
         RetryUI retry;
         // + player id: the technique they chose the last time.
@@ -112,6 +113,7 @@ namespace Dialog
             practice = gameObject.AddComponent<PracticeUI>();
             techniqueCard = gameObject.AddComponent<TechniqueCard>();
             retry = gameObject.AddComponent<RetryUI>();
+            setup = gameObject.AddComponent<SetupUI>();
             Speech = GetComponent<DialogSpeech>();
             if (Speech == null)
                 Speech = gameObject.AddComponent<DialogSpeech>();
@@ -159,6 +161,12 @@ namespace Dialog
                 retry.Voice.SetUp(Data, client, voices);
             }
 
+            CheckModels(SetupUI.CanHelp(Settings));
+        }
+
+        // offerSetup = open the setup window if Ollama or a model is missing.
+        void CheckModels(bool offerSetup)
+        {
             UI.ShowNotice(Lang.T("Checking Ollama..."));
             client.ListModels((installed, error) =>
             {
@@ -166,6 +174,11 @@ namespace Dialog
                     return;
                 List<StartupIssue> modelIssues = StartupChecks.CheckModels(Settings, installed, error);
                 bool ok = !StartupChecks.HasErrors(modelIssues);
+                if (!ok && offerSetup)
+                {
+                    OpenSetup(installed);
+                    return;
+                }
                 if (ok)
                     modelIssues.Add(new StartupIssue(IssueLevel.Info, $"Ollama is running; models: {string.Join(", ", new[] { Settings.Actor.Model, Settings.Analyzer.Model, Settings.Evaluator.Model }.Distinct())}."));
                 startup.Add(modelIssues, true);
@@ -185,6 +198,28 @@ namespace Dialog
                     modelsProblem = warmed ? null : "The model could not be loaded in Ollama (see the Console).";
                     UI.ShowNotice(Lang.T(modelsProblem));
                 });
+            });
+        }
+
+        void OpenSetup(List<string> installed)
+        {
+            // The login screen is under it, unless somebody was very quick.
+            var login = FindAnyObjectByType<LoginUI>();
+            if (login != null)
+                login.enabled = false;
+            reading = true;
+            SetPlayerControls(false);
+            startup.Hide();
+            setup.Open(Settings, client, installed, () =>
+            {
+                if (login != null)
+                {
+                    login.enabled = true;
+                    reading = false;
+                }
+                else
+                    CloseScreen();
+                CheckModels(false);
             });
         }
 

@@ -5,6 +5,8 @@ namespace Dialog
     {
         public string OllamaUrl;
         public string KeepAlive;
+        // null = the game only says what is missing and does not offer to install it.
+        public SetupSettings Setup;
         // Upper bound for one whole request, including a streamed reply.
         public int TimeoutSeconds = 180;
         public ModelRole Actor;

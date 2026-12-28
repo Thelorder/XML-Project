@@ -40,6 +40,21 @@
             <xs:attribute name="timeoutSeconds" type="xs:positiveInteger" default="180"/>
           </xs:complexType>
         </xs:element>
+        <!-- What the game installs at the first start, after asking the player: Ollama, when it is missing, and
+             the models named below. Without this element it only says what is missing. -->
+        <xs:element name="Setup" minOccurs="0">
+          <xs:complexType>
+            <!-- Ollama's own installer for Windows -->
+            <xs:attribute name="installer" type="xs:anyURI" use="required"/>
+            <!-- The name in the installer's digital signature. An installer signed by anybody else, or not
+                 signed at all, is deleted and never started. -->
+            <xs:attribute name="publisher" type="xs:string" use="required"/>
+            <!-- For the player, in GB: the installer, Ollama on the disk, and all models together -->
+            <xs:attribute name="downloadSize" type="xs:decimal" use="required"/>
+            <xs:attribute name="installedSize" type="xs:decimal" use="required"/>
+            <xs:attribute name="modelSize" type="xs:decimal" use="required"/>
+          </xs:complexType>
+        </xs:element>
         <!-- Plays the character -->
         <xs:element name="Actor" type="ModelRoleType"/>
         <!-- Labels each player message for the live rapport bar -->
