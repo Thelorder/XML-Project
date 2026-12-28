@@ -515,4 +515,9 @@
     <Npc>That's nice of you to notice. It makes the bar feel a little less loud.</Npc>
     <Judge>i have to catch my train soon but i am really glad that all the other tables were taken</Judge>
   </Case>
+  <!-- so long that the model quoted it again for every label, until its answer was cut off -->
+  <Case id="t_long_line_is_analysed" character="marcus" expect="self_disclosure" forbid="unsolicited_advice changes_subject" boundary="none">
+    <Npc>You keep listening like that and I might tell you everything I know, friend. What do you do when nobody needs anything from you?</Npc>
+    <Judge>i restore old radios. most of them are junk but sometimes one of them starts humming again after forty years and i swear it is the best sound in the whole world. *grins* and when you get that own place of yours, and you will, i am gonna bring you the big one from my kitchen, it even has the green light, so you can play the games on it every sunday</Judge>
+  </Case>
 </AnalyzerCases>

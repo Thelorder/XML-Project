@@ -471,6 +471,10 @@ namespace Dialog
         // JSON schema for Ollama's constrained output; enums come straight from the XML,
         // so the model cannot invent labels, triggers or boundaries.
         // withAction: plus four questions about words and *action*; withVoice: only the one about the words.
+        // About a long message the model wrote the same labels over and over, each time with the whole text as
+        // the quote, until it ran out of tokens; then the line counted for nothing. No real line had more than 4.
+        const int MaxLabels = 5, MaxQuote = 160;
+
         JObject BuildSchema(bool withAction, bool withVoice)
         {
             JObject StringEnum(IEnumerable<string> values) =>
@@ -482,7 +486,7 @@ namespace Dialog
                 ["properties"] = new JObject
                 {
                     ["tag"] = StringEnum(analysis.LlmBehaviours.Select(b => b.Id)),
-                    ["evidence"] = new JObject { ["type"] = "string" },
+                    ["evidence"] = new JObject { ["type"] = "string", ["maxLength"] = MaxQuote },
                     ["about"] = StringEnum(new[] { BehaviourHit.ThePlayer, character.Name, BehaviourHit.SomethingElse }),
                 },
                 ["required"] = new JArray("tag", "evidence", "about"),
@@ -514,7 +518,7 @@ namespace Dialog
             properties["player_acknowledged_feeling"] = new JObject { ["type"] = "boolean" };
             // Named choices: asked yes or no, the model called every friendly word a flirt.
             properties["player_interest"] = StringEnum(new[] { "none", "friendly", "looks_or_romantic" });
-            properties["behaviours"] = new JObject { ["type"] = "array", ["items"] = behaviourItem };
+            properties["behaviours"] = new JObject { ["type"] = "array", ["maxItems"] = MaxLabels, ["items"] = behaviourItem };
             properties["triggers"] = triggers;
             properties["boundary"] = StringEnum(new[] { "none" }.Concat(character.Boundaries.Select(b => b.Id)));
             if (knownBefore.Count > 0)

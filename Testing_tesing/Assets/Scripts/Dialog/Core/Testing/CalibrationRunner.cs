@@ -19,6 +19,7 @@ namespace Dialog.Testing
         readonly GameData data;
         readonly ILlmClient client;
         readonly Action<string> log;
+        int failedLines;
 
         public CalibrationRunner(GameData data, ILlmClient client, Action<string> log)
         {
@@ -39,6 +40,7 @@ namespace Dialog.Testing
             int minGap = (int?)root.Attribute("minGap") ?? 30;
             List<XElement> scripts = root.Elements("Transcript").ToList();
             var results = new List<KeyValuePair<XElement, SessionReport>>();
+            failedLines = 0;
 
             RunNext(character, scripts, 0, results, () =>
             {
@@ -66,7 +68,9 @@ namespace Dialog.Testing
                 bool evaluatorOk = results.All(r => r.Value.EvaluatorOk);
                 if (!evaluatorOk)
                     log("FAIL  the evaluator failed on at least one transcript");
-                onDone(ok && evaluatorOk);
+                if (failedLines > 0)
+                    log($"FAIL  {failedLines} player lines could not be analysed");
+                onDone(ok && evaluatorOk && failedLines == 0);
             });
         }
 
@@ -89,8 +93,9 @@ namespace Dialog.Testing
             var replay = new TranscriptReplay(data, client, character);
             replay.Run(transcript, (turns, rapport) =>
             {
+                failedLines += turns.Count(t => t.Failed);
                 foreach (TurnAnalysis t in turns)
-                    log($"   {t.Turn,2}. [{string.Join(", ", t.Breakdown.DefaultIfEmpty(t.Failed ? "FAILED" : "nothing"))}] -> {t.RapportAfter:0}");
+                    log($"   {t.Turn,2}. [{string.Join(", ", t.Breakdown.DefaultIfEmpty(t.Failed ? "FAILED: " + t.Error : "nothing"))}] -> {t.RapportAfter:0}");
                 log("   evaluating...");
 
                 var input = new ReportInput
