@@ -23,6 +23,8 @@ namespace Dialog
         public ActionReading Reading;
         // Tone of voice of a spoken line (VoiceReading.Tone), or null.
         public string Voice;
+        // The character already took this line as hurtful when they answered it.
+        public bool Noticed;
 
         // Filled by RapportModel.
         public int RapportDelta;
@@ -32,8 +34,9 @@ namespace Dialog
         public bool Warning;
         public List<string> Breakdown = new List<string>();
 
-        // The analyzer's reply exactly as received, for debugging.
+        // The analyzer's reply exactly as received, for debugging, and what it answered to each <SecondLook>.
         public string RawJson;
+        public List<string> SecondLooks = new List<string>();
 
         public bool Failed;
         public string Error;
@@ -41,6 +44,10 @@ namespace Dialog
 
     public class BehaviourHit
     {
+        // Whose life the words are about, as the model answers it (the third choice is the character's name).
+        public const string ThePlayer = "the_player";
+        public const string SomethingElse = "something_else";
+
         public string Tag;
         public string Evidence;
         // Whether the evidence quote really occurs in the player's message.
@@ -65,6 +72,7 @@ namespace Dialog
         readonly ModelRole role;
         readonly CharacterDefinition character;
         readonly AnalysisDefinition analysis;
+        readonly LineChooser chooser;
         // For returning players: what the character told them in earlier conversations.
         readonly MemoryRecall memory;
         readonly List<KeyValuePair<string, string>> toldBefore = new List<KeyValuePair<string, string>>();
@@ -86,6 +94,7 @@ namespace Dialog
             this.role = role;
             this.character = character;
             this.analysis = analysis;
+            chooser = new LineChooser(client, role, character.Name);
             SystemPrompt = BuildSystemPrompt();
         }
 
@@ -104,14 +113,38 @@ namespace Dialog
                 },
             };
 
-            return client.Chat(request, null,
+            var call = new CallChain();
+            call.Current = client.Chat(request, null,
                 reply =>
                 {
                     TurnAnalysis result = Parse(reply, playerMessage, turn, transcript.Take(playerIndex).Select(m => m.content).ToList(), transcript[playerIndex].voice?.Tone);
                     result.MessageIndex = playerIndex;
-                    onDone(result);
+                    string before = playerIndex > 0 ? transcript[playerIndex - 1].content : null;
+                    LookAgain(result, before, 0, call, onDone);
                 },
                 error => onDone(new TurnAnalysis { Turn = turn, MessageIndex = playerIndex, PlayerMessage = playerMessage, Failed = true, Error = error }));
+            return call;
+        }
+
+        // Labels that cost something only count if a second, simpler question does not clear the player.
+        void LookAgain(TurnAnalysis result, string before, int index, CallChain call, Action<TurnAnalysis> onDone)
+        {
+            while (!result.Failed && index < analysis.SecondLooks.Count)
+            {
+                SecondLook look = analysis.SecondLooks[index++];
+                if (!look.Doubts(result))
+                    continue;
+                int next = index;
+                call.Current = chooser.Choose(look.Question.Replace("{loves}", string.Join(", ", character.Likes)), look.Options, look.Alone || before == null ? $"Stranger to {character.Name}: \"{result.PlayerMessage}\"" : $"{character.Name}: \"{before}\"\nStranger: \"{result.PlayerMessage}\"", (id, sure, _) =>
+                {
+                    result.SecondLooks.Add(id ?? "no answer");
+                    if (look.Clears.Contains(id))
+                        look.Clear(result);
+                    LookAgain(result, before, next, call, onDone);
+                });
+                return;
+            }
+            onDone(result);
         }
 
         TurnAnalysis Parse(string reply, string playerMessage, int turn, List<string> earlierLines, string voice)
@@ -134,6 +167,14 @@ namespace Dialog
                     // "evidence": "none" means the model went through the whole list and did NOT find it.
                     if (!SharesWord(playerMessage, evidence))
                         continue;
+                    if ((string)b["about"] == BehaviourHit.SomethingElse && definition.AboutThem)
+                        continue;
+                    if ((string)b["about"] == BehaviourHit.ThePlayer && definition.IfAboutPlayer != null)
+                    {
+                        tag = definition.IfAboutPlayer;
+                        if (result.Behaviours.Any(h => h.Tag == tag))
+                            continue;
+                    }
                     result.Behaviours.Add(new BehaviourHit
                     {
                         Tag = tag,
@@ -158,7 +199,8 @@ namespace Dialog
                 // Two simple yes/no questions instead of one three-way judgement.
                 bool hinted = (bool?)json["npc_hinted_feeling"] ?? false;
                 bool acknowledged = (bool?)json["player_acknowledged_feeling"] ?? false;
-                result.Cue = !hinted ? "none" : acknowledged ? "noticed" : "missed";
+                // It sometimes says no to the first and yes to the second: whoever feels with somebody did notice something.
+                result.Cue = acknowledged && (hinted || result.Behaviours.Exists(h => h.Tag == "acknowledges_emotion")) ? "noticed" : hinted ? "missed" : "none";
 
                 if (ActionText.HasAction(playerMessage) || voice != null)
                     result.Reading = ReadAction(json, playerMessage);
@@ -278,6 +320,9 @@ namespace Dialog
             if (NoApology.IsMatch(result.PlayerMessage))
                 result.Behaviours.RemoveAll(h => h.Tag == "apologises");
             goodbye |= ConversationAgenda.SaysGoodbye.IsMatch(result.PlayerMessage);
+            // Whoever has to go may leave without another word about it.
+            if (result.Cue == "missed" && goodbye)
+                result.Cue = "none";
             if (result.Cue == "missed" && (asksHowTheyFeel || result.Behaviours.Any(h => h.Tag == "acknowledges_emotion" || h.Tag == "validates" || h.Tag == "offers_support" || h.Tag == "gives_space")))
                 result.Cue = "none";
 
@@ -357,7 +402,9 @@ namespace Dialog
 
             sb.AppendLine("## Rules");
             sb.AppendLine($"- Judge only what the latest player message does. Never label {name}'s lines.");
+            sb.AppendLine($"- First ask yourself whose life the words are about. When the player talks about their OWN work, day, feelings or opinions, that is self_disclosure; it is never reflects, acknowledges_emotion or validates, because those are only about what {name} said or feels.");
             sb.AppendLine("- evidence: copy the exact words from the latest player message that show the behaviour.");
+            sb.AppendLine($"- about: whose life, feelings or words that evidence is about: \"{BehaviourHit.ThePlayer}\" (\"i am tired of my job\"), \"{name}\" (\"that must have been hard for you\") or \"{BehaviourHit.SomethingElse}\".");
             sb.AppendLine("- Only use a label when the message clearly shows it. An ordinary friendly question is just open_question (or nothing), not a boundary problem.");
             sb.AppendLine("- If the latest player message does not relate to what " + name + " just said, label it changes_subject - unless the player is answering a question, agreeing, reassuring, apologising, thanking or ending the conversation with a goodbye.");
             sb.AppendLine($"- Silly or odd messages (asking whether {name} is an AI, giving computer commands, random letters, impossible actions) are never hostile; hostile needs an insult, a threat or contempt for {name}.");
@@ -424,6 +471,10 @@ namespace Dialog
         // JSON schema for Ollama's constrained output; enums come straight from the XML,
         // so the model cannot invent labels, triggers or boundaries.
         // withAction: plus four questions about words and *action*; withVoice: only the one about the words.
+        // About a long message the model wrote the same labels over and over, each time with the whole text as
+        // the quote, until it ran out of tokens; then the line counted for nothing. No real line had more than 4.
+        const int MaxLabels = 5, MaxQuote = 160;
+
         JObject BuildSchema(bool withAction, bool withVoice)
         {
             JObject StringEnum(IEnumerable<string> values) =>
@@ -435,9 +486,10 @@ namespace Dialog
                 ["properties"] = new JObject
                 {
                     ["tag"] = StringEnum(analysis.LlmBehaviours.Select(b => b.Id)),
-                    ["evidence"] = new JObject { ["type"] = "string" },
+                    ["evidence"] = new JObject { ["type"] = "string", ["maxLength"] = MaxQuote },
+                    ["about"] = StringEnum(new[] { BehaviourHit.ThePlayer, character.Name, BehaviourHit.SomethingElse }),
                 },
-                ["required"] = new JArray("tag", "evidence"),
+                ["required"] = new JArray("tag", "evidence", "about"),
             };
 
             // { "chess": "not_mentioned" | "well" | "badly", "pixel": ... }
@@ -466,7 +518,7 @@ namespace Dialog
             properties["player_acknowledged_feeling"] = new JObject { ["type"] = "boolean" };
             // Named choices: asked yes or no, the model called every friendly word a flirt.
             properties["player_interest"] = StringEnum(new[] { "none", "friendly", "looks_or_romantic" });
-            properties["behaviours"] = new JObject { ["type"] = "array", ["items"] = behaviourItem };
+            properties["behaviours"] = new JObject { ["type"] = "array", ["maxItems"] = MaxLabels, ["items"] = behaviourItem };
             properties["triggers"] = triggers;
             properties["boundary"] = StringEnum(new[] { "none" }.Concat(character.Boundaries.Select(b => b.Id)));
             if (knownBefore.Count > 0)

@@ -12,6 +12,12 @@ namespace Dialog
         public MoodNotes Moods;
         // What a player can do with a line, recognised before the reply (see LineRecognizer).
         public List<LineKind> Kinds = new List<LineKind>();
+        // Questions that have to confirm a costly label before it counts.
+        public List<SecondLook> SecondLooks = new List<SecondLook>();
+        // For the model: how to write down what the player wants to know or have. null = not asked.
+        public string Wants;
+        // For the model: when there is something to write down at all.
+        public string Asks;
         // What the next reply is about (see ConversationAgenda).
         public AgendaRules Agenda = new AgendaRules();
         public ReportRules Report = new ReportRules();
@@ -27,6 +33,36 @@ namespace Dialog
         public BehaviourDefinition FindBehaviour(string id)
         {
             return Behaviours.FirstOrDefault(b => b.Id == id);
+        }
+    }
+
+    // <SecondLook> in analysis.xml: labelling a whole message at once, a small model accuses too easily
+    // ("give yourself some credit" was one_ups, talked_down_to and a mocked song). Asked only how the line
+    // treats the character, it gets that right.
+    public class SecondLook
+    {
+        public string Question;
+        public List<string> For = new List<string>();
+        // Also crossed boundaries and topics handled badly.
+        public bool Boundaries;
+        // Without the character's line before it.
+        public bool Alone;
+        public List<LineOption> Options = new List<LineOption>();
+        // Answers that mean the labels were a mistake.
+        public List<string> Clears = new List<string>();
+
+        public bool Doubts(TurnAnalysis turn)
+        {
+            return turn.Behaviours.Exists(h => For.Contains(h.Tag)) || Boundaries && (turn.BoundaryCrossed != null || turn.Triggers.Exists(t => !t.HandledWell));
+        }
+
+        public void Clear(TurnAnalysis turn)
+        {
+            turn.Behaviours.RemoveAll(h => For.Contains(h.Tag));
+            if (!Boundaries)
+                return;
+            turn.BoundaryCrossed = null;
+            turn.Triggers.RemoveAll(t => !t.HandledWell);
         }
     }
 
@@ -53,6 +89,10 @@ namespace Dialog
         public bool RuleOnly;
         // Always counts as a strike, whatever the character's boundaries.
         public bool Strike;
+        // The behaviour it is instead when its words are about the player's own life; null = stays what it is.
+        public string IfAboutPlayer;
+        // Only counts when its words are about the character, not about something else in the world.
+        public bool AboutThem;
         // Never offered to the LLM.
         public bool GameDecides => AutoMaxWords > 0 || AutoMinQuestions > 0 || RuleOnly;
         // Written for the LLM...
@@ -65,7 +105,10 @@ namespace Dialog
     public class AnalysisScoring
     {
         public int MaxTurnChange;
-        // What is left of a gain at rapport 100; above warmAbove gains shrink evenly towards it.
+        // What a gain is worth while the character is on guard, and once they are close; in between it counts in full.
+        public float ColdGain = 1f;
+        public float WarmGain = 1f;
+        // What is left of a warm gain at rapport 100; above warmAbove gains shrink evenly towards it.
         public float TopGain = 1f;
         public int TriggerWell;
         public int TriggerRepeatWell;

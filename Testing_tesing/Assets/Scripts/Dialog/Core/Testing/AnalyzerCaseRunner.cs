@@ -147,6 +147,10 @@ namespace Dialog.Testing
             log($"{(failures.Count == 0 ? "PASS" : "FAIL")}  {(string)c.Attribute("id"),-28} {ms,5} ms  [{labels}] {extra}");
             foreach (string f in failures)
                 log("        - " + f);
+            if (result.SecondLooks.Count > 0)
+                log("        second look: " + string.Join(", ", result.SecondLooks));
+            if (failures.Count > 0)
+                log("        " + (result.RawJson ?? "").Replace("\r", "").Replace("\n", " "));
         }
 
         void PrintSummary(Stats stats)

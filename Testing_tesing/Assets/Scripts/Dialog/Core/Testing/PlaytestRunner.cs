@@ -218,6 +218,8 @@ namespace Dialog.Testing
             {
                 string result = t.Failed ? "ANALYSIS FAILED: " + t.Error : string.Join(", ", t.Breakdown.DefaultIfEmpty("nothing"));
                 log($"        [{result}] -> {t.RapportAfter:0}, {session.Rapport.Band}");
+                if (t.Failed)
+                    problems.Add($"line {next}: could not be analysed");
                 Check(lines[next - 1], t);
 
                 if (session.IsOver)

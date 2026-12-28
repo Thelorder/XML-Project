@@ -42,7 +42,9 @@ namespace Dialog
         // They were thrown out last time.
         readonly bool partedBadly;
         bool warnedLastTurn;
-        // The latest line hurt them, or showed them real understanding.
+        // The latest line hurt them, and they had noticed it when they answered; or it showed them real
+        // understanding. A loss the character did not see coming stays out of the conversation: "I don't
+        // appreciate being talked to like that" one line late, after a friendly answer, came out of nowhere.
         public bool Hurt { get; private set; }
         public bool Touched { get; private set; }
         // Gestures the player already used; repeating one earns nothing.
@@ -136,19 +138,14 @@ namespace Dialog
                 delta += points;
             }
 
-            Hurt = delta <= -analysis.Moods.StrongChange;
+            Hurt = turn.Noticed && delta <= -analysis.Moods.StrongChange;
             Touched = delta > 0 && (turn.Cue == "noticed" || empathy >= analysis.Moods.StrongChange);
 
-            if (delta > 0 && character.Rapport.Gain != 1f)
+            float share = GainShare();
+            if (delta > 0 && share != 1f)
             {
-                delta = Math.Max(1, (int)Math.Round(delta * character.Rapport.Gain));
-                turn.Breakdown.Add($"x{character.Rapport.Gain.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}");
-            }
-            // The closer they already are, the less one more kind line adds: nobody is best friends after ten.
-            if (delta > 0 && scoring.TopGain < 1f && Value > character.Rapport.WarmAbove)
-            {
-                float closeness = (Value - character.Rapport.WarmAbove) / Math.Max(1f, 100f - character.Rapport.WarmAbove);
-                delta = Math.Max(1, (int)Math.Round(delta * (1f - closeness * (1f - scoring.TopGain))));
+                delta = Math.Max(1, (int)Math.Round(delta * share, MidpointRounding.AwayFromZero));
+                turn.Breakdown.Add($"x{share.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}");
             }
             delta = Math.Max(-scoring.MaxTurnChange, Math.Min(scoring.MaxTurnChange, delta));
             float before = Value;
@@ -157,6 +154,22 @@ namespace Dialog
             turn.RapportDelta = (int)Math.Round(Value - before);
             turn.RapportAfter = Value;
             return turn.RapportDelta;
+        }
+
+        // How much of a gain counts right now: some characters are harder to win over, and so are the two
+        // ends of the bar. Somebody on guard warms up slowly, and nobody is best friends after ten kind lines.
+        float GainShare()
+        {
+            AnalysisScoring scoring = analysis.Scoring;
+            float share = character.Rapport.Gain;
+            if (Band == Cold)
+                share *= scoring.ColdGain;
+            if (Band == Warm)
+            {
+                float closeness = (Value - character.Rapport.WarmAbove) / Math.Max(1f, 100f - character.Rapport.WarmAbove);
+                share *= scoring.WarmGain * (1f - closeness * (1f - scoring.TopGain));
+            }
+            return share;
         }
 
         public int PointsFor(string behaviourId)
