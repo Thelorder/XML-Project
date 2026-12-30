@@ -149,6 +149,23 @@
         </xs:restriction>
       </xs:simpleType>
     </xs:attribute>
+    <!-- Kokoro-82M v1.0 voice name (e.g. bf_emma, af_bella, am_michael) -->
+    <xs:attribute name="kokoro">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:pattern value="[a-z]{2}_[a-z]+"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <!-- Neural TTS speaking speed multiplier (1.0 = normal) -->
+    <xs:attribute name="speed" default="1.0">
+      <xs:simpleType>
+        <xs:restriction base="xs:decimal">
+          <xs:minInclusive value="0.5"/>
+          <xs:maxInclusive value="2.0"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
   </xs:complexType>
 
   <xs:complexType name="CommunicationStyleType">

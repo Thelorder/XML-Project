@@ -112,8 +112,9 @@ namespace Dialog.EditorTools
 How to start
 1. Unpack the whole zip into a folder. The game does not run from inside the zip.
 2. Open ""Blue Moon.exe"".
-3. The first time, the game offers to install what the characters think with: Ollama and an AI model, about
-   9 GB from ollama.com. Click Install and leave the game open until it is done. This happens only once.
+3. The first time, the game offers to install what the characters think and speak with: Ollama and an AI model
+   (about 9 GB from ollama.com) and natural voices (0.4 GB from github.com). Click Install and leave the game
+   open until it is done. This happens only once.
 
 What your computer needs
 - Windows 10 (22H2) or 11, 64 bit, and about 15 GB of free space
@@ -133,8 +134,9 @@ Windows settings, and delete %USERPROFILE%\.ollama, where the model is.
 Как да започнеш
 1. Разархивирай целия zip в папка. Играта не тръгва направо от архива.
 2. Отвори ""Blue Moon.exe"".
-3. Първия път играта предлага да инсталира това, с което мислят героите: Ollama и AI модел, около 9 GB от
-   ollama.com. Натисни Install и остави играта отворена, докато свърши. Това става само веднъж.
+3. Първия път играта предлага да инсталира това, с което мислят и говорят героите: Ollama и AI модел (около
+   9 GB от ollama.com) и естествени гласове (0.4 GB от github.com). Натисни Install и остави играта отворена,
+   докато свърши. Това става само веднъж.
 
 Какво е нужно
 - Windows 10 (22H2) или 11, 64 бита, и около 15 GB свободно място

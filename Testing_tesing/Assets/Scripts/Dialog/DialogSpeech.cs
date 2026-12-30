@@ -5,13 +5,15 @@ using UnityEngine;
 
 namespace Dialog
 {
-    // Streams character dialogue to Windows SAPI5 TTS and plays the synthesized audio
-    // through a Unity AudioSource as sentences appear in the chat window.
+    // Streams character dialogue to local neural TTS (Kokoro-82M via sherpa-onnx) with automatic
+    // fallback to Windows SAPI5, playing synthesized PCM clips through a Unity AudioSource as
+    // sentences appear in the chat window.
     [RequireComponent(typeof(AudioSource))]
     public class DialogSpeech : MonoBehaviour
     {
         AudioSource audioSource;
-        WindowsSapiSynthesizer synth;
+        ITtsSynthesizer synth;
+        GameData cachedData;
         readonly Dictionary<string, TtsVoiceInfo> characterVoices = new Dictionary<string, TtsVoiceInfo>(StringComparer.OrdinalIgnoreCase);
         readonly Queue<SynthesizedClip> playbackQueue = new Queue<SynthesizedClip>();
 
@@ -23,8 +25,12 @@ namespace Dialog
         int masterVolume = 100;
         bool speechEnabled = true;
         bool muted;
+        bool allowFallbackToSapi;
 
         public bool IsEnabled => speechEnabled && synth != null && synth.HasVoices;
+        public string ActiveEngine => synth?.EngineName ?? "None";
+        public bool UsingKokoro => synth is KokoroSynthesizer && synth.HasVoices;
+
         public bool Muted
         {
             get => muted;
@@ -69,39 +75,107 @@ namespace Dialog
 
         public StartupIssue Initialize(GameData data)
         {
-            speechEnabled = data?.Settings?.SpeechEnabled ?? true;
-            masterVolume = data?.Settings?.SpeechVolume ?? 100;
+            cachedData = data;
+            StopSpeaking();
+            DisposeSynth();
+
+            GameSettings settings = data?.Settings;
+            speechEnabled = settings?.SpeechEnabled ?? true;
+            masterVolume = settings?.SpeechVolume ?? 100;
             if (!speechEnabled)
                 return new StartupIssue(IssueLevel.Info, "Text-to-speech is disabled in settings.xml.");
 
-            if (synth == null)
+            string engineMode = (settings?.SpeechEngine ?? "auto").Trim().ToLowerInvariant();
+            allowFallbackToSapi = engineMode == "auto";
+
+            string fallbackNote = null;
+            if (engineMode == "auto" || engineMode == "kokoro")
+            {
+                string modelDir = KokoroPaths.FindInstalledModelDir(settings);
+                if (!string.IsNullOrEmpty(modelDir))
+                {
+                    var kokoro = new KokoroSynthesizer(modelDir, settings?.SpeechThreads ?? 2);
+                    if (kokoro.HasVoices)
+                    {
+                        synth = kokoro;
+                    }
+                    else
+                    {
+                        fallbackNote = kokoro.InitError;
+                        kokoro.Dispose();
+                    }
+                }
+                else
+                {
+                    fallbackNote = "Kokoro-82M voice model not downloaded yet";
+                }
+            }
+
+            if (synth == null && (engineMode == "auto" || engineMode == "sapi"))
                 synth = new WindowsSapiSynthesizer();
 
-            if (!synth.HasVoices)
+            if (synth == null || !synth.HasVoices)
             {
-                string detail = string.IsNullOrEmpty(synth.InitError) ? "no Windows speech voices were found" : synth.InitError;
+                string detail = !string.IsNullOrEmpty(synth?.InitError)
+                    ? synth.InitError
+                    : (!string.IsNullOrEmpty(fallbackNote) ? fallbackNote : "no speech voices were found");
                 Debug.LogWarning("[Dialog] TTS unavailable: " + detail);
                 return new StartupIssue(IssueLevel.Warning, $"Text-to-speech unavailable ({detail}). Conversations will be text-only.");
             }
 
+            string summary = AssignCharacterVoices(data);
+            if (!string.IsNullOrEmpty(fallbackNote) && !(synth is KokoroSynthesizer))
+            {
+                string msg = $"TTS ({synth.EngineName}; {fallbackNote}): {summary}";
+                Debug.Log("[Dialog] " + msg);
+                return new StartupIssue(IssueLevel.Info, msg);
+            }
+
+            string info = $"TTS ({synth.EngineName}): {summary}";
+            Debug.Log("[Dialog] " + info);
+            return new StartupIssue(IssueLevel.Info, info);
+        }
+
+        string AssignCharacterVoices(GameData data)
+        {
             characterVoices.Clear();
             var usedBaseNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var assignments = new List<string>();
-            if (data?.Characters != null)
-            {
-                foreach (CharacterDefinition character in data.Characters)
-                {
-                    TtsVoiceInfo voice = synth.ResolveVoice(character, usedBaseNames);
-                    if (voice == null)
-                        continue;
-                    characterVoices[character.Id] = voice;
-                    assignments.Add($"{character.Name} -> {voice.Name} (rate {character.Voice.Rate:+0;-0;0}, pitch {character.Voice.Pitch:+0;-0;0})");
-                }
-            }
+            if (data?.Characters == null || synth == null)
+                return "";
 
-            string summary = string.Join(", ", assignments);
-            Debug.Log("[Dialog] TTS voices: " + summary);
-            return new StartupIssue(IssueLevel.Info, "TTS voices: " + summary);
+            bool isKokoro = synth is KokoroSynthesizer;
+            foreach (CharacterDefinition character in data.Characters)
+            {
+                TtsVoiceInfo voice = synth.ResolveVoice(character, usedBaseNames);
+                if (voice == null)
+                    continue;
+                characterVoices[character.Id] = voice;
+                if (isKokoro)
+                    assignments.Add($"{character.Name} -> {voice.Name} (speed {character.Voice.Speed:0.00}x)");
+                else
+                    assignments.Add($"{character.Name} -> {voice.Name} (rate {character.Voice.Rate:+0;-0;0}, pitch {character.Voice.Pitch:+0;-0;0})");
+            }
+            return string.Join(", ", assignments);
+        }
+
+        void SwitchToSapiFallback()
+        {
+            string reason = synth?.InitError ?? "runtime error";
+            Debug.LogWarning($"[Dialog] Kokoro-82M failed at runtime ({reason}); falling back to Windows SAPI5.");
+            DisposeSynth();
+            allowFallbackToSapi = false;
+            var sapi = new WindowsSapiSynthesizer();
+            if (sapi.HasVoices)
+            {
+                synth = sapi;
+                string summary = AssignCharacterVoices(cachedData);
+                Debug.Log("[Dialog] TTS fallback active (Windows SAPI5): " + summary);
+            }
+            else
+            {
+                sapi.Dispose();
+            }
         }
 
         public void Attach(ConversationSession newSession)
@@ -152,6 +226,9 @@ namespace Dialog
 
         void Update()
         {
+            if (synth != null && synth.RuntimeFailed && allowFallbackToSapi)
+                SwitchToSapiFallback();
+
             if (synth == null)
                 return;
 
@@ -181,6 +258,11 @@ namespace Dialog
         void OnDestroy()
         {
             StopAndDetach();
+            DisposeSynth();
+        }
+
+        void DisposeSynth()
+        {
             synth?.Dispose();
             synth = null;
         }
@@ -234,7 +316,7 @@ namespace Dialog
             if (effectiveVolume <= 0)
                 return;
 
-            synth.Enqueue(generation, voice, spoken, profile.Rate, profile.Pitch, effectiveVolume);
+            synth.Enqueue(generation, voice, spoken, profile, effectiveVolume);
         }
 
         void PlayClip(SynthesizedClip clip)

@@ -20,8 +20,11 @@
   <Microphone model="gemma4:e4b" temperature="0" contextLength="8192" maxTokens="300" showDetails="false" keepRecordings="false"/>
   <!-- Session reports saved locally under an anonymous player id -->
   <History enabled="true" storeTranscripts="true" npcMemory="true"/>
-  <!-- Speaks character lines through Windows TTS -->
-  <Speech enabled="true" volume="100"/>
+  <!-- Speaks character lines through Kokoro-82M neural TTS (falls back to Windows SAPI5 if not downloaded) -->
+  <Speech enabled="true" volume="100" engine="auto"
+          kokoroModel="kokoro-multi-lang-v1_0"
+          kokoroUrl="https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2"
+          kokoroDownloadSize="0.35" kokoroInstalledSize="0.45" threads="4"/>
   <!-- Playing in Bulgarian: what is said goes through Google Translate, so it leaves this computer.
        Needs a key in google-translate-key.txt in the game's data folder, never in this file.
        Remove this line for English only. -->

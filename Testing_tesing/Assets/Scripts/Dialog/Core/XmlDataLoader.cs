@@ -146,6 +146,12 @@ namespace Dialog
                 NpcMemory = (bool?)history?.Attribute("npcMemory") ?? true,
                 SpeechEnabled = (bool?)speech?.Attribute("enabled") ?? true,
                 SpeechVolume = Math.Max(0, Math.Min(100, (int?)speech?.Attribute("volume") ?? 100)),
+                SpeechEngine = (string)speech?.Attribute("engine") ?? "auto",
+                KokoroModel = (string)speech?.Attribute("kokoroModel") ?? "kokoro-multi-lang-v1_0",
+                KokoroUrl = (string)speech?.Attribute("kokoroUrl"),
+                KokoroDownloadSize = speech?.Attribute("kokoroDownloadSize") != null ? (double)speech.Attribute("kokoroDownloadSize") : 0.35,
+                KokoroInstalledSize = speech?.Attribute("kokoroInstalledSize") != null ? (double)speech.Attribute("kokoroInstalledSize") : 0.45,
+                SpeechThreads = Math.Max(1, Math.Min(16, (int?)speech?.Attribute("threads") ?? 2)),
                 Translator = translator == null ? null : new TranslatorSettings
                 {
                     Url = (string)translator.Attribute("url"),
@@ -431,6 +437,8 @@ namespace Dialog
                     if (b.Criterion != null && !criteria.Contains(b.Criterion))
                         DialogLog.Warning($"{c.SourceFile}: rubric has no criterion '{b.Criterion}', behaviour '{b.Id}' will not count towards a criterion.");
                 }
+                if (!string.IsNullOrEmpty(c.Voice?.KokoroVoice) && KokoroCatalog.Find(c.Voice.KokoroVoice) == null)
+                    DialogLog.Warning($"{c.SourceFile}: unknown Kokoro voice '{c.Voice.KokoroVoice}', falling back to default for gender '{c.Voice.Gender}'.");
             }
         }
 
@@ -559,6 +567,8 @@ namespace Dialog
                     Rate = Math.Max(-10, Math.Min(10, (int?)voice.Attribute("rate") ?? 0)),
                     Pitch = Math.Max(-10, Math.Min(10, (int?)voice.Attribute("pitch") ?? 0)),
                     Volume = Math.Max(0, Math.Min(100, (int?)voice.Attribute("volume") ?? 100)),
+                    KokoroVoice = ((string)voice.Attribute("kokoro") ?? "").Trim(),
+                    Speed = voice.Attribute("speed") != null ? Math.Max(0.5f, Math.Min(2f, Float(voice, "speed"))) : 1f,
                 };
             }
 
