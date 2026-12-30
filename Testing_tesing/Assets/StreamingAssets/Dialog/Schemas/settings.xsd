@@ -55,6 +55,24 @@
             <xs:attribute name="modelSize" type="xs:decimal" use="required"/>
           </xs:complexType>
         </xs:element>
+        <!-- For graphics cards with little memory, where Ollama would leave most of the model to the slow
+             processor: the game then starts an Ollama of its own, only for itself, with these settings. Without
+             this element it always uses the player's Ollama as it is. -->
+        <xs:element name="SmallCard" minOccurs="0">
+          <xs:complexType>
+            <!-- Cards with less memory than this, in MB -->
+            <xs:attribute name="underMB" type="xs:positiveInteger" use="required"/>
+            <!-- What stays free on the card next to the model, in MB. Less leaves more room for the model, but
+                 when Windows or another program needs it, everything gets slow. -->
+            <xs:attribute name="keepFreeMB" type="xs:nonNegativeInteger" default="500"/>
+            <!-- true = the part of the model that listens to recordings (1.1 GB) runs on the processor -->
+            <xs:attribute name="audioOnProcessor" type="xs:boolean" default="true"/>
+            <!-- true = the small helper model that comes with the model and makes writing faster runs on the
+                 processor. On the card, next to a model that only fits in part, it crashed Ollama 0.40.26 about
+                 once in 30 answers. -->
+            <xs:attribute name="helperOnProcessor" type="xs:boolean" default="true"/>
+          </xs:complexType>
+        </xs:element>
         <!-- Plays the character -->
         <xs:element name="Actor" type="ModelRoleType"/>
         <!-- Labels each player message for the live rapport bar -->

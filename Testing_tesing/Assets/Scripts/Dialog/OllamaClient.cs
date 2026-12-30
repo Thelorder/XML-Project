@@ -10,7 +10,7 @@ namespace Dialog
     // as soon as the model starts generating. All callbacks run on the main thread.
     public class OllamaClient : ILlmClient
     {
-        readonly string baseUrl;
+        string baseUrl;
         readonly string keepAlive;
         readonly int timeoutSeconds;
 
@@ -19,6 +19,12 @@ namespace Dialog
             this.baseUrl = baseUrl;
             this.keepAlive = keepAlive;
             this.timeoutSeconds = timeoutSeconds;
+        }
+
+        // From now on another Ollama answers.
+        public void UseServer(string url)
+        {
+            baseUrl = url;
         }
 
         // Loads the model into VRAM ahead of time; the first load can take 30+ seconds.
@@ -33,6 +39,17 @@ namespace Dialog
                     Debug.LogWarning($"[Ollama] Warm-up of '{role.Model}' failed: {web.error} {web.downloadHandler.text}. Is Ollama running at {baseUrl}?");
                 web.Dispose();
                 onDone?.Invoke(ok);
+            };
+        }
+
+        // Takes the model out of the graphics card's memory; nothing happens if it is not there.
+        public void Unload(string model, Action onDone)
+        {
+            UnityWebRequest web = CreatePost(OllamaProtocol.GeneratePath, OllamaProtocol.BuildUnloadRequest(model), new DownloadHandlerBuffer(), 10);
+            web.SendWebRequest().completed += _ =>
+            {
+                web.Dispose();
+                onDone();
             };
         }
 
@@ -61,7 +78,7 @@ namespace Dialog
         public ILlmCall Pull(string model, PullProgress progress, Action<string> onDone)
         {
             // Takes as long as it takes.
-            var call = new Call(CreatePost(PullProgress.Path, PullProgress.BuildRequest(model), new LineStreamHandler(progress.Read), 0));
+            var call = new Call { Web = CreatePost(PullProgress.Path, PullProgress.BuildRequest(model), new LineStreamHandler(progress.Read), 0) };
             call.Web.SendWebRequest().completed += _ =>
             {
                 UnityWebRequest web = call.Web;
@@ -75,6 +92,14 @@ namespace Dialog
         }
 
         public ILlmCall Chat(LlmRequest request, Action<string> onToken, Action<string> onComplete, Action<string> onError)
+        {
+            var call = new Call();
+            Send(call, request, onToken, onComplete, onError, true);
+            return call;
+        }
+
+        // mayRepeat = ask once more if the model crashes: Ollama starts it again with the next request.
+        void Send(Call call, LlmRequest request, Action<string> onToken, Action<string> onComplete, Action<string> onError, bool mayRepeat)
         {
             var reply = new StringBuilder();
             string streamError = null;
@@ -92,20 +117,28 @@ namespace Dialog
                 }
             });
 
-            var call = new Call(CreatePost(OllamaProtocol.BuildChatRequest(request, keepAlive, true), handler));
-            call.Web.SendWebRequest().completed += _ =>
+            UnityWebRequest web = CreatePost(OllamaProtocol.BuildChatRequest(request, keepAlive, true), handler);
+            call.Web = web;
+            web.SendWebRequest().completed += _ =>
             {
-                UnityWebRequest web = call.Web;
-                if (!call.Aborted)
-                {
-                    if (web.result == UnityWebRequest.Result.Success && streamError == null)
-                        onComplete?.Invoke(reply.ToString());
-                    else
-                        onError?.Invoke(streamError ?? $"{web.error} ({baseUrl})");
-                }
+                bool ok = web.result == UnityWebRequest.Result.Success && streamError == null;
+                bool crashed = streamError != null || web.responseCode >= 500;
+                // What has been passed on cannot be taken back.
+                bool passedOn = reply.Length > 0 && (onToken != null || request.OnTokenChance != null);
+                string error = streamError ?? $"{web.error} ({baseUrl})";
                 web.Dispose();
+                if (call.Aborted)
+                    return;
+                if (ok)
+                    onComplete?.Invoke(reply.ToString());
+                else if (crashed && mayRepeat && !passedOn)
+                {
+                    Debug.LogWarning($"[Ollama] {error}. Asking once more.");
+                    Send(call, request, onToken, onComplete, onError, false);
+                }
+                else
+                    onError?.Invoke(error);
             };
-            return call;
         }
 
         UnityWebRequest CreatePost(string json, DownloadHandler download)
@@ -128,13 +161,8 @@ namespace Dialog
 
         class Call : ILlmCall
         {
-            public readonly UnityWebRequest Web;
+            public UnityWebRequest Web;
             public bool Aborted { get; private set; }
-
-            public Call(UnityWebRequest web)
-            {
-                Web = web;
-            }
 
             public void Abort()
             {

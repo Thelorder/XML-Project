@@ -26,6 +26,8 @@ namespace Dialog
         [SerializeField] private Behaviour[] playerControls;
 
         OllamaClient client;
+        // Only on a graphics card with little memory; otherwise null, and the player's own Ollama is used.
+        OwnOllama ownOllama;
         // The conversation that is going on, and its tape: the report can go back to any line of it.
         ConversationSession current;
         ConversationTape currentTape;
@@ -51,6 +53,8 @@ namespace Dialog
         bool analysing;
         WaitEstimate estimate;
         const string EstimatePreference = "Dialog.ReportTime";
+        // Seconds until the game's own Ollama has to answer.
+        const float OwnOllamaWait = 30f;
         ILlmCall reportCall;
         // The game is closed before the coach is done: keep what is known without it.
         System.Action saveUnfinished;
@@ -190,15 +194,83 @@ namespace Dialog
                 }
 
                 UI.ShowNotice(Lang.F($"Loading {Settings.Actor.Model}..."));
-                client.Warmup(Settings.Actor, warmed =>
-                {
-                    if (this == null)
-                        return;
-                    modelsReady = warmed;
-                    modelsProblem = warmed ? null : "The model could not be loaded in Ollama (see the Console).";
-                    UI.ShowNotice(Lang.T(modelsProblem));
-                });
+                if (OwnOllama.IsNeeded(Settings))
+                    StartCoroutine(UseOwnOllama());
+                else
+                    LoadModel();
             });
+        }
+
+        void LoadModel()
+        {
+            client.Warmup(Settings.Actor, warmed =>
+            {
+                if (this == null)
+                    return;
+                if (!warmed && ownOllama != null)
+                {
+                    LeaveOwnOllama("could not load the model");
+                    LoadModel();
+                    return;
+                }
+                modelsReady = warmed;
+                modelsProblem = warmed ? null : "The model could not be loaded in Ollama (see the Console).";
+                UI.ShowNotice(Lang.T(modelsProblem));
+                if (warmed)
+                    Debug.Log("[Ollama] The model is loaded" + (ownOllama?.Layers == null ? "." : $", {ownOllama.Layers} layers of it on the graphics card."));
+            });
+        }
+
+        // Little graphics memory: the model is loaded by an Ollama with other settings. If anything about that
+        // does not work, the player's own Ollama does it, only slower.
+        IEnumerator UseOwnOllama()
+        {
+            ownOllama = OwnOllama.Start(Settings.SmallCard);
+            if (ownOllama == null)
+            {
+                LoadModel();
+                yield break;
+            }
+            // An earlier version of the game may have left the model there, and there is no room for two.
+            bool unloaded = false;
+            client.Unload(Settings.Actor.Model, () => unloaded = true);
+            while (!unloaded)
+                yield return null;
+
+            client.UseServer(ownOllama.Url);
+            List<string> models = null;
+            float end = Time.realtimeSinceStartup + OwnOllamaWait;
+            while (models == null && ownOllama.IsRunning && Time.realtimeSinceStartup < end)
+            {
+                bool answered = false;
+                client.ListModels((installed, _) =>
+                {
+                    models = installed;
+                    answered = true;
+                });
+                while (!answered)
+                    yield return null;
+                if (models == null)
+                    yield return new WaitForSecondsRealtime(0.3f);
+            }
+            // The player may keep the models in a folder that only their own Ollama knows.
+            if (models == null || StartupChecks.MissingModels(Settings, models).Count > 0)
+                LeaveOwnOllama(models == null ? "does not answer" : "does not find the model");
+            else
+            {
+                string text = $"This graphics card has {SystemInfo.graphicsMemorySize / 1024f:0.#} GB of memory, so the game runs its own Ollama with settings for little memory. Its log: {Path.Combine(Application.persistentDataPath, OwnOllama.LogName)}";
+                Debug.Log("[Ollama] " + text);
+                startup.Add(new List<StartupIssue> { new StartupIssue(IssueLevel.Info, text) }, true);
+            }
+            LoadModel();
+        }
+
+        void LeaveOwnOllama(string reason)
+        {
+            Debug.LogWarning($"[Ollama] The game's own Ollama {reason}; using the one at {Settings.OllamaUrl}.");
+            ownOllama.Dispose();
+            ownOllama = null;
+            client.UseServer(Settings.OllamaUrl);
         }
 
         void OpenSetup(List<string> installed)
@@ -258,6 +330,7 @@ namespace Dialog
             current?.Close("quit");
             reportCall?.Abort();
             saveUnfinished?.Invoke();
+            ownOllama?.Dispose();
             if (Instance == this)
                 Instance = null;
         }

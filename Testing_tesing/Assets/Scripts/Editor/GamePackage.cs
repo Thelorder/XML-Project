@@ -110,11 +110,11 @@ How to start
 1. Unpack the whole zip into a folder. The game does not run from inside the zip.
 2. Open ""Blue Moon.exe"".
 3. The first time, the game offers to install what the characters think with: Ollama and an AI model, about
-   12 GB from ollama.com. Click Install and leave the game open until it is done. This happens only once.
+   9 GB from ollama.com. Click Install and leave the game open until it is done. This happens only once.
 
 What your computer needs
-- Windows 10 (22H2) or 11, 64 bit, and about 20 GB of free space
-- A graphics card with 8 GB of memory is best. With less, the game runs, but the characters answer slowly.
+- Windows 10 (22H2) or 11, 64 bit, and about 15 GB of free space
+- A graphics card with 8 GB of memory is best. With less, the game adjusts itself, but the characters answer more slowly.
 - NVIDIA cards need driver 551.61 or newer.
 
 Windows may say that it does not know this program, because it has no paid signature. Only go on if you got
@@ -130,12 +130,12 @@ Windows settings, and delete %USERPROFILE%\.ollama, where the model is.
 Как да започнеш
 1. Разархивирай целия zip в папка. Играта не тръгва направо от архива.
 2. Отвори ""Blue Moon.exe"".
-3. Първия път играта предлага да инсталира това, с което мислят героите: Ollama и AI модел, около 12 GB от
+3. Първия път играта предлага да инсталира това, с което мислят героите: Ollama и AI модел, около 9 GB от
    ollama.com. Натисни Install и остави играта отворена, докато свърши. Това става само веднъж.
 
 Какво е нужно
-- Windows 10 (22H2) или 11, 64 бита, и около 20 GB свободно място
-- Най-добре е видеокартата да има 8 GB памет. С по-малко играта работи, но героите отговарят бавно.
+- Windows 10 (22H2) или 11, 64 бита, и около 15 GB свободно място
+- Най-добре е видеокартата да има 8 GB памет. С по-малко играта се настройва сама, но героите отговарят по-бавно.
 - За карти на NVIDIA е нужен драйвер 551.61 или по-нов.
 
 Windows може да каже, че не познава програмата, защото тя няма платен подпис. Продължи само ако архивът е от

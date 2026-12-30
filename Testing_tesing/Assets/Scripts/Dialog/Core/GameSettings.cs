@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Dialog
 {
     // In-memory form of settings.xml (see Schemas/settings.xsd).
@@ -7,6 +9,8 @@ namespace Dialog
         public string KeepAlive;
         // null = the game only says what is missing and does not offer to install it.
         public SetupSettings Setup;
+        // null = every graphics card is treated the same.
+        public SmallCardSettings SmallCard;
         // Upper bound for one whole request, including a streamed reply.
         public int TimeoutSeconds = 180;
         public ModelRole Actor;
@@ -24,6 +28,37 @@ namespace Dialog
         public int SpeechVolume = 100;
         // null = the game can only be played in English.
         public TranslatorSettings Translator;
+    }
+
+    // settings.xml <SmallCard>: how the model is loaded when the graphics card has little memory. Ollama runs it
+    // with llama.cpp and passes these variables on to it.
+    public class SmallCardSettings
+    {
+        // Cards with less memory than this count as small.
+        public int UnderMegabytes;
+        // What stays free next to the model. Ollama's own choice is about 2000.
+        public int KeepFreeMegabytes;
+        // The part of the model that hears (and sees) stays off the card; it is only needed for recordings.
+        public bool AudioOnProcessor;
+        // The small model that suggests the next words, which makes writing faster, stays off the card too.
+        public bool HelperOnProcessor;
+
+        // For an Ollama at this address, "127.0.0.1:12345".
+        public Dictionary<string, string> Environment(string address)
+        {
+            var variables = new Dictionary<string, string>
+            {
+                ["OLLAMA_HOST"] = address,
+                // Otherwise it tidies up when it starts, and deletes what another Ollama is just downloading.
+                ["OLLAMA_NOPRUNE"] = "1",
+                ["LLAMA_ARG_FIT_TARGET"] = KeepFreeMegabytes.ToString(),
+            };
+            if (AudioOnProcessor)
+                variables["LLAMA_ARG_MMPROJ_OFFLOAD"] = "0";
+            if (HelperOnProcessor)
+                variables["LLAMA_ARG_N_GPU_LAYERS_DRAFT"] = "0";
+            return variables;
+        }
     }
 
     // Google Cloud Translation. Its key is secret and not in here, see GoogleTranslateProtocol.

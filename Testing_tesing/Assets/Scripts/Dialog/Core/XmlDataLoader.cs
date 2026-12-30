@@ -111,6 +111,7 @@ namespace Dialog
             XElement microphone = root.Element("Microphone");
             XElement translator = root.Element("Translator");
             XElement setup = root.Element("Setup");
+            XElement smallCard = root.Element("SmallCard");
             return new GameSettings
             {
                 OllamaUrl = ((string)ollama.Attribute("url")).TrimEnd('/'),
@@ -123,6 +124,13 @@ namespace Dialog
                     DownloadSize = (double)setup.Attribute("downloadSize"),
                     InstalledSize = (double)setup.Attribute("installedSize"),
                     ModelSize = (double)setup.Attribute("modelSize"),
+                },
+                SmallCard = smallCard == null ? null : new SmallCardSettings
+                {
+                    UnderMegabytes = (int)smallCard.Attribute("underMB"),
+                    KeepFreeMegabytes = (int?)smallCard.Attribute("keepFreeMB") ?? 500,
+                    AudioOnProcessor = (bool?)smallCard.Attribute("audioOnProcessor") ?? true,
+                    HelperOnProcessor = (bool?)smallCard.Attribute("helperOnProcessor") ?? true,
                 },
                 Actor = ReadModelRole(root.Element("Actor")),
                 Analyzer = ReadModelRole(root.Element("Analyzer")),

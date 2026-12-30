@@ -50,6 +50,13 @@ namespace Dialog
     public static class OllamaProtocol
     {
         public const string ChatPath = "/api/chat";
+        public const string GeneratePath = "/api/generate";
+
+        // No prompt and no time to stay: Ollama unloads the model.
+        public static string BuildUnloadRequest(string model)
+        {
+            return new JObject { ["model"] = model, ["keep_alive"] = 0 }.ToString(Newtonsoft.Json.Formatting.None);
+        }
 
         public static string BuildChatRequest(LlmRequest request, string keepAlive, bool stream)
         {

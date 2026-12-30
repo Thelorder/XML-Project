@@ -48,7 +48,13 @@ namespace Dialog
         // Ollama on another computer is not ours to install.
         public static bool CanHelp(GameSettings settings)
         {
-            return settings.Setup != null && new Uri(settings.OllamaUrl).IsLoopback
+            return settings.Setup != null && IsOurOllama(settings);
+        }
+
+        // Ollama for Windows, on this computer.
+        public static bool IsOurOllama(GameSettings settings)
+        {
+            return new Uri(settings.OllamaUrl).IsLoopback
                 && (Application.platform == RuntimePlatform.WindowsPlayer || Application.platform == RuntimePlatform.WindowsEditor);
         }
 
@@ -257,7 +263,7 @@ namespace Dialog
         static string LocalData => Environment.GetEnvironmentVariable("LOCALAPPDATA") ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 
         // Ollama's program with the icon next to the clock, which runs the server. null = not installed.
-        static string FindOllama()
+        public static string FindOllama()
         {
             var folders = new List<string> { Path.Combine(LocalData, "Programs", "Ollama") };
             folders.AddRange((Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator));
