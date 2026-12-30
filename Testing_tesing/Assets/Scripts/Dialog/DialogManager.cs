@@ -54,7 +54,9 @@ namespace Dialog
         WaitEstimate estimate;
         const string EstimatePreference = "Dialog.ReportTime";
         // Seconds until the game's own Ollama has to answer.
-        const float OwnOllamaWait = 30f;
+        // Ollama answers only after it has looked for the graphics card: mostly 3 to 10 seconds, but up to 109 were
+        // measured, and slow computers need the settings most.
+        const float OwnOllamaWait = 120f;
         ILlmCall reportCall;
         // The game is closed before the coach is done: keep what is known without it.
         System.Action saveUnfinished;
