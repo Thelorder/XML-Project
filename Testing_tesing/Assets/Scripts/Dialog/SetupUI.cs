@@ -44,11 +44,28 @@ namespace Dialog
 
         SetupSettings Setup => settings.Setup;
         List<string> Missing => StartupChecks.MissingModels(settings, installed ?? new List<string>());
+        bool NeedProgram => installed == null && Setup != null;
+        bool NeedOllamaModel => Missing.Count > 0 && Setup != null;
+        bool NeedVoices => NeedsKokoro(settings);
 
-        // Ollama on another computer is not ours to install.
+        public static bool NeedsKokoro(GameSettings settings)
+        {
+            if (settings == null || !settings.SpeechEnabled)
+                return false;
+            string mode = (settings.SpeechEngine ?? "auto").Trim().ToLowerInvariant();
+            if (mode != "auto" && mode != "kokoro")
+                return false;
+            if (string.IsNullOrEmpty(settings.KokoroUrl))
+                return false;
+            return !KokoroPaths.IsInstalled(settings);
+        }
+
+        // Ollama on another computer is not ours to install, though local voice packs still can be.
         public static bool CanHelp(GameSettings settings)
         {
-            return settings.Setup != null && new Uri(settings.OllamaUrl).IsLoopback
+            bool canOllama = settings.Setup != null && new Uri(settings.OllamaUrl).IsLoopback;
+            bool canKokoro = NeedsKokoro(settings);
+            return (canOllama || canKokoro)
                 && (Application.platform == RuntimePlatform.WindowsPlayer || Application.platform == RuntimePlatform.WindowsEditor);
         }
 
@@ -85,14 +102,14 @@ namespace Dialog
 
         IEnumerator Begin()
         {
-            string app = FindOllama();
+            string app = Setup != null ? FindOllama() : null;
             if (installed == null && app != null)
             {
                 Show("Starting Ollama...");
                 if (Launch(app, "--hide --fast-startup", out _) != null)
                     yield return WaitForOllama(StartWait);
             }
-            if (installed != null && Missing.Count == 0)
+            if (!NeedProgram && !NeedOllamaModel && !NeedVoices)
                 Close();
             else
                 Offer(null);
@@ -101,16 +118,30 @@ namespace Dialog
         // Says what is missing and waits for a click. problem = why the last attempt failed.
         void Offer(string problem)
         {
-            bool program = installed == null, model = Missing.Count > 0;
-            double size = (program ? Setup.DownloadSize : 0) + (model ? Setup.ModelSize : 0);
-            double space = size + (program ? Setup.InstalledSize : 0);
+            bool program = NeedProgram, model = NeedOllamaModel, voices = NeedVoices;
+            double size = (program ? Setup.DownloadSize : 0) + (model ? Setup.ModelSize : 0) + (voices ? settings.KokoroDownloadSize : 0);
+            double space = (program ? Setup.DownloadSize + Setup.InstalledSize : 0)
+                + (model ? Setup.ModelSize : 0)
+                + (voices ? settings.KokoroDownloadSize + settings.KokoroInstalledSize : 0);
             double free = FreeSpace();
-            title.text = Lang.T("One thing before your first visit");
-            body.text = Lang.T(program
-                    ? "The people in this bar think with an AI model that runs on your own computer. Two free things are missing: Ollama, the program that runs the model, and the model itself. The game can get both for you."
-                    : "The people in this bar think with an AI model that runs on your own computer. That model is missing. The game can get it for you.")
-                + "\n\n" + Lang.F($"It is downloaded from ollama.com, once: about {size:0} GB. It needs about {space:0} GB of free space; you have {free:0} GB.")
-                + "\n" + Lang.T("Nobody can be talked to until it is there.");
+
+            if (!program && !model && voices)
+            {
+                title.text = Lang.T("Natural character voices");
+                body.text = Lang.T("The characters can speak with natural AI voices (Kokoro-82M) that run on your own computer. The voice pack is not downloaded yet; the game can get it for you.")
+                    + "\n\n" + Lang.F($"It is downloaded once: about {size:0.0} GB. It needs about {space:0.0} GB of free space; you have {free:0} GB.")
+                    + "\n" + Lang.T("If you skip this, the characters will use the built-in Windows voices instead.");
+            }
+            else
+            {
+                title.text = Lang.T("One thing before your first visit");
+                body.text = Lang.T(program
+                        ? "The people in this bar think with an AI model that runs on your own computer. Two free things are missing: Ollama, the program that runs the model, and the model itself. The game can get both for you."
+                        : "The people in this bar think with an AI model that runs on your own computer. That model is missing. The game can get it for you.")
+                    + (voices ? " " + Lang.T("It can also download the natural Kokoro-82M voice pack.") : "")
+                    + "\n\n" + Lang.F($"It is downloaded from ollama.com, once: about {size:0} GB. It needs about {space:0} GB of free space; you have {free:0} GB.")
+                    + "\n" + Lang.T("Nobody can be talked to until it is there.");
+            }
             Buttons(install: true, cancel: false, later: true);
             install.GetComponentInChildren<Text>().text = Lang.T(problem == null ? "Install" : "Try again");
             bar.SetActive(false);
@@ -121,20 +152,37 @@ namespace Dialog
         {
             body.text = Lang.T("You can do something else in the meantime, but leave the game open and do not let the computer go to sleep. If the download of the model is interrupted, it goes on from there the next time.");
             string problem = null;
-            bool both = installed == null;
-            if (both)
-                yield return InstallOllama(p => problem = p);
-            foreach (string model in problem == null ? Missing : new List<string>())
+            bool needProgram = NeedProgram;
+            bool needModel = NeedOllamaModel;
+            bool needVoices = NeedVoices;
+            int totalSteps = (needProgram ? 1 : 0) + (needModel ? 1 : 0) + (needVoices ? 1 : 0);
+            int stepIndex = 0;
+
+            if (needProgram)
             {
-                yield return DownloadModel(model, both, p => problem = p);
-                if (problem != null)
-                    break;
+                stepIndex++;
+                yield return InstallOllama(stepIndex, totalSteps, p => problem = p);
             }
-            if (problem == null)
+            if (problem == null && needModel)
+            {
+                stepIndex++;
+                foreach (string model in Missing)
+                {
+                    yield return DownloadModel(model, stepIndex, totalSteps, p => problem = p);
+                    if (problem != null)
+                        break;
+                }
+            }
+            if (problem == null && (needProgram || needModel))
             {
                 yield return WaitForOllama(StartWait);
                 if (installed == null || Missing.Count > 0)
                     problem = Lang.T("Ollama does not answer. Restart the computer, then start the game again.");
+            }
+            if (problem == null && needVoices)
+            {
+                stepIndex++;
+                yield return DownloadKokoroVoices(stepIndex, totalSteps, p => problem = p);
             }
             if (problem == null)
                 Close();
@@ -142,7 +190,7 @@ namespace Dialog
                 Offer(problem);
         }
 
-        IEnumerator InstallOllama(Action<string> failed)
+        IEnumerator InstallOllama(int stepIndex, int totalSteps, Action<string> failed)
         {
             string file = Path.Combine(Application.temporaryCachePath, "OllamaSetup.exe");
             Buttons(install: false, cancel: true, later: false);
@@ -152,9 +200,12 @@ namespace Dialog
                 downloadHandler = new DownloadHandlerFile(file) { removeFileOnAbort = true },
             };
             UnityWebRequestAsyncOperation loading = download.SendWebRequest();
+            string dlLabel = totalSteps > 1
+                ? Lang.F($"Step {stepIndex} of {totalSteps}: downloading Ollama")
+                : Lang.T("Downloading Ollama");
             while (!loading.isDone)
             {
-                Progress(Lang.T("Step 1 of 2: downloading Ollama"), download.downloadedBytes, Setup.DownloadSize * Giga, clock);
+                Progress(dlLabel, download.downloadedBytes, Setup.DownloadSize * Giga, clock);
                 yield return null;
             }
             string error = download.result == UnityWebRequest.Result.Success ? null : download.error;
@@ -170,7 +221,9 @@ namespace Dialog
             // From here on it cannot be stopped halfway.
             Buttons(install: false, cancel: false, later: false);
             bar.SetActive(false);
-            Status(Lang.T("Step 1 of 2: installing Ollama. This can take a few minutes."), false);
+            Status(totalSteps > 1
+                ? Lang.F($"Step {stepIndex} of {totalSteps}: installing Ollama. This can take a few minutes.")
+                : Lang.T("Installing Ollama. This can take a few minutes."), false);
             Task<string> signer = Task.Run(() => WindowsSignature.SignerOf(file));
             while (!signer.IsCompleted)
                 yield return null;
@@ -198,9 +251,11 @@ namespace Dialog
                     : Lang.T("Ollama does not answer. Restart the computer, then start the game again."));
         }
 
-        IEnumerator DownloadModel(string model, bool second, Action<string> failed)
+        IEnumerator DownloadModel(string model, int stepIndex, int totalSteps, Action<string> failed)
         {
-            string step = second ? Lang.F($"Step 2 of 2: downloading the model {model}") : Lang.F($"Downloading the model {model}");
+            string step = totalSteps > 1
+                ? Lang.F($"Step {stepIndex} of {totalSteps}: downloading the model {model}")
+                : Lang.F($"Downloading the model {model}");
             Buttons(install: false, cancel: true, later: false);
             var clock = new DownloadClock(Time.realtimeSinceStartup);
             var progress = new PullProgress();
@@ -219,6 +274,52 @@ namespace Dialog
             pull = null;
             if (error != null)
                 failed(Lang.F($"The download stopped ({error}). Check the internet connection and try again."));
+        }
+
+        IEnumerator DownloadKokoroVoices(int stepIndex, int totalSteps, Action<string> failed)
+        {
+            string archive = Path.Combine(Application.temporaryCachePath, "kokoro-voices.tar.bz2");
+            string step = totalSteps > 1
+                ? Lang.F($"Step {stepIndex} of {totalSteps}: downloading natural voices")
+                : Lang.T("Downloading natural voices");
+            Buttons(install: false, cancel: true, later: false);
+            var clock = new DownloadClock(Time.realtimeSinceStartup);
+            download = new UnityWebRequest(settings.KokoroUrl, UnityWebRequest.kHttpVerbGET)
+            {
+                downloadHandler = new DownloadHandlerFile(archive) { removeFileOnAbort = true },
+            };
+            UnityWebRequestAsyncOperation loading = download.SendWebRequest();
+            while (!loading.isDone)
+            {
+                Progress(step, download.downloadedBytes, Math.Max(settings.KokoroDownloadSize, 0.1) * Giga, clock);
+                yield return null;
+            }
+            string error = download.result == UnityWebRequest.Result.Success ? null : download.error;
+            download.Dispose();
+            download = null;
+            if (error != null)
+            {
+                Delete(archive);
+                failed(Lang.F($"The download stopped ({error}). Check the internet connection and try again."));
+                yield break;
+            }
+
+            Buttons(install: false, cancel: false, later: false);
+            bar.SetActive(false);
+            Status(Lang.T("Unpacking natural voices..."), false);
+
+            string unpackError = null;
+            string dest = KokoroPaths.InstallRoot;
+            Task<bool> unpack = Task.Run(() => KokoroPaths.ExtractTarBz2(archive, dest, out unpackError));
+            while (!unpack.IsCompleted)
+                yield return null;
+            Delete(archive);
+
+            if (unpack.IsFaulted || !unpack.Result || !KokoroPaths.IsInstalled(settings))
+            {
+                string detail = unpack.IsFaulted ? unpack.Exception?.GetBaseException().Message : (unpackError ?? "missing files");
+                failed(Lang.F($"Could not unpack natural voices ({detail})."));
+            }
         }
 
         // Fills installed as soon as Ollama answers.

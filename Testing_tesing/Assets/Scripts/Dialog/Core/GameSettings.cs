@@ -19,9 +19,15 @@ namespace Dialog
         public bool StoreTranscripts = true;
         // Characters remember earlier conversations with the same player (NpcMemory).
         public bool NpcMemory = true;
-        // Local Windows text-to-speech for character replies.
+        // Local text-to-speech for character replies (Kokoro-82M with Windows SAPI5 fallback).
         public bool SpeechEnabled = true;
         public int SpeechVolume = 100;
+        public string SpeechEngine = "auto"; // auto | kokoro | sapi
+        public string KokoroModel = "kokoro-multi-lang-v1_0";
+        public string KokoroUrl;
+        public double KokoroDownloadSize = 0.35;
+        public double KokoroInstalledSize = 0.45;
+        public int SpeechThreads = 2;
         // null = the game can only be played in English.
         public TranslatorSettings Translator;
     }

@@ -9,33 +9,17 @@ using System.Threading;
 
 namespace Dialog
 {
-    public sealed class TtsVoiceInfo
-    {
-        public string Id;
-        public string Name;
-        public string Description;
-        public string Gender;   // "Female", "Male", or ""
-        public string Language; // Windows LCID hex, e.g. "409", "809"
-    }
-
-    public sealed class SynthesizedClip
-    {
-        public int Generation;
-        public string Text;
-        public float[] Samples;
-        public int SampleRate;
-        public SapiVisemeEvent[] Visemes;
-    }
-
     // In-process Windows SAPI5 text-to-speech synthesizer.
     // Enumerates installed Windows voices (OneCore and Desktop) and renders speech to
     // 22050 Hz mono float[] PCM on a dedicated COM thread so Unity's AudioSource can play it.
-    public sealed class WindowsSapiSynthesizer : IDisposable
+    public sealed class WindowsSapiSynthesizer : ITtsSynthesizer
     {
         public const int SampleRate = 22050;
 
+        public string EngineName => "Windows SAPI5";
         public IReadOnlyList<TtsVoiceInfo> Voices => voices;
         public bool HasVoices => voices.Count > 0;
+        public bool RuntimeFailed => false;
 
         readonly List<TtsVoiceInfo> voices = new List<TtsVoiceInfo>();
         readonly ConcurrentQueue<SynthJob> jobQueue = new ConcurrentQueue<SynthJob>();
@@ -119,6 +103,12 @@ namespace Dialog
             TtsVoiceInfo fallback = anyUnused ?? pool[0];
             usedBaseNames?.Add(BaseVoiceName(fallback.Name));
             return fallback;
+        }
+
+        public void Enqueue(int generation, TtsVoiceInfo voice, string text, VoiceProfile profile, int volume)
+        {
+            VoiceProfile p = profile ?? new VoiceProfile();
+            Enqueue(generation, voice, text, p.Rate, p.Pitch, volume);
         }
 
         public void Enqueue(int generation, TtsVoiceInfo voice, string text, int rate, int pitch, int volume)

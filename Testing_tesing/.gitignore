@@ -110,3 +110,6 @@ InitTestScene*.unity*
 
 # The Google Translate key belongs in the game's data folder; in case a copy ends up here
 google-translate-key.txt
+
+# Kokoro-82M neural voice weights (>100 MB) are downloaded locally via Editor menu or SetupUI
+/[Aa]ssets/[Ss]treaming[Aa]ssets/[Dd]ialog/[Tt]ts/

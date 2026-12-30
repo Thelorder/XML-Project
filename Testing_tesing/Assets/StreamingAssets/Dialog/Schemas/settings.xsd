@@ -88,7 +88,7 @@
             <xs:attribute name="npcMemory" type="xs:boolean" default="true"/>
           </xs:complexType>
         </xs:element>
-        <!-- Optional Windows text-to-speech playback settings -->
+        <!-- Optional text-to-speech playback settings -->
         <xs:element name="Speech" minOccurs="0">
           <xs:complexType>
             <xs:attribute name="enabled" type="xs:boolean" default="true"/>
@@ -97,6 +97,31 @@
                 <xs:restriction base="xs:integer">
                   <xs:minInclusive value="0"/>
                   <xs:maxInclusive value="100"/>
+                </xs:restriction>
+              </xs:simpleType>
+            </xs:attribute>
+            <!-- auto = Kokoro when installed, Windows SAPI5 otherwise; kokoro = Kokoro only; sapi = Windows SAPI5 only -->
+            <xs:attribute name="engine" default="auto">
+              <xs:simpleType>
+                <xs:restriction base="xs:string">
+                  <xs:enumeration value="auto"/>
+                  <xs:enumeration value="kokoro"/>
+                  <xs:enumeration value="sapi"/>
+                </xs:restriction>
+              </xs:simpleType>
+            </xs:attribute>
+            <!-- Subfolder name under persistentDataPath/tts or StreamingAssets/Dialog/Tts -->
+            <xs:attribute name="kokoroModel" type="xs:string" default="kokoro-multi-lang-v1_0"/>
+            <!-- Official archive URL for downloading the Kokoro voice model -->
+            <xs:attribute name="kokoroUrl" type="xs:anyURI"/>
+            <!-- Approximate download and unpacked disk sizes in GB (shown during setup) -->
+            <xs:attribute name="kokoroDownloadSize" type="xs:decimal"/>
+            <xs:attribute name="kokoroInstalledSize" type="xs:decimal"/>
+            <!-- CPU threads for ONNX Runtime (2-4 keeps GPU VRAM free for Ollama) -->
+            <xs:attribute name="threads" default="2">
+              <xs:simpleType>
+                <xs:restriction base="xs:positiveInteger">
+                  <xs:maxInclusive value="16"/>
                 </xs:restriction>
               </xs:simpleType>
             </xs:attribute>

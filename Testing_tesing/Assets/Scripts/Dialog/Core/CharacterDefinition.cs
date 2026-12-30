@@ -121,6 +121,8 @@ namespace Dialog
         public int Rate;    // -10..10
         public int Pitch;   // -10..10
         public int Volume = 100; // 0..100
+        public string KokoroVoice; // Kokoro-82M v1.0 voice name, e.g. bf_emma
+        public float Speed = 1f;   // 0.5..2.0
     }
 
     public class Boundary

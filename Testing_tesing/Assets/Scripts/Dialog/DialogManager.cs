@@ -174,7 +174,8 @@ namespace Dialog
                     return;
                 List<StartupIssue> modelIssues = StartupChecks.CheckModels(Settings, installed, error);
                 bool ok = !StartupChecks.HasErrors(modelIssues);
-                if (!ok && offerSetup)
+                bool needsKokoro = SetupUI.NeedsKokoro(Settings);
+                if ((!ok || needsKokoro) && offerSetup)
                 {
                     OpenSetup(installed);
                     return;
@@ -212,6 +213,12 @@ namespace Dialog
             startup.Hide();
             setup.Open(Settings, client, installed, () =>
             {
+                if (Speech != null && !Speech.UsingKokoro && KokoroPaths.IsInstalled(Settings))
+                {
+                    StartupIssue reloaded = Speech.Initialize(Data);
+                    if (reloaded != null)
+                        startup.Add(new List<StartupIssue> { reloaded }, false);
+                }
                 if (login != null)
                 {
                     login.enabled = true;

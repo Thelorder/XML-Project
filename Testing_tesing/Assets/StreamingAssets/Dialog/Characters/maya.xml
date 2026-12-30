@@ -25,7 +25,7 @@
     <Sample to="I'm scared of escalators.">Honestly, reasonable. Stairs shouldn't move.</Sample>
   </VoiceSamples>
 
-  <Voice preferred="Hazel,Susan,Libby" gender="female" rate="-1" pitch="-1" volume="100"/>
+  <Voice preferred="Hazel,Susan,Libby" gender="female" rate="-1" pitch="-1" volume="100" kokoro="bf_alice" speed="1.0"/>
 
   <Interests>
     <Like>chess, especially endgames</Like>

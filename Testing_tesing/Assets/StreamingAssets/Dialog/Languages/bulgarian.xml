@@ -69,6 +69,20 @@
     <Text en="The downloaded installer does not come from Ollama, so it was not started.">Изтеглената инсталация не е от Ollama, затова не беше пусната.</Text>
     <Text en="The installer could not be started: {0}">Инсталацията не можа да се пусне: {0}</Text>
     <Text en="Ollama does not answer. Restart the computer, then start the game again.">Ollama не отговаря. Рестартирай компютъра и пусни играта отново.</Text>
+    <Text en="Natural character voices">Естествени гласове за героите</Text>
+    <Text en="The characters can speak with natural AI voices (Kokoro-82M) that run on your own computer. The voice pack is not downloaded yet; the game can get it for you.">Героите могат да говорят с естествени AI гласове (Kokoro-82M), които работят на твоя компютър. Гласовият пакет още не е изтеглен; играта може да го изтегли вместо теб.</Text>
+    <Text en="It is downloaded once: about {0:0.0} GB. It needs about {1:0.0} GB of free space; you have {2:0} GB.">Изтегля се само веднъж: около {0:0.0} GB. Нужни са около {1:0.0} GB свободно място; при теб има {2:0} GB.</Text>
+    <Text en="If you skip this, the characters will use the built-in Windows voices instead.">Ако пропуснеш това, героите ще използват вградените гласове на Windows.</Text>
+    <Text en="It can also download the natural Kokoro-82M voice pack.">Може да изтегли и естествените гласове Kokoro-82M.</Text>
+    <Text en="Step {0} of {1}: downloading Ollama">Стъпка {0} от {1}: изтегляне на Ollama</Text>
+    <Text en="Downloading Ollama">Изтегляне на Ollama</Text>
+    <Text en="Step {0} of {1}: installing Ollama. This can take a few minutes.">Стъпка {0} от {1}: инсталиране на Ollama. Може да отнеме няколко минути.</Text>
+    <Text en="Installing Ollama. This can take a few minutes.">Инсталиране на Ollama. Може да отнеме няколко минути.</Text>
+    <Text en="Step {0} of {1}: downloading the model {2}">Стъпка {0} от {1}: изтегляне на модела {2}</Text>
+    <Text en="Step {0} of {1}: downloading natural voices">Стъпка {0} от {1}: изтегляне на естествените гласове</Text>
+    <Text en="Downloading natural voices">Изтегляне на естествените гласове</Text>
+    <Text en="Unpacking natural voices...">Разархивиране на естествените гласове...</Text>
+    <Text en="Could not unpack natural voices ({0}).">Не можаха да се разархивират естествените гласове ({0}).</Text>
   </Group>
   <Group name="In the bar">
     <Text en="[E]  Talk to {0}">[E]  Говори с {0}</Text>
