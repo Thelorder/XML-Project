@@ -1,0 +1,80 @@
+﻿BLUE MOON - HOW TO SEND US YOUR CONVERSATIONS
+(Българският текст е по-долу.)
+
+Before you start
+- End a conversation in the game and wait for the report. If you close the game in the middle of a
+  conversation, that conversation is not saved.
+- Then close the game.
+
+Send your conversations
+1. Press the Windows key + R. A small window opens.
+2. Copy this line into it and press Enter:
+
+   %USERPROFILE%\AppData\LocalLow\DefaultCompany\Testing_tesing
+
+3. A folder opens. Right-click the folder "history" and make a zip of it:
+   Windows 11: "Compress to..." and then "ZIP File" (or "Compress to ZIP file")
+   Windows 10: "Send to" and then "Compressed (zipped) folder"
+4. If you like, add your name or a nickname to the name of the zip, so that we know whose it is.
+5. Send the zip to the person who gave you the game.
+
+Please send only "history", not the whole folder. The file "users.xml" next to it belongs to your login in
+the game. Nobody needs it, so please do not send it.
+
+What is in it
+- One file for each conversation, for example "session-20261230-184500-maya.xml": everything you and the
+  character said, the points and the report.
+- Your name in the game is not in it, only a number. But everything you typed or said is in it. You can open
+  the files with Notepad and leave out the ones that you do not want to share.
+- If several people play on this computer, their conversations are in there too. Ask them first.
+
+Only if the game was very slow, crashed or did not start
+Send these files from the same folder too, BEFORE you start the game again (it writes over them):
+- "Player.log" and "Player-prev.log"
+- "ollama.log", if it is there
+Tell us in a sentence what happened and which graphics card you have. These files contain your Windows user
+name and details about your computer, and the Player files also parts of your conversations.
+
+Thank you for playing!
+
+
+============================================================
+
+
+BLUE MOON - КАК ДА НИ ИЗПРАТИШ РАЗГОВОРИТЕ СИ
+
+Преди да започнеш
+- Завърши разговора в играта и изчакай оценката. Ако затвориш играта по средата на разговор, той не се
+  запазва.
+- След това затвори играта.
+
+Изпрати разговорите си
+1. Натисни клавиша Windows + R. Отваря се малък прозорец.
+2. Копирай в него този ред и натисни Enter:
+
+   %USERPROFILE%\AppData\LocalLow\DefaultCompany\Testing_tesing
+
+3. Отваря се папка. Натисни с десния бутон върху папката "history" и я направи на zip:
+   Windows 11: "Compress to..." и после "ZIP File" (или "Compress to ZIP file")
+   Windows 10: "Send to" и после "Compressed (zipped) folder"
+4. Ако искаш, добави името си или прякор към името на архива, за да знаем от кого е.
+5. Изпрати архива на човека, от когото имаш играта.
+
+Моля, изпрати само "history", а не цялата папка. Файлът "users.xml" до нея е за твоя вход в играта. Той не
+трябва на никого, затова не го изпращай.
+
+Какво има вътре
+- По един файл за всеки разговор, например "session-20261230-184500-maya.xml": всичко, което сте си казали
+  с героя, точките и оценката.
+- Името ти в играта го няма, има само номер. Но всичко, което си написал/а или казал/а, е вътре. Можеш да
+  отвориш файловете с Notepad и да махнеш тези, които не искаш да споделиш.
+- Ако на този компютър играят и други хора, техните разговори също са там. Първо ги попитай.
+
+Само ако играта е била много бавна, спряла е сама или не е тръгнала
+Изпрати и тези файлове от същата папка, ПРЕДИ да пуснеш играта отново (тя ги презаписва):
+- "Player.log" и "Player-prev.log"
+- "ollama.log", ако го има
+Напиши ни с едно изречение какво се е случило и каква видеокарта имаш. В тези файлове има потребителското ти
+име в Windows и данни за компютъра, а във файловете Player и части от разговорите ти.
+
+Благодарим ти, че игра!

@@ -19,6 +19,8 @@ namespace Dialog.EditorTools
     {
         const string GameName = "Blue Moon";
         const string ReadMeName = "Read me first.txt";
+        // Lies next to this script, so that it can be changed without touching code.
+        const string SendUsName = "How to send us your conversations.txt";
         // Unity writes these next to the game for the developer only.
         static readonly string[] NotToSend = { "DontShip", "DoNotShip" };
 
@@ -49,6 +51,7 @@ namespace Dialog.EditorTools
             }
 
             File.WriteAllText(Path.Combine(folder, ReadMeName), ReadMe, new UTF8Encoding(true));
+            File.Copy(Path.Combine(Application.dataPath, "Scripts", "Editor", SendUsName), Path.Combine(folder, SendUsName));
             File.Delete(zip);
             using (ZipArchive archive = ZipFile.Open(zip, ZipArchiveMode.Create))
             {
