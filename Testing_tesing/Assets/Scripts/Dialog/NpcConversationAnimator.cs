@@ -48,6 +48,15 @@ namespace Dialog
         float nodTimer = -1f;
         float noiseSeed;
 
+        // Emotional head/gaze posture state driven by the active <Voice><Tone>.
+        string activePosture = "composed";
+        float posturePitch;
+        float postureYaw;
+        float postureRoll;
+        float postureNodScale = 1f;
+        float postureSwayScale = 1f;
+        float flusterTimer = -1f;
+
         public bool HasMouthRig => mouthRig != null && mouthRig.IsReady;
         public bool HasHeadRig => headBone != null;
 
@@ -87,6 +96,8 @@ namespace Dialog
             session.NpcToken += OnNpcToken;
             session.NpcReplyCompleted += OnNpcReplyCompleted;
             session.ReplyFailed += OnReplyFailed;
+            session.ToneChanged += OnToneChanged;
+            ApplyTonePosture(session.ActiveTone);
 
             // Feed the opening greeting to the text-only fallback driver so muted mode animates too.
             if (session.Transcript.Count > 0)
@@ -105,6 +116,7 @@ namespace Dialog
                 session.NpcToken -= OnNpcToken;
                 session.NpcReplyCompleted -= OnNpcReplyCompleted;
                 session.ReplyFailed -= OnReplyFailed;
+                session.ToneChanged -= OnToneChanged;
             }
             session = null;
             speech = null;
@@ -115,6 +127,8 @@ namespace Dialog
             streamInsideAction = false;
             streamPrefixPending = false;
             nodTimer = -1f;
+            activePosture = "composed";
+            flusterTimer = -1f;
         }
 
         void OnDestroy()
@@ -158,6 +172,21 @@ namespace Dialog
                 if (nodTimer > 0.7f)
                     nodTimer = -1f;
             }
+
+            if (flusterTimer >= 0f)
+            {
+                flusterTimer += dt;
+                if (flusterTimer > 1.4f)
+                    flusterTimer = -1f;
+            }
+
+            GetPostureTargets(activePosture, out float tpPitch, out float tpYaw, out float tpRoll, out float tpNod, out float tpSway);
+            float pSmooth = 1f - Mathf.Exp(-3.2f * dt);
+            posturePitch = Mathf.Lerp(posturePitch, tpPitch, pSmooth);
+            postureYaw = Mathf.Lerp(postureYaw, tpYaw, pSmooth);
+            postureRoll = Mathf.Lerp(postureRoll, tpRoll, pSmooth);
+            postureNodScale = Mathf.Lerp(postureNodScale, tpNod, pSmooth);
+            postureSwayScale = Mathf.Lerp(postureSwayScale, tpSway, pSmooth);
         }
 
         // Runs after Unity's Animator evaluates the Idle clip so our head & neck rotations
@@ -244,27 +273,75 @@ namespace Dialog
             float nRoll = SignedNoise(noiseSeed + 37.9f, t * 0.38f);
 
             // Listening motion: gentle attentive tilt and subtle breathing sway.
-            float listenPitch = nPitchSlow * 1.6f;
-            float listenYaw = nYaw * 2.6f;
-            float listenRoll = nRoll * 2.6f;
+            float listenPitch = nPitchSlow * 1.6f * postureSwayScale;
+            float listenYaw = nYaw * 2.6f * postureSwayScale;
+            float listenRoll = nRoll * 2.6f * postureSwayScale;
 
             // Talking motion: subtle phrase emphasis nods coupled to speech energy, mild turns and tilts.
-            float emphasisNod = (0.35f + 0.65f * smoothedEnergy) * (nPitchFast * 3.0f + smoothedEnergy * 2.2f);
-            float talkPitch = nPitchSlow * 2.2f + emphasisNod;
-            float talkYaw = nYaw * 5.2f + SignedNoise(noiseSeed + 53.1f, t * 0.85f) * 1.8f;
-            float talkRoll = nRoll * 4.4f;
+            float emphasisNod = (0.35f + 0.65f * smoothedEnergy) * (nPitchFast * 3.0f + smoothedEnergy * 2.2f) * postureNodScale;
+            float talkPitch = nPitchSlow * 2.2f * postureSwayScale + emphasisNod;
+            float talkYaw = (nYaw * 5.2f + SignedNoise(noiseSeed + 53.1f, t * 0.85f) * 1.8f) * postureSwayScale;
+            float talkRoll = nRoll * 4.4f * postureSwayScale;
 
             // Brief, natural acknowledgment nod when the player sends a line.
             float ackNod = 0f;
             if (nodTimer >= 0f && nodTimer <= 0.7f)
             {
                 float u = nodTimer / 0.7f;
-                ackNod = Mathf.Sin(u * Mathf.PI) * 4.2f;
+                ackNod = Mathf.Sin(u * Mathf.PI) * 4.2f * postureNodScale;
             }
 
-            pitch = lookPitch + Mathf.Lerp(listenPitch, talkPitch, talkBlend) + ackNod;
-            yaw = lookYaw + Mathf.Lerp(listenYaw, talkYaw, talkBlend);
-            roll = Mathf.Lerp(listenRoll, talkRoll, talkBlend);
+            // Quick glance away and back when caught off guard / flustered.
+            float flusterYaw = 0f;
+            float flusterPitch = 0f;
+            if (flusterTimer >= 0f && flusterTimer <= 1.4f)
+            {
+                float u = flusterTimer / 1.4f;
+                float env = u < 0.25f ? u / 0.25f : 1f - (u - 0.25f) / 0.75f;
+                env = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(env));
+                flusterYaw = env * 9.5f;
+                flusterPitch = env * 3.0f;
+            }
+
+            pitch = lookPitch + Mathf.Lerp(listenPitch, talkPitch, talkBlend) + ackNod + posturePitch + flusterPitch;
+            yaw = lookYaw + Mathf.Lerp(listenYaw, talkYaw, talkBlend) + postureYaw + flusterYaw;
+            roll = Mathf.Lerp(listenRoll, talkRoll, talkBlend) + postureRoll;
+        }
+
+        void OnToneChanged(string toneId)
+        {
+            ApplyTonePosture(toneId);
+        }
+
+        void ApplyTonePosture(string toneId)
+        {
+            string posture = session?.Character?.Voice?.FindTone(toneId)?.Posture ?? "composed";
+            activePosture = posture;
+            if (string.Equals(posture, "flustered", StringComparison.OrdinalIgnoreCase))
+                flusterTimer = 0f;
+        }
+
+        static void GetPostureTargets(string posture, out float pitch, out float yaw, out float roll, out float nodScale, out float swayScale)
+        {
+            switch ((posture ?? "composed").ToLowerInvariant())
+            {
+                case "engaged":
+                    pitch = -2.2f; yaw = 0f; roll = 3.2f; nodScale = 1.30f; swayScale = 1.15f; return;
+                case "warm":
+                    pitch = -1.0f; yaw = 0f; roll = 2.0f; nodScale = 1.15f; swayScale = 1.05f; return;
+                case "weary":
+                    pitch = 4.2f; yaw = -1.5f; roll = -1.8f; nodScale = 0.65f; swayScale = 0.65f; return;
+                case "uneasy":
+                    pitch = 1.2f; yaw = 0f; roll = -1.5f; nodScale = 0.95f; swayScale = 1.35f; return;
+                case "guarded":
+                    pitch = -1.2f; yaw = 6.5f; roll = -2.0f; nodScale = 0.50f; swayScale = 0.75f; return;
+                case "vulnerable":
+                    pitch = 5.0f; yaw = -4.5f; roll = -2.5f; nodScale = 0.60f; swayScale = 0.60f; return;
+                case "flustered":
+                    pitch = 0.8f; yaw = 1.8f; roll = 2.5f; nodScale = 1.10f; swayScale = 1.25f; return;
+                default:
+                    pitch = 0f; yaw = 0f; roll = 0f; nodScale = 1.0f; swayScale = 1.0f; return;
+            }
         }
 
         // Rotates a bone additively around the character's anatomical world axes (Up, Right, Forward),

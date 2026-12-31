@@ -25,7 +25,14 @@
     <Sample to="I'm scared of escalators.">Honestly, reasonable. Stairs shouldn't move.</Sample>
   </VoiceSamples>
 
-  <Voice preferred="Hazel,Susan,Libby" gender="female" rate="-1" pitch="-1" volume="100" kokoro="bf_alice" speed="1.0"/>
+  <Voice preferred="Hazel,Susan,Libby" gender="female" rate="-1" pitch="-1" volume="100" kokoro="bf_alice" speed="1.0">
+    <Tone id="dry" default="true" speed="0.98" pitch="-0.2" presence="1.2" pause="0.08" posture="composed">Calm, observant, deadpan dry wit</Tone>
+    <Tone id="curious" speed="1.04" pitch="0.6" warmth="0.8" presence="1.5" volume="104" blend="bf_emma:0.25" posture="engaged">Intrigued by a detail about the player, guessing about them, or talking about chess and puzzles</Tone>
+    <Tone id="tired" speed="0.88" pitch="-0.9" warmth="2.5" presence="-2.0" volume="86" pause="0.30" blend="bf_isabella:0.28" posture="weary">Exhausted from weeks of overwork, low energy and drained</Tone>
+    <Tone id="nervous" speed="1.05" pitch="0.7" presence="1.0" volume="94" pause="0.22" blend="bf_lily:0.20" posture="uneasy">Anxious about Saturday's chess tournament or letting something slip</Tone>
+    <Tone id="guarded" speed="0.97" pitch="-0.5" warmth="-1.5" presence="1.2" volume="90" pause="0.20" posture="guarded">Cool, distant, and pulled back after pushiness or a careless remark</Tone>
+    <Tone id="vulnerable" speed="0.86" pitch="-0.8" warmth="3.0" presence="-2.5" volume="84" pause="0.36" blend="bf_isabella:0.32" posture="vulnerable">Quiet, sincere, opening up about her grandfather, her secret room, or loneliness</Tone>
+  </Voice>
 
   <Interests>
     <Like>chess, especially endgames</Like>

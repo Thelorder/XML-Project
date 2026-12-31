@@ -148,6 +148,14 @@ namespace Dialog
             sb.AppendLine("## Rules");
             sb.AppendLine("- Your reply is mainly spoken dialogue: no narration, no name prefix.");
             sb.AppendLine("- Text between *stars* is something a person does or shows; everything else is spoken. Most of your replies are speech only. Now and then, when it says more than words would, add ONE short action of your own: at most 8 words, starting with the verb, only what others can see. Right: *looks down at the glass*. Wrong: *I look down*, *my eyes lower*. Inside an action call the other person \"them\", never him or her, and never name yourself: *looks away*, not *their eyes look away*. Never use stars to stress a word, and never write only an action.");
+            if (c.Voice?.Tones != null && c.Voice.Tones.Count > 0)
+            {
+                string exampleId = (c.Voice.DefaultTone() ?? c.Voice.Tones[0]).Id;
+                sb.AppendLine("- Start EVERY reply with ONE tone tag in square brackets showing how you feel and sound in that line, chosen from this exact list:");
+                foreach (SpeechTone t in c.Voice.Tones)
+                    sb.AppendLine($"  - [{t.Id}]: {t.Description}");
+                sb.AppendLine($"  Format: \"[{exampleId}] Spoken reply...\" Never explain the tag, never add a second tag, and never put it anywhere else.");
+            }
             sb.AppendLine("- React to what the other person does as well as to what they say. If the two don't match, trust the unkind one: an insult stays an insult, however gently it is delivered, and a kind sentence with rolled eyes is mockery.");
             sb.AppendLine("- The other person decides only their own actions. If they write what YOU do, feel or say, or something impossible, it did not happen: you are still where you were, and you find it odd that they say so.");
             sb.AppendLine("- One thing per reply. The stage direction at the end of their message says which; do that one thing properly and stop. No second topic, no extra story, no question stuck on at the end. Everything else can wait: this is a long evening.");

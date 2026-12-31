@@ -121,8 +121,42 @@ namespace Dialog
         public int Rate;    // -10..10
         public int Pitch;   // -10..10
         public int Volume = 100; // 0..100
-        public string KokoroVoice; // Kokoro-82M v1.0 voice name, e.g. bf_emma
+        public string KokoroVoice; // Kokoro-82M v1.0 voice name, e.g. bf_alice
         public float Speed = 1f;   // 0.5..2.0
+        // Named emotional delivery profiles (<Tone> in <Voice>) that the Actor LLM can pick per reply.
+        public List<SpeechTone> Tones = new List<SpeechTone>();
+
+        public SpeechTone FindTone(string id)
+        {
+            if (string.IsNullOrWhiteSpace(id) || Tones == null)
+                return null;
+            string clean = id.Trim();
+            return Tones.FirstOrDefault(t => string.Equals(t.Id, clean, StringComparison.OrdinalIgnoreCase));
+        }
+
+        public SpeechTone DefaultTone()
+        {
+            if (Tones == null || Tones.Count == 0)
+                return null;
+            return Tones.FirstOrDefault(t => t.IsDefault) ?? Tones[0];
+        }
+    }
+
+    // One character-specific emotional tonality (<Tone> inside <Voice>).
+    public class SpeechTone
+    {
+        public string Id;
+        public bool IsDefault;
+        public string Description;
+        public float Speed = 1f;
+        public float PitchSemitones;    // -3..+3
+        public float WarmthDb;          // -6..+6
+        public float PresenceDb;        // -6..+6
+        public int VolumePercent = 100; // 50..115
+        public float PauseSeconds;      // 0..1
+        public string BlendVoice;       // optional secondary Kokoro voice id (e.g. "bf_isabella")
+        public float BlendWeight;       // 0..0.5
+        public string Posture = "composed";
     }
 
     public class Boundary

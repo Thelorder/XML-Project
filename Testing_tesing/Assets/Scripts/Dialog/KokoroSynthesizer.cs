@@ -22,6 +22,7 @@ namespace Dialog
         readonly string modelDir;
         readonly int threads;
         readonly bool hasModelFiles;
+        readonly KokoroVoiceBlender blender;
 
         readonly ConcurrentQueue<SynthJob> jobQueue = new ConcurrentQueue<SynthJob>();
         readonly ConcurrentQueue<SynthesizedClip> readyClips = new ConcurrentQueue<SynthesizedClip>();
@@ -39,10 +40,15 @@ namespace Dialog
             public int SpeakerId;
             public string Text;
             public float Speed;
+            public float PitchSemitones;
+            public float WarmthDb;
+            public float PresenceDb;
             public float VolumeGain;
+            public float PauseBeforeSeconds;
+            public float PauseAfterSeconds;
         }
 
-        public KokoroSynthesizer(string modelDirectory, int numThreads = 2)
+        public KokoroSynthesizer(string modelDirectory, int numThreads = 2, IEnumerable<CharacterDefinition> characters = null, string cacheDir = null)
         {
             modelDir = modelDirectory;
             threads = Math.Max(1, Math.Min(16, numThreads));
@@ -54,6 +60,14 @@ namespace Dialog
                 hasModelFiles = false;
                 return;
             }
+
+            // Build blended voices.bin and preload native DLLs on the main thread before starting the worker.
+            string safeDir = KokoroPaths.ToNativePath(modelDir);
+            string baseVoices = Path.Combine(safeDir, "voices.bin");
+            string blendedVoices = !string.IsNullOrEmpty(cacheDir)
+                ? Path.Combine(cacheDir, "kokoro_voices_blended.bin")
+                : null;
+            blender = KokoroVoiceBlender.Build(baseVoices, blendedVoices, characters);
 
             hasModelFiles = true;
             KokoroPaths.EnsureNativeLibrariesLoaded();
@@ -89,14 +103,22 @@ namespace Dialog
             };
         }
 
-        public void Enqueue(int generation, TtsVoiceInfo voice, string text, VoiceProfile profile, int volume)
+        public void Enqueue(int generation, TtsVoiceInfo voice, SpeechDelivery delivery, VoiceProfile profile, int volume)
         {
-            if (stopping || !HasVoices || string.IsNullOrWhiteSpace(text))
+            if (stopping || !HasVoices || string.IsNullOrWhiteSpace(delivery.SpokenText))
                 return;
 
             int speakerId = voice != null && voice.SpeakerId >= 0 ? voice.SpeakerId : 3; // af_heart default
-            float speed = profile != null ? Mathf.Clamp(profile.Speed, 0.5f, 2f) : 1f;
-            float gain = Mathf.Clamp01(volume / 100f);
+            if (blender != null && voice != null && !string.IsNullOrEmpty(delivery.BlendVoice)
+                && blender.TryResolveSpeakerId(voice.Id, delivery.BlendVoice, delivery.BlendWeight, out int blendedSid))
+            {
+                speakerId = blendedSid;
+            }
+
+            float fallbackSpeed = profile != null ? profile.Speed : 1f;
+            float speed = Mathf.Clamp(delivery.Speed > 0f ? delivery.Speed : fallbackSpeed, 0.5f, 2f);
+            float volumeScale = delivery.VolumeScale > 0f ? delivery.VolumeScale : 1f;
+            float gain = Mathf.Clamp01((volume / 100f) * volumeScale);
             if (gain <= 0f)
                 return;
 
@@ -104,9 +126,14 @@ namespace Dialog
             {
                 Generation = generation,
                 SpeakerId = speakerId,
-                Text = CleanForKokoro(text),
+                Text = CleanForKokoro(delivery.SpokenText),
                 Speed = speed,
-                VolumeGain = gain
+                PitchSemitones = delivery.PitchSemitones,
+                WarmthDb = delivery.WarmthDb,
+                PresenceDb = delivery.PresenceDb,
+                VolumeGain = gain,
+                PauseBeforeSeconds = Mathf.Max(0f, delivery.PauseBeforeSeconds),
+                PauseAfterSeconds = Mathf.Max(0f, delivery.PauseAfterSeconds)
             });
             jobSignal.Set();
         }
@@ -156,14 +183,16 @@ namespace Dialog
             OfflineTts tts = null;
             try
             {
-                tts = CreateEngine(modelDir, threads);
+                string voicesPath = blender != null ? blender.VoicesBinPath : Path.Combine(KokoroPaths.ToNativePath(modelDir), "voices.bin");
+                tts = CreateEngine(modelDir, voicesPath, threads);
                 if (tts == null || tts.SampleRate <= 0)
                 {
                     initError = "Kokoro-82M returned an invalid engine handle.";
                     runtimeFailed = true;
                     return;
                 }
-                Debug.Log($"[Dialog] Kokoro-82M ready ({tts.NumSpeakers} voices, {tts.SampleRate} Hz, {threads} CPU threads).");
+                int blends = blender != null ? blender.BlendCount : 0;
+                Debug.Log($"[Dialog] Kokoro-82M ready ({tts.NumSpeakers} slots, {blends} tone blend(s), {tts.SampleRate} Hz, {threads} CPU threads).");
             }
             catch (Exception ex)
             {
@@ -195,7 +224,7 @@ namespace Dialog
             }
         }
 
-        static OfflineTts CreateEngine(string rawModelDir, int numThreads)
+        static OfflineTts CreateEngine(string rawModelDir, string voicesBinPath, int numThreads)
         {
             string safeDir = KokoroPaths.ToNativePath(rawModelDir);
             string onnxPath = KokoroCatalog.FindModelOnnx(safeDir);
@@ -204,7 +233,7 @@ namespace Dialog
 
             var config = new OfflineTtsConfig();
             config.Model.Kokoro.Model = onnxPath;
-            config.Model.Kokoro.Voices = Path.Combine(safeDir, "voices.bin");
+            config.Model.Kokoro.Voices = KokoroPaths.ToNativePath(voicesBinPath);
             config.Model.Kokoro.Tokens = Path.Combine(safeDir, "tokens.txt");
             config.Model.Kokoro.DataDir = Path.Combine(safeDir, "espeak-ng-data");
             config.Model.Kokoro.Lexicon = KokoroCatalog.BuildLexiconList(safeDir, preferBritish: false);
@@ -232,18 +261,18 @@ namespace Dialog
                 if (raw == null || raw.Length == 0)
                     return null;
 
-                float[] samples = new float[raw.Length];
-                float gain = job.VolumeGain;
-                for (int i = 0; i < raw.Length; i++)
-                    samples[i] = Mathf.Clamp(raw[i] * gain, -1f, 1f);
+                int sampleRate = audio.SampleRate > 0 ? audio.SampleRate : 24000;
+                float[] samples = VoiceDsp.Process(raw, sampleRate, job.PitchSemitones, job.WarmthDb, job.PresenceDb, job.VolumeGain);
 
                 return new SynthesizedClip
                 {
                     Generation = job.Generation,
                     Text = job.Text,
                     Samples = samples,
-                    SampleRate = audio.SampleRate > 0 ? audio.SampleRate : 24000,
-                    Visemes = null // LipSyncTimeline.FromTextAndAudio syncs mouth shapes from text + PCM energy
+                    SampleRate = sampleRate,
+                    Visemes = null, // LipSyncTimeline.FromTextAndAudio syncs mouth shapes from text + PCM energy
+                    PauseBeforeSeconds = job.PauseBeforeSeconds,
+                    PauseAfterSeconds = job.PauseAfterSeconds
                 };
             }
             catch (Exception ex)

@@ -21,6 +21,9 @@ namespace Dialog
         SpeechTextChunker chunker;
         AudioClip currentClip;
         LipSyncTimeline currentTimeline;
+        SynthesizedClip delayedClip;
+        float playAllowedAt;
+        float currentPauseAfter;
         int generation;
         int masterVolume = 100;
         bool speechEnabled = true;
@@ -46,6 +49,7 @@ namespace Dialog
 
         public bool IsSpeaking =>
             (audioSource != null && audioSource.isPlaying) ||
+            delayedClip != null ||
             playbackQueue.Count > 0 ||
             (synth != null && synth.HasPendingWork);
 
@@ -94,7 +98,7 @@ namespace Dialog
                 string modelDir = KokoroPaths.FindInstalledModelDir(settings);
                 if (!string.IsNullOrEmpty(modelDir))
                 {
-                    var kokoro = new KokoroSynthesizer(modelDir, settings?.SpeechThreads ?? 2);
+                    var kokoro = new KokoroSynthesizer(modelDir, settings?.SpeechThreads ?? 2, data?.Characters, Application.temporaryCachePath);
                     if (kokoro.HasVoices)
                     {
                         synth = kokoro;
@@ -185,7 +189,9 @@ namespace Dialog
             if (session == null)
                 return;
 
-            chunker = new SpeechTextChunker(session.Character.Name);
+            // Keep *stage actions* so VoiceProsody turns gestures into pauses/dynamics, and merge
+            // very short fragments (< 6 words) so Kokoro shapes prosody across the full phrase.
+            chunker = new SpeechTextChunker(session.Character.Name, keepActions: true, minWords: 6, maxChars: 220);
             session.NpcReplyStarted += OnNpcReplyStarted;
             session.NpcToken += OnNpcToken;
             session.NpcReplyCompleted += OnNpcReplyCompleted;
@@ -194,8 +200,11 @@ namespace Dialog
 
             if (session.Transcript.Count > 0)
             {
-                string greeting = ActionText.Spoken(session.Transcript[0].content);
-                SpeakText(greeting);
+                var greetingChunker = new SpeechTextChunker(session.Character.Name, keepActions: true, minWords: 6, maxChars: 220);
+                foreach (string chunk in greetingChunker.Append(session.Transcript[0].content))
+                    SpeakChunk(chunk);
+                foreach (string chunk in greetingChunker.FinishChunks(session.Transcript[0].content))
+                    SpeakChunk(chunk);
             }
         }
 
@@ -219,6 +228,9 @@ namespace Dialog
             generation++;
             synth?.CancelPending(generation);
             playbackQueue.Clear();
+            delayedClip = null;
+            playAllowedAt = 0f;
+            currentPauseAfter = 0f;
             if (audioSource != null)
                 audioSource.Stop();
             ReleaseCurrentClip();
@@ -243,14 +255,26 @@ namespace Dialog
 
             if (!audioSource.isPlaying)
             {
-                if (playbackQueue.Count > 0)
+                if (currentClip != null)
                 {
-                    SynthesizedClip next = playbackQueue.Dequeue();
-                    PlayClip(next);
-                }
-                else if (currentClip != null)
-                {
+                    if (currentPauseAfter > 0f)
+                        playAllowedAt = Mathf.Max(playAllowedAt, Time.unscaledTime + currentPauseAfter);
+                    currentPauseAfter = 0f;
                     ReleaseCurrentClip();
+                }
+
+                if (delayedClip == null && playbackQueue.Count > 0)
+                {
+                    delayedClip = playbackQueue.Dequeue();
+                    if (delayedClip.PauseBeforeSeconds > 0f)
+                        playAllowedAt = Mathf.Max(playAllowedAt, Time.unscaledTime) + delayedClip.PauseBeforeSeconds;
+                }
+
+                if (delayedClip != null && Time.unscaledTime >= playAllowedAt)
+                {
+                    SynthesizedClip ready = delayedClip;
+                    delayedClip = null;
+                    PlayClip(ready);
                 }
             }
         }
@@ -277,17 +301,16 @@ namespace Dialog
         {
             if (chunker == null || muted || !IsEnabled)
                 return;
-            foreach (string spokenChunk in chunker.Append(token))
-                SpeakText(spokenChunk);
+            foreach (string rawChunk in chunker.Append(token))
+                SpeakChunk(rawChunk);
         }
 
         void OnNpcReplyCompleted(string reply)
         {
             if (chunker == null || muted || !IsEnabled)
                 return;
-            string remaining = chunker.Finish(reply);
-            if (!string.IsNullOrWhiteSpace(remaining))
-                SpeakText(remaining);
+            foreach (string rawChunk in chunker.FinishChunks(reply))
+                SpeakChunk(rawChunk);
         }
 
         void OnReplyFailed(string _)
@@ -302,9 +325,9 @@ namespace Dialog
             // closing the window (StopAndDetach) stops audio immediately.
         }
 
-        void SpeakText(string spoken)
+        void SpeakChunk(string rawChunk)
         {
-            if (muted || !IsEnabled || session == null || string.IsNullOrWhiteSpace(spoken))
+            if (muted || !IsEnabled || session == null || string.IsNullOrWhiteSpace(rawChunk))
                 return;
 
             CharacterDefinition character = session.Character;
@@ -316,7 +339,12 @@ namespace Dialog
             if (effectiveVolume <= 0)
                 return;
 
-            synth.Enqueue(generation, voice, spoken, profile, effectiveVolume);
+            VoiceContext ctx = VoiceContext.FromSession(session);
+            SpeechDelivery delivery = VoiceProsody.Shape(rawChunk, profile, ctx);
+            if (string.IsNullOrWhiteSpace(delivery.SpokenText))
+                return;
+
+            synth.Enqueue(generation, voice, delivery, profile, effectiveVolume);
         }
 
         void PlayClip(SynthesizedClip clip)
@@ -328,6 +356,7 @@ namespace Dialog
             currentClip = AudioClip.Create("NpcSpeech", clip.Samples.Length, 1, clip.SampleRate, false);
             currentClip.SetData(clip.Samples, 0);
             currentTimeline = LipSyncTimeline.BuildForClip(clip.Text, clip.Visemes, clip.Samples, clip.SampleRate);
+            currentPauseAfter = clip.PauseAfterSeconds;
             audioSource.clip = currentClip;
             audioSource.Play();
         }

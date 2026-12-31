@@ -40,6 +40,8 @@ namespace Dialog
             public int Rate;
             public int Pitch;
             public int Volume;
+            public float PauseBeforeSeconds;
+            public float PauseAfterSeconds;
         }
 
         public WindowsSapiSynthesizer()
@@ -105,13 +107,21 @@ namespace Dialog
             return fallback;
         }
 
-        public void Enqueue(int generation, TtsVoiceInfo voice, string text, VoiceProfile profile, int volume)
+        public void Enqueue(int generation, TtsVoiceInfo voice, SpeechDelivery delivery, VoiceProfile profile, int volume)
         {
             VoiceProfile p = profile ?? new VoiceProfile();
-            Enqueue(generation, voice, text, p.Rate, p.Pitch, volume);
+            float baseSpeed = p.Speed > 0f ? p.Speed : 1f;
+            float deltaSpeed = delivery.Speed > 0f ? delivery.Speed - baseSpeed : 0f;
+            int adjustedRate = p.Rate + (int)Math.Round(deltaSpeed * 12f);
+            int adjustedPitch = p.Pitch + (int)Math.Round(delivery.PitchSemitones * 2f);
+            float volumeScale = delivery.VolumeScale > 0f ? delivery.VolumeScale : 1f;
+            int adjustedVolume = (int)Math.Round(volume * volumeScale);
+            Enqueue(generation, voice, delivery.SpokenText, adjustedRate, adjustedPitch, adjustedVolume,
+                delivery.PauseBeforeSeconds, delivery.PauseAfterSeconds);
         }
 
-        public void Enqueue(int generation, TtsVoiceInfo voice, string text, int rate, int pitch, int volume)
+        public void Enqueue(int generation, TtsVoiceInfo voice, string text, int rate, int pitch, int volume,
+            float pauseBeforeSeconds = 0f, float pauseAfterSeconds = 0f)
         {
             if (stopping || !HasVoices || string.IsNullOrWhiteSpace(text))
                 return;
@@ -124,6 +134,8 @@ namespace Dialog
                 Rate = Math.Max(-10, Math.Min(10, rate)),
                 Pitch = Math.Max(-10, Math.Min(10, pitch)),
                 Volume = Math.Max(0, Math.Min(100, volume)),
+                PauseBeforeSeconds = Math.Max(0f, pauseBeforeSeconds),
+                PauseAfterSeconds = Math.Max(0f, pauseAfterSeconds),
             });
             jobSignal.Set();
         }
@@ -249,7 +261,9 @@ namespace Dialog
                                 Text = job.Text,
                                 Samples = samples,
                                 SampleRate = SampleRate,
-                                Visemes = visemes
+                                Visemes = visemes,
+                                PauseBeforeSeconds = job.PauseBeforeSeconds,
+                                PauseAfterSeconds = job.PauseAfterSeconds
                             });
                         }
                     }

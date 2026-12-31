@@ -20,6 +20,8 @@ namespace Dialog
         public float[] Samples;
         public int SampleRate;
         public SapiVisemeEvent[] Visemes;
+        public float PauseBeforeSeconds;
+        public float PauseAfterSeconds;
     }
 
     // Shared contract for local speech synthesizers (Kokoro-82M neural TTS and Windows SAPI5).
@@ -32,7 +34,7 @@ namespace Dialog
         string InitError { get; }
 
         TtsVoiceInfo ResolveVoice(CharacterDefinition character, ISet<string> usedBaseNames);
-        void Enqueue(int generation, TtsVoiceInfo voice, string text, VoiceProfile profile, int volume);
+        void Enqueue(int generation, TtsVoiceInfo voice, SpeechDelivery delivery, VoiceProfile profile, int volume);
         void CancelPending(int newGeneration);
         bool TryDequeueClip(out SynthesizedClip clip);
     }

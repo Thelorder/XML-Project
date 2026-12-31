@@ -72,6 +72,55 @@ namespace Dialog
             return string.Join(" ", parts.Where(p => p.Length > 0));
         }
 
+        // True when text contains inline single-word stress like "I *really* mean it".
+        public static bool HasInlineEmphasis(string text)
+        {
+            text = text ?? "";
+            foreach (Match m in Action.Matches(text))
+            {
+                string inner = m.Groups[2].Value.Trim('[', ']', ' ');
+                if (inner.Any(char.IsLetter) && IsEmphasis(text, m, inner))
+                    return true;
+            }
+            return false;
+        }
+
+        // Splits a reply chunk into spoken text plus leading/trailing *stage actions* so TTS can
+        // turn gestures like "*sighs*" or "*looks away*" into natural pauses and vocal dynamics
+        // instead of discarding them.
+        public static SpeechUtterance ExtractSpeech(string text)
+        {
+            var utterance = new SpeechUtterance
+            {
+                HasEmphasis = HasInlineEmphasis(text)
+            };
+            var spokenParts = new List<string>();
+            bool seenSpoken = false;
+
+            foreach (Segment seg in Split(text))
+            {
+                string trimmed = seg.Text.Trim();
+                if (trimmed.Length == 0)
+                    continue;
+
+                if (seg.IsAction)
+                {
+                    if (!seenSpoken)
+                        utterance.LeadingActions.Add(trimmed);
+                    else
+                        utterance.TrailingActions.Add(trimmed);
+                }
+                else
+                {
+                    seenSpoken = true;
+                    spokenParts.Add(trimmed);
+                }
+            }
+
+            utterance.SpokenText = string.Join(" ", spokenParts);
+            return utterance;
+        }
+
         // Characters may gesture once per reply; the model often adds more, so the rest is cut.
         public static string KeepFirstAction(string text)
         {
