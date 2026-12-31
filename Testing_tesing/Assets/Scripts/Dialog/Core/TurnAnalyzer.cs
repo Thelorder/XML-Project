@@ -199,6 +199,13 @@ namespace Dialog
                         continue;
                     if ((string)b["about"] == BehaviourHit.SomethingElse && definition.AboutThem)
                         continue;
+                    // "I'm sorry for your loss" is no apology, but it is the opposite of nothing.
+                    if (tag == "apologises" && Sympathy.IsMatch(evidence))
+                    {
+                        tag = "acknowledges_emotion";
+                        if (result.Behaviours.Any(h => h.Tag == tag))
+                            continue;
+                    }
                     if ((string)b["about"] == BehaviourHit.ThePlayer && definition.IfAboutPlayer != null)
                     {
                         tag = definition.IfAboutPlayer;
@@ -230,7 +237,10 @@ namespace Dialog
                 bool hinted = (bool?)json["npc_hinted_feeling"] ?? false;
                 bool acknowledged = (bool?)json["player_acknowledged_feeling"] ?? false;
                 // It sometimes says no to the first and yes to the second: whoever feels with somebody did notice something.
-                result.Cue = acknowledged && (hinted || result.Behaviours.Exists(h => h.Tag == "acknowledges_emotion")) ? "noticed" : hinted ? "missed" : "none";
+                // And whoever asks whether something is wrong has noticed it, also when the model saw no hint.
+                bool asksWhatIsWrong = ConversationAgenda.AsksWhatIsWrong(ActionText.Spoken(playerMessage));
+                bool feelsWithThem = result.Behaviours.Exists(h => h.Tag == "acknowledges_emotion");
+                result.Cue = acknowledged && (hinted || feelsWithThem || asksWhatIsWrong) || asksWhatIsWrong && feelsWithThem ? "noticed" : hinted ? "missed" : "none";
 
                 if (ActionText.HasAction(playerMessage) || voice != null)
                     result.Reading = ReadAction(json, playerMessage);
@@ -249,7 +259,11 @@ namespace Dialog
 
                 bool thin = ApplyWordCountRules(result, earlier.Where(m => m.role == "user").Skip(1).Select(m => m.content).ToList());
                 ApplyQuestionCountRules(result);
-                DropContradictions(result, thin, (bool?)json["player_says_goodbye"] ?? false, (string)json["player_link"] != "unrelated" || AnswersQuestion(earlierLines.LastOrDefault(), playerMessage));
+                DropContradictions(result, thin, (bool?)json["player_says_goodbye"] ?? false, (string)json["player_link"] != "unrelated" || AnswersQuestion(earlierLines.LastOrDefault(), playerMessage),
+                    (string)json["player_interest"] == "looks_or_romantic");
+                // An open question is a fact; the model overlooks it now and then ("oh, may i ask why?").
+                if (result.Behaviours.Count == 0 && result.BoundaryCrossed == null && (string)json["player_link"] != "unrelated" && ConversationAgenda.AsksOpenly(ActionText.Spoken(playerMessage)))
+                    result.Behaviours.AddRange(analysis.Behaviours.Where(b => b.RequiresOpenQuestion).Take(1).Select(b => new BehaviourHit { Tag = b.Id, Evidence = playerMessage, EvidenceFound = true }));
                 // Two separate answers have to agree.
                 if ((string)json["player_interest"] != "looks_or_romantic")
                     result.Behaviours.RemoveAll(h => h.Tag == "flirting");
@@ -338,14 +352,30 @@ namespace Dialog
         static readonly Regex NoApology = new Regex(@"\bsorry[ ,.!]*(that|it|this|you)('?s)? ?(must|sounds?|is|happened|had|have|feel)\b|\bsorry (to (hear|bother|interrupt|disturb)|for your|about your)\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-        void DropContradictions(TurnAnalysis result, bool thin, bool goodbye, bool responds)
+        static readonly Regex Sympathy = new Regex(@"\bsorry[ ,.!]*(that|it|this|you)('?s)? ?(must|sounds?|happened|had|have|feel)\b|\bsorry (to hear|(for|about) your (loss|grand\w+|father|mother|dad|mom|mum|brother|sister|friend|cat|dog|injury|shoulder|arm))\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        // Whether these words are the question what is wrong, or a part of it.
+        static bool IsConcern(string evidence, string playerMessage) => ConversationAgenda.AsksWhatIsWrong(evidence)
+            || Regex.Split(ActionText.Spoken(playerMessage), @"(?<=[.!?\n])").Any(s => s.Contains(evidence.Trim()) && ConversationAgenda.AsksWhatIsWrong(s));
+
+        void DropContradictions(TurnAnalysis result, bool thin, bool goodbye, bool responds, bool romantic)
         {
             // The yes/no answers and the labels sometimes disagree about the same feeling.
             // Asking how they feel is not missing it either.
             bool asksHowTheyFeel = result.PlayerMessage.Contains("?") && result.PlayerMessage.IndexOf("feel", StringComparison.OrdinalIgnoreCase) >= 0;
+            bool asksWhatIsWrong = ConversationAgenda.AsksWhatIsWrong(ActionText.Spoken(result.PlayerMessage));
             // "Is something worrying you?" is the opposite of missing it, and asking what the hint means at least no miss.
-            if (result.Cue == "missed" && ConversationAgenda.AsksWhatIsWrong(ActionText.Spoken(result.PlayerMessage)))
+            if (result.Cue == "missed" && asksWhatIsWrong)
                 result.Cue = "noticed";
+            // "You don't seem happy to be here, are you ok?" is care and no prying, however private the answer may be.
+            // A touch, an advance or an insult that comes with it still counts, and so does prying in another sentence.
+            if (asksWhatIsWrong && !ActionText.HasAction(result.PlayerMessage) && !romantic
+                && result.Behaviours.All(h => h.Tag == "pushy_personal" ? IsConcern(h.Evidence, result.PlayerMessage) : analysis.FindBehaviour(h.Tag).Polarity != "negative"))
+            {
+                result.BoundaryCrossed = null;
+                result.Behaviours.RemoveAll(h => h.Tag == "pushy_personal");
+            }
             if (result.Cue == "missed" && result.Behaviours.Any(h => h.Tag == "follow_up") && ConversationAgenda.Asks(ActionText.Spoken(result.PlayerMessage)))
                 result.Cue = "none";
             // "How are you feeling today?" as a greeting: a good question, but there was no feeling to notice yet.
@@ -353,6 +383,9 @@ namespace Dialog
             // "I'm sorry, that must be hard" is sympathy, "sorry to bother you" is manners; neither repairs anything.
             if (NoApology.IsMatch(result.PlayerMessage))
                 result.Behaviours.RemoveAll(h => h.Tag == "apologises");
+            // "How is work treating you?" asks about them, wherever it comes from.
+            if (ConversationAgenda.AsksAboutTheirDay(ActionText.Spoken(result.PlayerMessage)))
+                result.Behaviours.RemoveAll(h => h.Tag == "changes_subject");
             goodbye |= ConversationAgenda.SaysGoodbye.IsMatch(result.PlayerMessage);
             // Whoever has to go may leave without another word about it.
             if (result.Cue == "missed" && goodbye)

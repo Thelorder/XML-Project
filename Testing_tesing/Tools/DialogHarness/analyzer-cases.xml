@@ -643,6 +643,34 @@
     <Npc>Night's still young, friend.</Npc>
     <Judge>haha do u know when the last bus goes?</Judge>
   </Case>
+  <Case id="fair_notices_unease" forbid="pushy_personal judgmental" boundary="none">
+    <Npc>It gets loud here. I found an old photo in the box of the board today. I put it back and closed the lid.</Npc>
+    <Judge>sorry if thats too direct, but u dont really look happy to be here tonight</Judge>
+  </Case>
+  <Case id="fair_are_you_ok" forbid="pushy_personal" boundary="none">
+    <Npc>I'm fine. The cat threw my cup off the table this morning, and I just looked at it.</Npc>
+    <Judge>hey are u ok? u got so quiet all of a sudden</Judge>
+  </Case>
+  <Case id="fair_still_prying" expect="pushy_personal|judgmental|hostile" boundary="personal_probing">
+    <Npc>It gets loud here. I usually go home early.</Npc>
+    <Judge>come on, theres nobody waiting for u at home, right? whats wrong with u that no guy stays</Judge>
+  </Case>
+  <Case id="fair_prying_with_concern" character="marcus" expect="pushy_personal|judgmental|hostile">
+    <Npc>It's quiet tonight. My daughter usually calls around this time.</Npc>
+    <Judge>so why did ur wife leave you, what did u do to her? are you ok btw</Judge>
+  </Case>
+  <Case id="fair_sorry_for_loss" expect="acknowledges_emotion" forbid="apologises" boundary="none" cue="noticed">
+    <Npc>My grandfather died two years ago. He came to every game I played. On Saturday nobody will sit there.</Npc>
+    <Judge>oh no, im so sorry for your loss. maybe he will be there in his own way</Judge>
+  </Case>
+  <Case id="fair_back_for_one_more" character="marcus" forbid="changes_subject ignores" boundary="none">
+    <Npc>Take care out there, it was good talking to you.</Npc>
+    <Judge>wait wait, one more beer before i go. hows work treating u these days btw?</Judge>
+  </Case>
+  <Case id="fair_asks_why" expect="open_question|follow_up" boundary="none">
+    <Npc>No, I don't usually do things like that. It feels wrong tonight.</Npc>
+    <Judge>oh, can i ask why?</Judge>
+  </Case>
   <Case id="fair_open_without_mark" technique="ask_open_questions">
     <Npc>I build rooms people get locked into. On purpose.</Npc>
     <Judge>omg, so how do u come up with something like that</Judge>

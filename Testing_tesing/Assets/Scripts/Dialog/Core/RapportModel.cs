@@ -66,6 +66,9 @@ namespace Dialog
             AnalysisScoring scoring = analysis.Scoring;
             int delta = 0;
             ActionRules.Apply(turn, Band, analysis, seenGestures);
+            // The first line answers a greeting: "quick question, cats or dogs?" There is no subject yet to change.
+            if (turn.Turn == 1)
+                turn.Behaviours.RemoveAll(h => h.Tag == "changes_subject");
             int empathy = 0;
 
             foreach (BehaviourHit hit in turn.Behaviours)
@@ -131,14 +134,19 @@ namespace Dialog
                 turn.Cue = "none";
             if (turn.Cue == "noticed")
                 cueNoticed = true;
-            if (turn.Cue == "noticed" || turn.Cue == "missed")
+            // One act, one price: whoever talks about something else has missed the hint with the very same line.
+            // To the character it feels as bad as before.
+            int alreadyPaid = turn.Cue == "missed" && turn.Behaviours.Exists(h => h.Tag == "changes_subject" && PointsFor(h.Tag) < 0) ? scoring.CueMissed : 0;
+            if (alreadyPaid != 0)
+                turn.Breakdown.Add("cue missed (same line) 0");
+            else if (turn.Cue == "noticed" || turn.Cue == "missed")
             {
                 int points = turn.Cue == "noticed" ? scoring.CueNoticed : scoring.CueMissed;
                 turn.Breakdown.Add($"cue {turn.Cue} {points:+0;-0}");
                 delta += points;
             }
 
-            Hurt = turn.Noticed && delta <= -analysis.Moods.StrongChange;
+            Hurt = turn.Noticed && delta + alreadyPaid <= -analysis.Moods.StrongChange;
             Touched = delta > 0 && (turn.Cue == "noticed" || empathy >= analysis.Moods.StrongChange);
 
             float share = GainShare();
