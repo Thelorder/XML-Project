@@ -259,7 +259,7 @@ namespace Dialog
                 streamingLine.text = FormatLine("assistant", reply);
             streamingLine = null;
             scrollToBottom = true;
-            SetStatus("");
+            SetStatus(session.SaidGoodbye && session.ReachedMinTurns && !session.IsOver ? Lang.T("Press Esc to finish, or keep talking.") : "");
             RefreshVoiceButton();
             RefreshState();
             FocusInput();

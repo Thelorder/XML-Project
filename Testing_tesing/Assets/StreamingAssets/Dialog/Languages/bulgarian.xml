@@ -111,6 +111,7 @@
     <Text en="the translation did not work ({0})">преводът не се получи ({0})</Text>
     <Text en="unexpected answer from the translator">неочакван отговор от преводача</Text>
     <Text en="{0} has ended the conversation. Press Esc to close.">{0} прекрати разговора. Натисни Esc, за да затвориш.</Text>
+    <Text en="Press Esc to finish, or keep talking.">Натисни Esc, за да приключиш, или продължи да говориш.</Text>
     <Text en="The conversation has ended. Press Esc to close.">Разговорът приключи. Натисни Esc, за да затвориш.</Text>
     <Text en="Leaving now ends the conversation early (minimum {0} turns). Press Esc again to leave.">Ако си тръгнеш сега, разговорът свършва твърде рано (минимум {0} реплики). Натисни Esc още веднъж, за да си тръгнеш.</Text>
     <Text en="Turn {0} / {1}">Реплика {0} / {1}</Text>
