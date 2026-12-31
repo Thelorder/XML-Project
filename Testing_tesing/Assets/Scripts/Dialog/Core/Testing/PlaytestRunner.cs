@@ -227,7 +227,7 @@ namespace Dialog.Testing
                     return;
                 replies++;
                 if (session.Prompted != null || session.Recognised != null)
-                    log($"        ({session.Recognised ?? "-"}; about: {session.Prompted ?? "-"}; {session.PromptedBecause})");
+                    log($"        ({session.Recognised ?? "-"}; {session.State}; about: {session.Prompted ?? "-"}; {session.PromptedBecause}{(session.Wants != null ? "; wants: " + session.Wants : "")})");
                 if (session.Practice != null && session.Practice.IsOpen && session.Practice.OpenedIn == session.PlayerTurns)
                 {
                     moments++;
@@ -335,7 +335,7 @@ namespace Dialog.Testing
                 again.NpcReplyCompleted += reply =>
                 {
                     log($"    {again.Character.Name.ToUpperInvariant()}: {reply.Replace("\n", " ")}");
-                    log($"        ({again.Recognised ?? "-"}; about: {again.Prompted ?? "-"}; {again.PromptedBecause})");
+                    log($"        ({again.Recognised ?? "-"}; {again.State}; about: {again.Prompted ?? "-"}; {again.PromptedBecause})");
                 };
                 again.ReplyFailed += error => problems.Add($"trying line {turn} again: {error}");
                 again.TurnAnalyzed += t =>

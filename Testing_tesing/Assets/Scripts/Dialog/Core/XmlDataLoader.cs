@@ -279,6 +279,7 @@ namespace Dialog
                     } : null,
                 }).ToList(),
                 Agenda = ReadAgenda(root.Element("Agenda")),
+                States = ReadStates(root.Element("States")),
                 Moods = new MoodNotes
                 {
                     Cold = Text(moods, "Cold"),
@@ -331,6 +332,46 @@ namespace Dialog
                 Threads = e.Elements("Thread").Select(Item).ToList(),
                 Own = e.Elements("Own").Select(Item).ToList(),
             };
+        }
+
+        static StateRules ReadStates(XElement e)
+        {
+            List<StateGo> Go(XElement from) => from.Elements("Go").Select(g => new StateGo
+            {
+                To = (string)g.Attribute("to"),
+                Beat = (int?)g.Attribute("beat") ?? 1,
+                If = Tokens(g, "if"),
+                After = (int?)g.Attribute("after") ?? 0,
+            }).ToList();
+            return new StateRules
+            {
+                Start = (string)e.Attribute("start"),
+                Always = Go(e),
+                States = e.Elements("State").Select(s => new ConversationState
+                {
+                    Id = (string)s.Attribute("id"),
+                    Aside = (bool?)s.Attribute("aside") ?? false,
+                    Offers = Tokens(s, "offers"),
+                    Text = Text(s, "Text"),
+                    Beats = s.Elements("Beat").Select(b => new StateBeat
+                    {
+                        Offers = Tokens(b, "offers"),
+                        Asks = (bool?)b.Attribute("asks") ?? false,
+                        Text = string.IsNullOrWhiteSpace(b.Value) ? null : b.Value.Trim(),
+                    }).ToList(),
+                    Go = Go(s),
+                }).ToList(),
+            };
+        }
+
+        static List<StateChange> ReadStateChanges(XElement e)
+        {
+            return (e?.Elements("State") ?? Enumerable.Empty<XElement>()).Select(s => new StateChange
+            {
+                Id = (string)s.Attribute("id"),
+                Text = Text(s, "Text"),
+                Beats = s.Elements("Beat").ToDictionary(b => (int)b.Attribute("number"), b => b.Value.Trim()),
+            }).ToList();
         }
 
         static AgendaChanges ReadAgendaChanges(XElement e)
@@ -425,6 +466,14 @@ namespace Dialog
                         continue;
                     errors.Add($"{c.SourceFile}: override for unknown behaviour '{id}' (not in analysis.xml), ignored.");
                     c.BehaviourOverrides.Remove(id);
+                }
+                foreach (StateChange change in c.States)
+                {
+                    ConversationState state = data.Analysis.States.Find(change.Id);
+                    if (state == null)
+                        errors.Add($"{c.SourceFile}: there is no state '{change.Id}' in analysis.xml.");
+                    else if (change.Beats.Keys.Any(n => n > state.Beats.Count))
+                        errors.Add($"{c.SourceFile}: the state '{change.Id}' has only {state.Beats.Count} beats.");
                 }
                 foreach (PracticeMoment m in c.Moments)
                 {
@@ -607,6 +656,7 @@ namespace Dialog
                     Id = (string)e.Attribute("id"),
                     Topic = (string)e.Attribute("topic"),
                     Description = e.Value.Trim(),
+                    Says = cues.Elements("Says").Where(s => (string)s.Attribute("cue") == (string)e.Attribute("id")).Select(s => s.Value.Trim()).ToList(),
                     Signs = Signs(e),
                     Named = Signs(e, "named"),
                     ByTurn = (int?)e.Attribute("byTurn") ?? 0,
@@ -652,6 +702,7 @@ namespace Dialog
                 }).ToList();
 
             c.Agenda = ReadAgendaChanges(root.Element("Agenda"));
+            c.States = ReadStateChanges(root.Element("States"));
 
             XElement curiosity = root.Element("Curiosity");
             if (curiosity != null)

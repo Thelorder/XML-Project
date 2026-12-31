@@ -20,6 +20,8 @@ namespace Dialog
         public string Asks;
         // What the next reply is about (see ConversationAgenda).
         public AgendaRules Agenda = new AgendaRules();
+        // Where the conversation stands, and what comes next (see ConversationStates).
+        public StateRules States = new StateRules();
         public ReportRules Report = new ReportRules();
         public MemoryRules Memory = new MemoryRules();
         // How spoken words and *actions* combine, in order (see ActionRules).

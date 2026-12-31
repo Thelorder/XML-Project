@@ -43,6 +43,8 @@ namespace Dialog
         public string Incentive;
         // Where their priorities differ from <Agenda> in analysis.xml; null = nowhere.
         public AgendaChanges Agenda;
+        // What they say differently in a state of <States> in analysis.xml.
+        public List<StateChange> States = new List<StateChange>();
         public string Greeting;
         public ConversationRules Rules;
         public RapportRules Rapport;
@@ -149,6 +151,8 @@ namespace Dialog
         public string Id;
         public string Topic;
         public string Description;
+        // How it slips out, in their own words (<Says>); empty = the model finds words for the description.
+        public List<string> Says = new List<string>();
         // Words in a reply that show the feeling has come up (see ToldTracker).
         public List<string> Signs = new List<string>();
         // Words with which the player names it. In a reply they may mean anything: "I get tired of waiting".

@@ -14,7 +14,7 @@ namespace Dialog
     {
         const int MinSharedWords = 3;
         const float MinSharedPart = 0.35f;
-        const int MaxCueRequests = 3;
+        const int MaxCueRequests = 2;
 
         readonly CharacterDefinition character;
         readonly HashSet<string> before;
@@ -75,7 +75,7 @@ namespace Dialog
             string aboutThemselves = Regex.Replace(reply ?? "", @"[^.!?]*\?", m => AsksThePlayer(m.Value) ? " " : m.Value);
             foreach (EmotionalCue c in character.EmotionalCues)
             {
-                bool shown = Mentions(aboutThemselves, c.Signs, c.Description);
+                bool shown = Mentions(aboutThemselves, c.Signs, c.Description) || c.Says.Any(s => Mentions(aboutThemselves, null, s));
                 if (shown)
                     hinted.Add(c);
                 // Before they have shown it, only the truth itself counts: "my aunt's old songs" is about songs,

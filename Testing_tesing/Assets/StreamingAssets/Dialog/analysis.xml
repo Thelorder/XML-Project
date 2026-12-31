@@ -407,9 +407,11 @@
   <!--
     What the next reply is about. Asked to react, add something, ask and share, the model did all of it
     in every reply and answered nothing properly; so the game picks one thing, like a priority queue.
+    Which of the character's own things are allowed at the moment, say the <States> below.
     Ordinary talk (answer, shares, statement, thin) gets a loose direction on purpose: with more rules about HOW
     to react, the replies kept the rules and lost what the player had said.
-    React / AnswerFirst come before something of the character's own ({question} = what the player wants).
+    React / AnswerFirst come before something of the character's own ({question} = what the player wants), so
+    a question may weigh little: it is answered in any case, the number only says how soon more comes with it.
     Thread: what the player is on. It loses "fade" for every turn since the character last brought up
             something, unless fades="false": the longer a thread runs, the easier it is to leave.
     Own:    what the character could bring up. It gains "grow" for every turn it has been waiting.
@@ -421,10 +423,10 @@
     <Thread id="care" priority="14" fades="false" holds="true">They noticed that something is on your mind and ask about it. Tell them the truth now, in your own words, plainly, so that a stranger would understand what is going on. No hints, no "I'm fine", nothing else in this reply. This is the truth:</Thread>
     <Thread id="asks_on" priority="13" holds="true">You let show what is on your mind, and they ask something. Answer exactly what they asked, concretely. If it is about that, tell them plainly what is going on, no hints. For this you may use:</Thread>
     <Thread id="confided" priority="10" holds="true">You told them what weighs on you, and this is what they say to it. If they changed the subject instead, simply go along with them. Otherwise stay with it: say honestly what their words do to you, or one more true thing about how it is. No story about something else.</Thread>
-    <Thread id="question" priority="11" fades="false">They asked you something, or want something from you. Answer exactly that, honestly and with one concrete detail, and stay there. If they asked for several things, each of them gets its short answer.</Thread>
-    <Thread id="answer_and_question" priority="11" fades="false">They answered your question and asked one of their own. Say in a few words what you think of their answer, then answer their question.</Thread>
+    <Thread id="question" priority="3" fades="false">They asked you something, or want something from you. Answer exactly that, honestly and with one concrete detail, and stay there. If they asked for several things, each of them gets its short answer.</Thread>
+    <Thread id="answer_and_question" priority="4" fades="false">They answered your question and asked one of their own. Say in a few words what you think of their answer, then answer their question.</Thread>
     <Thread id="answer" priority="7" holdsFrom="10" asks="true">This is their answer to what you asked, and you wanted to know. Reply to exactly what they said, like somebody who listens and is honestly interested in them: say what you think of it, or ask about it. Get right what they mean, also when it is a joke. One or two short, plain sentences.</Thread>
-    <Thread id="shares" priority="7" asks="true">They talk about themselves or their evening. Reply to exactly what they said, like somebody who listens and is honestly interested in them: say what you think of it, or ask about it. Get right what they mean, also when it is a joke. One or two short, plain sentences.</Thread>
+    <Thread id="shares" priority="7" holdsFrom="12" asks="true">They talk about themselves or their evening. Reply to exactly what they said, like somebody who listens and is honestly interested in them: say what you think of it, or ask about it. Get right what they mean, also when it is a joke. One or two short, plain sentences.</Thread>
     <Thread id="statement" priority="5" asks="true">Reply to exactly what they just said, like somebody who listens and is honestly interested in them. Get right what they mean, also when it is a joke. One or two short, plain sentences.</Thread>
     <Thread id="thin" priority="1" asks="true">They said very little. Reply to it in a few words, or ask them one easy, concrete question.</Thread>
     <Thread id="heard" priority="10" holds="true">You told them something of your own, and this is what they say to it. If they understood you, or were kind about it, it does you good and they should notice: do not brush it off and do not joke it away, but admit it in your own way, and say one more true thing about it. If they offer you something, take it or turn it down, but show that it means something to you. If they got it wrong, tell them how it really is. If they talk about something else, simply go along with them. One or two short, plain sentences.</Thread>
@@ -439,7 +441,7 @@
 
     <React>React to their words in one short sentence.</React>
     <AnswerFirst>First answer what they asked, in a few words: "{question}"</AnswerFirst>
-    <Own id="feeling" priority="4" grow="1">Then tell them, in one sentence and with some feeling, what is on your mind this evening:</Own>
+    <Own id="feeling" priority="4" grow="1">Then let out what is on your mind this evening, with some feeling and nearly in these words:</Own>
     <Own id="today" priority="4" grow="0.75">Then tell them, as news and with some feeling, what happened to you earlier today:</Own>
     <Own id="story" priority="2" grow="0.75">Then tell them one real detail from your life they do not know yet, the one closest to what you two are talking about.</Own>
     <Own id="move" priority="2" grow="0.75">Then start something yourself:</Own>
@@ -448,6 +450,64 @@
     <!-- Only while the player practises a technique; then come the <Moment> and the technique's <Opening> -->
     <Own id="moment" priority="8.5" grow="3">Then say this about yourself, nearly word for word, the way something crosses your mind:</Own>
   </Agenda>
+
+  <!--
+    Where the conversation stands: a finite state machine (краен автомат). The queue above only looks at one line,
+    and led nowhere: a character answered question after question and said nothing of their own. A state is the kind
+    of moment the two are in, and offers= says which <Own> things belong there.
+    Before every reply the first <Go> is taken whose facts in if= are all true, first those for every state, then
+    the state's own; after= so many replies in the state. beat= the <Beat> it begins with.
+    Beat:  small steps in a fixed order, one per reply. With offers= it is one of the <Own> things, otherwise its text
+           is what the reply is about. It waits while the player's line needs the whole reply.
+    aside: from here the conversation goes back to where it was, at the same beat.
+    All characters share the states; what they say in them is in their own XML (<Agenda>, <States>).
+  -->
+  <States start="welcome">
+    <Go to="closing" if="last"/>
+    <Go to="hurt" if="hurt"/>
+    <Go to="leaving" if="leaves"/>
+    <!-- Whoever asks gets the truth, without the hint before it -->
+    <Go to="open" beat="2" if="asks_worry"/>
+    <Go to="open" beat="2" if="showed"/>
+
+    <State id="welcome" offers="ask move">
+      <Go to="tell" if="asks_news"/>
+      <Go to="tell" if="moment calm"/>
+      <Go to="explore" if="shares"/>
+      <Go to="explore" after="2"/>
+    </State>
+    <State id="explore" offers="ask move">
+      <Go to="tell" if="asks_news"/>
+      <Go to="tell" if="moment calm"/>
+      <Go to="open" if="worry calm"/>
+      <!-- Some never stop asking; that must not keep a worry in for the whole evening -->
+      <Go to="open" if="worry" after="3"/>
+      <Go to="tell" if="news" after="2"/>
+    </State>
+    <State id="tell">
+      <Beat offers="moment today story"/>
+      <Beat asks="true">They already know what you told them last, so do not tell it again. Add ONE new sentence to it: how it ended, or what you made of it. End with one short question that hands it over to them, whether they know something like that.</Beat>
+      <Go to="open" if="done worry calm"/>
+      <Go to="explore" if="done"/>
+      <Go to="explore" if="strayed"/>
+    </State>
+    <!-- A hint, the truth, and what is behind it. The truth itself comes from the cue's reveals= -->
+    <State id="open">
+      <Beat offers="return feeling"/>
+      <Beat/>
+      <Beat>Let them see in one sentence what it means to you.</Beat>
+      <Go to="explore" if="passed_over"/>
+      <Go to="explore" if="done"/>
+      <!-- It did not come out: something lighter first, or the same worry would block everything else -->
+      <Go to="tell" if="strayed news"/>
+      <Go to="explore" if="strayed"/>
+    </State>
+    <State id="hurt" aside="true"/>
+    <State id="leaving" aside="true"/>
+    <State id="closing">
+      <Text>This is the last exchange: reply, then bring the conversation to a natural close.</Text>
+    </State>
+  </States>
 
   <!-- End-of-conversation report: half Evaluator LLM, half computed from the labels above -->
   <Report evaluatorWeight="0.5" neutralScore="3" cleanScore="5" pointsPerStep="2" strikePenalty="2"

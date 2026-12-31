@@ -71,8 +71,11 @@ namespace Dialog
         // When the character brings up what happened today, and how often it was asked for.
         readonly int todayTurn;
         int todayRequests;
-        // What the next reply is about.
+        // What the next reply is about, and where the conversation stands.
         readonly ConversationAgenda agenda;
+        ConversationStates states;
+        // Replies in a row without anything of the character's own.
+        int bare;
         readonly HashSet<InitiativeMove> usedMoves = new HashSet<InitiativeMove>();
         // What weighed on them in the reply the player is answering now.
         EmotionalCue openedUp;
@@ -81,12 +84,18 @@ namespace Dialog
         int skippedTurn;
         readonly List<CuriosityAsk> offeredAsks = new List<CuriosityAsk>();
         readonly HashSet<EmotionalCue> returnedTo = new HashSet<EmotionalCue>();
+        // Worries that came out by themselves, outside the state for it: they lead there once.
+        readonly HashSet<EmotionalCue> showed = new HashSet<EmotionalCue>();
         // Tones of voice the character has already reacted to.
         readonly HashSet<string> noticedTones = new HashSet<string>();
 
         // What the latest reply was meant to be about ("question", "today", ...) and why, for the tests.
         public string Prompted { get; private set; }
         public string PromptedBecause => agenda.Reason;
+        // Where the conversation stands ("tell 1/2").
+        public string State { get; private set; }
+        // The player said goodbye with their latest line. The conversation stays open until they really leave.
+        public bool SaidGoodbye { get; private set; }
         // What the player did with their latest line (LineKind.Id); null = not recognised.
         public string Recognised { get; private set; }
         // What they want to know or have with it, as a full question; null = nothing.
@@ -106,6 +115,7 @@ namespace Dialog
             actor = data.Settings.Actor;
             analysis = data.Analysis;
             agenda = new ConversationAgenda(analysis.Agenda.With(character.Agenda), this.random);
+            states = new ConversationStates(analysis.States.With(character.States));
             Rapport = new RapportModel(character, analysis, memory?.StartChange ?? 0);
             Technique = technique;
             analyzer = new TurnAnalyzer(client, data.Settings.Analyzer, character, analysis, memory) { Technique = technique };
@@ -155,6 +165,8 @@ namespace Dialog
         void Answer(string text, VoiceReading voice, int playerIndex, bool insulted, string recognised, bool maybeJab = false)
         {
             bool lastTurn = TurnsLeft <= 0;
+            ConversationStates statesBefore = states.Copy();
+            int bareBefore = bare;
             string note = Rapport.MoodNote();
             string nudge = "";
             // "sorry for all the questions", "sorry, that must be hard": manners or sympathy, not an apology.
@@ -183,8 +195,8 @@ namespace Dialog
             // acts, the character may always answer with a gesture.
             if (LastNpcReplyHadAction() && !ActionText.HasAction(text))
                 note += " Speech only this time: no * characters in this reply.";
-            if (lastTurn)
-                note += " This is the last exchange: reply, then bring the conversation to a natural close.";
+            if (states.Current.Text != null)
+                note += " " + states.Current.Text;
 
             RequestActorReply(BuildActorMessages(note, null),
                 onDone: () =>
@@ -200,6 +212,8 @@ namespace Dialog
                     transcript.RemoveAt(playerIndex);
                     Memory?.Undo();
                     jab = jabBefore;
+                    states = statesBefore;
+                    bare = bareBefore;
                 });
         }
 
@@ -357,7 +371,7 @@ namespace Dialog
             return note;
         }
 
-        // Picks the one thing this reply is about (ConversationAgenda) and says so in the note.
+        // Moves the conversation to its next state and picks the one thing this reply is about (ConversationAgenda).
         // remembers: the reply already has its topic, something from the last conversation.
         // recognised: the thread that belongs to what the player did, or null.
         string AgendaNote(string playerMessage, bool lastTurn, bool remembers, bool insulted, string recognised, VoiceTone tone, out bool mayAsk)
@@ -369,14 +383,62 @@ namespace Dialog
             openedUp = told.LastFeeling;
             if (skipped != null && openedUp == skipped)
                 skipped = null; // it came up again by itself
+            string spoken = ActionText.Spoken(playerMessage);
+            string question = Wants ?? LineRecognizer.InTheirWords(spoken);
+            bool leaves = recognised == ConversationAgenda.Leaves || ConversationAgenda.SaysGoodbye.IsMatch(playerMessage);
+            SaidGoodbye = leaves;
+            bool crowded = ConversationAgenda.CountOf(question) > 1;
+
+            // ---------- what the character has left to tell ----------
+            // Some characters are cold with everybody; what counts is that it did not get worse.
+            bool willing = !lastTurn && Rapport.Strikes == 0 && (Rapport.Band != RapportModel.Cold || Rapport.Value >= Character.Rapport.Start);
+            bool asksTheirDay = ConversationAgenda.AsksAboutTheirDay(spoken), asksForStory = ConversationAgenda.AsksForStory(spoken);
+            IReadOnlyList<string> levels = PromptBuilder.UnlockedLevels(Rapport.Band);
+            // While the player practises, what the character tells about themselves is chosen for that, and a row of
+            // ordinary questions must not keep the next moment away.
+            bool practising = Practice != null && Practice.HasMore(levels);
+            bool overdue = Practice != null && !Practice.IsOpen && PlayerTurns > Practice.DueFrom;
+            // Whoever goes past every moment slowly loses them, and is the one who needs the next one.
+            bool patient = willing || !lastTurn && Rapport.Strikes == 0 && Rapport.Value >= Character.Rapport.Start - PracticeSlack;
+            PracticeMoment moment = patient ? Practice?.Next(PlayerTurns, levels, asksTheirDay || asksForStory) : null;
+            // "How was your day?" is the best moment for what happened today, however early.
+            Disclosure today = willing && !practising && todayRequests < MaxTodayRequests && (asksTheirDay || asksForStory || PlayerTurns >= todayTurn) ? told.UntoldToday() : null;
+            // With somebody they like, a worry comes out sooner.
+            EmotionalCue cue = !lastTurn && Rapport.Band != RapportModel.Cold
+                ? told.OverdueCue(PlayerTurns + (Rapport.Band == RapportModel.Warm ? SoonerWhenWarm : 0)) : null;
+            bool story = !lastTurn && !practising && Rapport.Band != RapportModel.Cold
+                && PromptBuilder.Untold(Character, Rapport.Band, told).Any(d => d.Level != PromptBuilder.Surface && !d.IsToday);
+
+            // ---------- the state machine ----------
+            var facts = new HashSet<string>();
+            void Fact(string fact, bool isTrue)
+            {
+                if (isTrue)
+                    facts.Add(fact);
+            }
+            Fact(ConversationStates.Last, lastTurn);
+            Fact(ConversationStates.Hurt, insulted || Rapport.Hurt || recognised == ConversationAgenda.Hurts);
+            Fact(ConversationStates.Leaves, leaves);
+            Fact(ConversationStates.AsksWorry, ConversationAgenda.AsksWhatIsWrong(spoken));
+            bool asksNews = asksTheirDay && (today != null || moment != null) || asksForStory && (story || today != null || moment != null);
+            Fact(ConversationStates.AsksNews, asksNews);
+            Fact(ConversationStates.Shares, ConversationAgenda.WordCount(spoken) >= ConversationAgenda.ShareWords && !ConversationAgenda.Asks(spoken));
+            Fact(ConversationStates.Calm, !crowded);
+            Fact(ConversationStates.Showed, told.LastFeeling != null && !OpensUp && told.Truth(told.LastFeeling).Any() && !told.Truth(told.LastFeeling).Any(told.IsTold)
+                && showed.Add(told.LastFeeling));
+            Fact(ConversationStates.Worry, cue != null || skipped != null && willing && PlayerTurns - skippedTurn >= ReturnAfter);
+            Fact(ConversationStates.Moment, moment != null);
+            Fact(ConversationStates.News, moment != null || today != null || story);
+            Fact(ConversationStates.PassedOver, skipped != null && skippedTurn == PlayerTurns - 1);
+            states.Step(facts);
+            State = states.ToString();
+
+            // ---------- what comes before anything else ----------
             if (insulted)
             {
                 Prompted = "insult";
                 return " " + agenda.Insult;
             }
-            string spoken = ActionText.Spoken(playerMessage);
-            string question = Wants ?? ConversationAgenda.Questions(spoken);
-            bool leaves = recognised == ConversationAgenda.Leaves || ConversationAgenda.SaysGoodbye.IsMatch(playerMessage);
             // An apology, an admission or an unkind remark gets its answer, whatever else is going on.
             if (ConversationAgenda.ComesFirst(recognised) && agenda.Thread(recognised) is AgendaItem first)
             {
@@ -386,7 +448,7 @@ namespace Dialog
                 return " " + first.Text + (leaves ? " They are leaving as well, so say goodbye."
                     : recognised != ConversationAgenda.Hurts && question != null ? $" Then answer what they asked, in a few words: \"{question}\"" : "");
             }
-            // Being hurt, or a goodbye, is all there is to talk about.
+            // Being hurt, or a goodbye, is all there is to talk about; the state waits until that is over.
             if (remembers || Rapport.Hurt)
                 return "";
             if (leaves)
@@ -398,11 +460,13 @@ namespace Dialog
                 return " " + analysis.Voice.FirstTime;
             }
 
+            // ---------- the one thing this reply is about ----------
             // Told to show what weighs on them, the model sometimes tells a funny story instead; then a laugh
             // is about that story. After a straight question it did tell, also in words the signs do not know.
-            // While the player practises, a row of ordinary questions must not keep the next moment away.
-            bool overdue = Practice != null && !Practice.IsOpen && PlayerTurns > Practice.DueFrom;
             bool confided = told.LastFeeling != null || lastAbout == ConversationAgenda.Care || lastAbout == ConversationAgenda.AsksOn && !overdue;
+            // Before it is out, and once all is told, only somebody who comes back to it hears more about it.
+            if (!OpensUp || states.Told == 0)
+                confided &= recognised == ConversationAgenda.Confided || ConversationAgenda.Comforts(spoken) || told.FeelingNamed(spoken) != null;
             string thread = ConversationAgenda.ThreadOf(playerMessage, LastNpcReplyAskedQuestion(), confided, recognised, Wants != null);
             // "are you thinking about leaving?" is about what weighs on them, even if they never said so.
             if ((thread == ConversationAgenda.Question || thread == ConversationAgenda.AnswerAndQuestion) && told.FeelingNamed(spoken) != null)
@@ -418,50 +482,43 @@ namespace Dialog
                 told.NoteAsked(offeredAsks[0]);
             offeredAsks.Clear();
 
-            // Some characters are cold with everybody; what counts is that it did not get worse.
-            bool willing = !lastTurn && Rapport.Strikes == 0 && (Rapport.Band != RapportModel.Cold || Rapport.Value >= Character.Rapport.Start);
-            var own = new Dictionary<string, int>();
-            bool asksTheirDay = ConversationAgenda.AsksAboutTheirDay(spoken);
-            IReadOnlyList<string> levels = PromptBuilder.UnlockedLevels(Rapport.Band);
-            // While the player practises, what the character tells about themselves is chosen for that.
-            bool practising = Practice != null && Practice.HasMore(levels);
-            // Whoever goes past every moment slowly loses them, and is the one who needs the next one.
-            bool patient = willing || !lastTurn && Rapport.Strikes == 0 && Rapport.Value >= Character.Rapport.Start - PracticeSlack;
-            PracticeMoment moment = patient ? Practice?.Next(PlayerTurns, levels, asksTheirDay) : null;
-            if (moment != null)
-                own[ConversationAgenda.Moment] = asksTheirDay ? 10 : PlayerTurns - Practice.DueFrom;
-            Disclosure today = willing && !practising && todayRequests < MaxTodayRequests ? told.UntoldToday() : null;
-            // "How was your day?" is the best moment for it, however early.
-            if (today != null && asksTheirDay)
-                own[ConversationAgenda.Today] = 10;
-            else if (today != null && PlayerTurns >= todayTurn)
-                own[ConversationAgenda.Today] = PlayerTurns - todayTurn;
-            EmotionalCue cue = !lastTurn && Rapport.Band != RapportModel.Cold ? told.OverdueCue(PlayerTurns) : null;
-            if (cue != null)
-                own[ConversationAgenda.Feeling] = PlayerTurns - cue.ByTurn;
-            if (skipped != null && willing)
-                own[ConversationAgenda.Return] = PlayerTurns - skippedTurn;
-            // They asked something: the answer is what matters, not a question back.
+            // They asked something: that is answered first, whatever comes after it.
             bool asksUs = thread == ConversationAgenda.Question || thread == ConversationAgenda.AnswerAndQuestion || thread == ConversationAgenda.AsksOn;
-            bool mayAskBack = !LastNpcReplyAskedQuestion() && !asksUs;
-            int waited = agenda.TurnsOnThread(PlayerTurns);
-            InitiativeMove move = willing ? NextMove(mayAskBack) : null;
-            List<CuriosityAsk> asks = willing && mayAskBack ? NextAsks() : new List<CuriosityAsk>();
-            bool story = !lastTurn && !practising && Rapport.Band != RapportModel.Cold
-                && PromptBuilder.Untold(Character, Rapport.Band, told).Any(d => d.Level != PromptBuilder.Surface && !d.IsToday);
-            if (story)
-                own[ConversationAgenda.Story] = waited;
-            if (move != null)
-                own[ConversationAgenda.Move] = waited;
-            if (asks.Count > 0)
-                own[ConversationAgenda.Ask] = waited;
-
-            AgendaItem chosen = agenda.Choose(thread, PlayerTurns, own, ConversationAgenda.WordCount(spoken), overdue ? ConversationAgenda.Moment : null);
+            StateBeat beat = states.Beat;
+            bool opensUp = OpensUp && beat != null && beat.Offers.Count == 0;
+            // The worry did not show in the last reply, although it should have: then there is nothing yet to go on with.
+            if (opensUp && states.Told == 1 && !confided && thread != ConversationAgenda.Care && cue != null)
+            {
+                states.GiveUp();
+                State = states.ToString();
+                beat = null;
+                opensUp = false;
+            }
+            // A state with beats offers nothing between them.
+            List<string> offers = beat != null ? beat.Offers : states.Current.Offers;
+            Dictionary<string, int> own = OwnThings(offers, today, moment, cue, story, willing, asksNews, out InitiativeMove move, out List<CuriosityAsk> asks);
+            // How was your day, a beer, and is that the singer? Three short answers are enough for one reply, but not
+            // twice in a row: then the character has become a vending machine.
+            bool full = crowded && !asksNews || agenda.IsFull(thread, ConversationAgenda.WordCount(spoken)) && !overdue;
+            if (bare >= (crowded || beat != null ? MaxBareAnswers : MaxBareReplies))
+                full = false;
+            AgendaItem chosen = agenda.Choose(thread, PlayerTurns, own, full, beat != null);
             if (chosen == null)
                 return "";
+            bool tellsBeat = beat != null && (agenda.IsOwn(chosen) || !opensUp && !chosen.Holds && !full && beat.Offers.Count == 0
+                || opensUp && (chosen.Id == ConversationAgenda.Care || chosen.Id == ConversationAgenda.AsksOn || chosen.Id == ConversationAgenda.Confided)
+                || afterMoment && chosen.Id == ConversationAgenda.Heard);
+            if (tellsBeat)
+                states.Tell();
+            else if (beat != null)
+                states.Wait();
+            // A story goes on: its own text instead of what the player's line would call for.
+            if (tellsBeat && beat.Text != null && !opensUp && !agenda.IsOwn(chosen) && chosen.Id != ConversationAgenda.Heard)
+                chosen = new AgendaItem { Id = ConversationAgenda.Beat, Asks = beat.Asks, Text = beat.Text };
+            bare = agenda.IsOwn(chosen) || tellsBeat ? 0 : bare + 1;
             Prompted = chosen.Id;
             mayAsk = chosen.Asks;
-            bool bringsUp = agenda.IsOwn(chosen);
+            bool bringsUp = agenda.IsOwn(chosen) || chosen.Id == ConversationAgenda.Beat;
             string note = " " + (bringsUp ? agenda.Before(asksUs ? question : null) + " " : "") + chosen.Text;
             // Quoted, or the answer drifts to the topic in general ("since when?" - "It just feels wrong"),
             // to the text of this note, or to something nobody said. Ordinary talk needs no quote: the line is
@@ -482,7 +539,7 @@ namespace Dialog
                     break;
                 case ConversationAgenda.Feeling:
                     told.NoteCueRequest(cue);
-                    note += " " + cue.Description;
+                    note += cue.Says.Count > 0 ? $" \"{cue.Says[random.Next(cue.Says.Count)]}\"" : " " + InFirstPerson(cue.Description);
                     break;
                 case ConversationAgenda.Moment:
                     Practice.Ask(moment);
@@ -513,6 +570,8 @@ namespace Dialog
                     note += TruthFor(playerMessage, false);
                     break;
             }
+            if (opensUp && tellsBeat && beat.Text != null)
+                note += " " + beat.Text;
 
             note += quoted;
             List<string> labels = told.ToldLabels(spoken);
@@ -520,6 +579,49 @@ namespace Dialog
                 note += " You have already told them about: " + string.Join("; ", labels) + ". Do not bring any of it up again unless they ask about it.";
             return note;
         }
+
+        // What the character could bring up in this state, with the number of turns each has been waiting.
+        Dictionary<string, int> OwnThings(List<string> offers, Disclosure today, PracticeMoment moment, EmotionalCue cue, bool story,
+            bool willing, bool asksNews, out InitiativeMove move, out List<CuriosityAsk> asks)
+        {
+            var own = new Dictionary<string, int>();
+            int waited = agenda.TurnsOnThread(PlayerTurns);
+            // One question about them at a time.
+            bool mayAskBack = !LastNpcReplyAskedQuestion();
+            move = willing && offers.Contains(ConversationAgenda.Move) ? NextMove(mayAskBack) : null;
+            asks = willing && mayAskBack && offers.Contains(ConversationAgenda.Ask) ? NextAsks() : new List<CuriosityAsk>();
+            if (moment != null)
+                own[ConversationAgenda.Moment] = asksNews ? AskedForIt : PlayerTurns - Practice.DueFrom;
+            if (today != null)
+                own[ConversationAgenda.Today] = asksNews ? AskedForIt : PlayerTurns - todayTurn;
+            if (cue != null)
+                own[ConversationAgenda.Feeling] = Math.Max(0, PlayerTurns - cue.ByTurn);
+            if (skipped != null && willing)
+                own[ConversationAgenda.Return] = PlayerTurns - skippedTurn;
+            if (story)
+                own[ConversationAgenda.Story] = waited;
+            if (move != null)
+                own[ConversationAgenda.Move] = waited;
+            if (asks.Count > 0)
+                own[ConversationAgenda.Ask] = waited;
+            foreach (string id in own.Keys.Where(id => !offers.Contains(id)).ToList())
+                own.Remove(id);
+            return own;
+        }
+
+        // "Your parents do not support your music" -> "My parents do not support my music". The model sometimes says
+        // the sentence just as it stands in the note.
+        static string InFirstPerson(string text)
+        {
+            foreach (KeyValuePair<string, string> word in new Dictionary<string, string>
+                { ["you are"] = "I am", ["you were"] = "I was", ["yourself"] = "myself", ["yours"] = "mine", ["your"] = "my", ["you"] = "I" })
+                text = Regex.Replace(text, @"\b" + word.Key + @"\b", m => char.IsUpper(m.Value[0]) ? char.ToUpperInvariant(word.Value[0]) + word.Value.Substring(1) : word.Value,
+                    RegexOptions.IgnoreCase);
+            return text;
+        }
+
+        // Whether the character is telling what weighs on them.
+        bool OpensUp => states.Current.Beats.Any(b => b.Offers.Contains(ConversationAgenda.Feeling));
 
         // What is behind the feeling they ask about: the next detail they do not know yet. The first
         // one comes out as soon as the two are on speaking terms, the deeper ones as rapport allows and only
@@ -554,8 +656,16 @@ namespace Dialog
         // Words next to the question that can be a reaction to what the character told.
         const int MinKindWords = 4;
         // How far the rapport may sink below its start before a cold character keeps their moments to themselves.
-        const int PracticeSlack = 10;
+        const int PracticeSlack = 18;
         const int MaxTodayRequests = 2;
+        // So many turns before its time a worry comes out if they like the player, and after so many turns they come
+        // back to one that was passed over.
+        const int SoonerWhenWarm = 3, ReturnAfter = 3;
+        // Counts like so many turns of waiting: the player asked how their day was, or for a story.
+        const int AskedForIt = 10;
+        // So many replies in a row without anything of the character's own: after several questions at once or while
+        // they have something to tell, and otherwise after longer lines. Some players only write long lines.
+        const int MaxBareAnswers = 1, MaxBareReplies = 2;
 
         // A move not used yet.
         InitiativeMove NextMove(bool mayAsk)

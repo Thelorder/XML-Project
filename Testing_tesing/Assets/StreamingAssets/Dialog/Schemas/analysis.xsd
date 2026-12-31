@@ -409,6 +409,79 @@
     <xs:restriction base="xs:decimal"><xs:minInclusive value="0"/><xs:maxInclusive value="100"/></xs:restriction>
   </xs:simpleType>
 
+  <!-- A finite state machine: where the conversation stands, and what comes next -->
+  <xs:simpleType name="Fact">
+    <xs:restriction base="xs:string">
+      <!-- The player's line: the last one, unkind, a goodbye, asks what is wrong, asks how the day was or for a story,
+           tells something about the player, asks at most one thing -->
+      <xs:enumeration value="last"/>
+      <xs:enumeration value="hurt"/>
+      <xs:enumeration value="leaves"/>
+      <xs:enumeration value="asks_worry"/>
+      <xs:enumeration value="asks_news"/>
+      <xs:enumeration value="shares"/>
+      <xs:enumeration value="calm"/>
+      <!-- The character: let a worry show, has one that is due, has something to tell, has a <Moment> for the
+           player's practice, began to open up and was passed over -->
+      <xs:enumeration value="showed"/>
+      <xs:enumeration value="worry"/>
+      <xs:enumeration value="news"/>
+      <xs:enumeration value="moment"/>
+      <xs:enumeration value="passed_over"/>
+      <!-- The state: all beats told, a beat had to wait twice in a row -->
+      <xs:enumeration value="done"/>
+      <xs:enumeration value="strayed"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Facts">
+    <xs:list itemType="Fact"/>
+  </xs:simpleType>
+  <xs:simpleType name="OwnIds">
+    <xs:list itemType="OwnId"/>
+  </xs:simpleType>
+  <!-- A transition: taken when all facts are true -->
+  <xs:complexType name="GoType">
+    <!-- Has to be the id of a State, see StateExists below -->
+    <xs:attribute name="to" type="IdType" use="required"/>
+    <xs:attribute name="if" type="Facts"/>
+    <!-- Only after so many replies in this state -->
+    <xs:attribute name="after" type="xs:positiveInteger"/>
+    <!-- The beat to begin with -->
+    <xs:attribute name="beat" type="xs:positiveInteger" default="1"/>
+  </xs:complexType>
+  <xs:complexType name="StatesType">
+    <xs:sequence>
+      <!-- From every state, before the state's own -->
+      <xs:element name="Go" type="GoType" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="State" minOccurs="2" maxOccurs="20">
+        <xs:complexType>
+          <xs:sequence>
+            <!-- For the model, with every reply in this state -->
+            <xs:element name="Text" type="NonEmptyText" minOccurs="0"/>
+            <xs:element name="Beat" minOccurs="0" maxOccurs="6">
+              <xs:complexType>
+                <xs:simpleContent>
+                  <xs:extension base="xs:string">
+                    <xs:attribute name="offers" type="OwnIds"/>
+                    <!-- The reply may contain a question -->
+                    <xs:attribute name="asks" type="xs:boolean" default="false"/>
+                  </xs:extension>
+                </xs:simpleContent>
+              </xs:complexType>
+            </xs:element>
+            <xs:element name="Go" type="GoType" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+          <xs:attribute name="id" type="IdType" use="required"/>
+          <!-- What the character may bring up here -->
+          <xs:attribute name="offers" type="OwnIds"/>
+          <!-- true = the conversation goes back to the state it came from -->
+          <xs:attribute name="aside" type="xs:boolean" default="false"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="start" type="IdType" use="required"/>
+  </xs:complexType>
+
   <!-- A priority queue: decides what the character's next reply is about -->
   <xs:complexType name="AgendaType">
     <xs:sequence>
@@ -613,6 +686,7 @@
         <xs:element name="SecondLook" type="SecondLookType" minOccurs="0" maxOccurs="unbounded"/>
         <xs:element name="Recognition" type="RecognitionType" minOccurs="0"/>
         <xs:element name="Agenda" type="AgendaType"/>
+        <xs:element name="States" type="StatesType"/>
         <xs:element name="Report" type="ReportType" minOccurs="0"/>
         <xs:element name="Memory" type="MemoryType" minOccurs="0"/>
         <xs:element name="Techniques" type="TechniquesType" minOccurs="0"/>
@@ -638,6 +712,19 @@
       <xs:selector xpath="Agenda/Thread|Agenda/Own"/>
       <xs:field xpath="@id"/>
     </xs:unique>
+    <!-- Every transition leads to a state that exists, and so does the start -->
+    <xs:key name="StateKey">
+      <xs:selector xpath="States/State"/>
+      <xs:field xpath="@id"/>
+    </xs:key>
+    <xs:keyref name="StateExists" refer="StateKey">
+      <xs:selector xpath="States/Go|States/State/Go"/>
+      <xs:field xpath="@to"/>
+    </xs:keyref>
+    <xs:keyref name="StartExists" refer="StateKey">
+      <xs:selector xpath="States"/>
+      <xs:field xpath="@start"/>
+    </xs:keyref>
     <!-- A rule can only add a behaviour that exists -->
     <xs:key name="BehaviourKey">
       <xs:selector xpath="Behaviours/Behaviour"/>

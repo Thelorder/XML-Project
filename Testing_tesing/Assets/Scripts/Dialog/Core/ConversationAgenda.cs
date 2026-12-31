@@ -12,11 +12,12 @@ namespace Dialog
     //   - the thread the player is on (<Thread> in analysis.xml). A question weighs more than a remark.
     //     It loses "fade" with every turn since the character last brought up something themselves;
     //   - something of the character's own (<Own>): a worry, what happened today, a move, a story.
-    //     These get more urgent while they wait.
+    //     These get more urgent while they wait. Which of them are allowed now, and whether it is time for one
+    //     in any case, says the state the conversation is in (ConversationStates).
     // The highest one wins; between own things that are nearly as urgent, chance decides. When it is one
     // of the character's own, that becomes the new thread and the player's next lines about it count in
-    // full again. A thread that "holds" is never interrupted. Each character can have their own numbers
-    // and texts (<Agenda> in the character's XML).
+    // full again. A thread that "holds" is never interrupted. What the player asked is answered first in any
+    // case. Each character can have their own numbers and texts (<Agenda> in the character's XML).
     public class ConversationAgenda
     {
         public const string Care = "care";
@@ -52,6 +53,8 @@ namespace Dialog
         public const string Return = "return";
         // Something that calls for the technique the player is practising (PracticeMoments).
         public const string Moment = "moment";
+        // Neither: the next beat of a state (ConversationStates) that has a text of its own.
+        public const string Beat = "beat";
 
         readonly AgendaRules rules;
         readonly Random random;
@@ -76,16 +79,19 @@ namespace Dialog
         public bool IsOwn(AgendaItem item) => rules.Own.Contains(item);
         public string Before(string question) => question != null ? rules.AnswerFirst.Replace("{question}", question) : rules.React;
 
+        // Whether the player said so much about it that nothing of the character's own fits behind the answer.
+        public bool IsFull(string thread, int words) => Thread(thread) is AgendaItem t && t.HoldsFrom > 0 && words >= t.HoldsFrom;
+
         // own: what the character could bring up, with the number of turns each has been waiting.
-        // words: how much the player said. urgent: does not wait behind a long answer (HoldsFrom) any more.
-        public AgendaItem Choose(string thread, int turn, IEnumerable<KeyValuePair<string, int>> own, int words, string urgent = null)
+        // full: the player's line leaves no room for it. due: it is time for one of them, whatever the thread weighs.
+        public AgendaItem Choose(string thread, int turn, IEnumerable<KeyValuePair<string, int>> own, bool full, bool due)
         {
             AgendaItem best = Thread(thread);
             if (best == null)
                 return null;
             float priority = best.Priority - (best.Fades ? rules.Fade * Math.Max(0, turn - threadStart - 1) : 0);
-            Reason = $"{thread} {priority:0.0}";
-            bool holds = best.Holds || best.HoldsFrom > 0 && words >= best.HoldsFrom;
+            Reason = $"{thread} {priority:0.0}{(full ? " full" : "")}{(due ? " due" : "")}";
+            bool holds = best.Holds || full;
             var ready = new List<KeyValuePair<AgendaItem, float>>();
             foreach (KeyValuePair<string, int> waiting in own)
             {
@@ -94,7 +100,7 @@ namespace Dialog
                     continue;
                 float urgency = item.Priority + item.Grow * waiting.Value;
                 Reason += $", {item.Id} {urgency:0.0}";
-                if (urgency > priority && (!holds || item.Id == urgent && !best.Holds))
+                if (!holds && (due || urgency > priority))
                     ready.Add(new KeyValuePair<AgendaItem, float>(item, urgency));
             }
             if (ready.Count > 0)
@@ -151,7 +157,7 @@ namespace Dialog
 
         const int ThinWords = 3;
         const int ShortQuestion = 8;
-        const int ShareWords = 10;
+        public const int ShareWords = 10;
         static readonly Regex AboutThemselves = new Regex(@"\b(i|im|ive|my|me|myself)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         // Also without a question mark: "so how does the reading of people normally go".
@@ -192,7 +198,8 @@ namespace Dialog
             @"|\b(you|u) (ok|okay|alright|all right)\s*\?|\bare (you|u) feeling (down|low|bad|off|unwell|lonely|stressed)\b" +
             // "you don't sound happy", "you dont look comfortable at all"
             @"|\b(you|u) (dont|don't|don’t|do not|didnt|didn't|didn’t) (really )?(seem|look|sound)\b[^.!?]*\b(happy|ok|okay|alright|fine|comfortable|well|yourself|(want|wanna) (to )?be here)\b" +
-            @"|\bwhat('?s| is)? (wrong|bothering|worrying|weighing|on your mind|the matter|going on with you)\b" +
+            // "what's wrong with you" is mostly no concern at all
+            @"|\bwhat('?s| is)? (wrong(?! with (you|u)\b)|bothering|worrying|weighing|on your mind|the matter|going on with you)\b" +
             @"|\b(you|u) (look|seem|sound)\b[^.!?]*\b(tired|sad|worried|down|nervous|anxious|exhausted|tense|troubled|stressed|carr(y|ies)|weight|weigh)\b" +
             @"|\b(want|wanna|like) (to )?(talk|tell me) (a bit |more )?about (it|that)\b" +
             @"|\bhow (are|r|do) (you|u) feel(ing)? about (it|that|this|tonight|saturday)\b" +
@@ -244,24 +251,36 @@ namespace Dialog
                 .Any(sentence => PlainInsult.IsMatch(sentence.Value) && !NotAnInsult.IsMatch(sentence.Value));
 
         static readonly Regex HowAreYou = new Regex(
-            @"\bhow (are|r) (you|u)\b(?! feeling about)|\bhow('?s| is| was| has)? (your|ur) (day|evening|night|week|shift)\b|\bhow have you been\b",
+            @"\bhow (are|r) (you|u)\b(?! feeling about)|\bhow('?s| is| was| has)? (your|ur) (day|evening|night|week|shift)\b|\bhow('?s| is| was| has) (the|this) (day|evening|night|week|shift) (going|been|treating)\b"
+            + @"|\bhow('?s| is) (work|life|business|everything) (treating|going)\w?\b|\bhow have you been\b|\b(did|has) (anything|something|smth|sth)( \w+)? happen(ed)?( to (you|u))? (today|tonight|this evening)\b|\b(anything|something|what'?s) (new|exciting|interesting|funny) (today|tonight|with (you|u))\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         // "how was your day?": the best moment for what happened today.
         public static bool AsksAboutTheirDay(string spoken) => HowAreYou.IsMatch(spoken ?? "");
 
+        // "would you share another story?", "tell me something about yourself"
+        public static bool AsksForStory(string spoken) => StoryWish.IsMatch(spoken ?? "");
+
+        static readonly Regex StoryWish = new Regex(
+            @"(\bhear|(?<!\b(i|i've|ive|i'll|ill|i'd|me|we|let me) )\b(share|tell|got|know|have))\b( (me|us|you|u|to|any|a|an|another|one|some|more|other|good|funny|of|your|ur))* (story|stories|storys)\b"
+            + @"|\btell (me|us)( (a bit|a little|a lil|more|something|smth|sth))* about (yourself|urself|you|u)\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
         // "im excited to see you play" is no goodbye: "see you" has to end there, or a time or a name follows.
         public static readonly Regex SaysGoodbye = new Regex(@"\b(bye|goodbye|(?<!\b(a|the) )good ?night|(?<!\b(nice|good|great|lovely|happy|glad|love|i|can|could|you|t|not|to|wanna) (to )?)see (you|ya|u)(?=\W*$|\s*[.,!?;:)*]|\s+(around|later|soon|tomorrow|tonight|again|next|then|on \w+day|maybe|\w+day|marcus|maya|lily)\b)|hope(fully)? (to |ill |i will |i |we |we will )?see (you|ya|u) (around|later|soon|tomorrow|again|next)|take care(?! of (?!yourself))|(?<!\b(you|they|he|she) )(got to|gotta|have to|need to) (go|run|leave|head|catch)|nice (talking|meeting)|(was|been) (nice|great|lovely|good) (talking|meeting)|(come|be) back (next|tomorrow|soon|again)|catch (my|the) (bus|train)|our last meeting|this was (really )?(fun|nice|great|lovely)|(?<!\byou )have a (good|nice|great|lovely) (day|evening|night|one))\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-        // What they asked, to be answered: the last few questions, or null if there is no question mark.
-        public static string Questions(string spoken)
+        // What they asked or ordered, in their own words: sentences with a question mark, and "something warm pls".
+        public static List<string> Questions(string spoken)
         {
-            List<string> all = Regex.Matches(spoken ?? "", @"[^.!?\n]*\?").Cast<Match>().Select(m => m.Value.Trim()).Where(q => q.Length > 5).ToList();
-            return all.Count == 0 ? null : string.Join(" ", all.Skip(all.Count - MaxQuestions));
+            return Regex.Matches(spoken ?? "", @"[^.!?\n]+\??").Cast<Match>().Select(m => m.Value.Trim())
+                .SelectMany(s => s.EndsWith("?") ? new[] { s } : s.Split(',').Where(part => Order.IsMatch(part)).Select(part => part.Trim() + "?"))
+                .Where(q => q.Length > 5).ToList();
         }
 
-        const int MaxQuestions = 3;
+        static readonly Regex Order = new Regex(
+            @"\b(pls|plz|please)\b|\b(one more|another) (drink|beer|one|round|glass|coffee|tea|cola|coke|water|wine|shot)\b|\b(can|could|may) i (get|have|order)\b|\b(ill|i'll|i will) (have|take)\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         // How many things that is.
         public static int CountOf(string questions) => questions == null ? 0 : Math.Max(1, questions.Count(c => c == '?'));

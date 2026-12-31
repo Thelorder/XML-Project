@@ -474,7 +474,7 @@
     <Say strike="false" reply="admits">truth is i am a little jealous, i never stay with anything longer than two weeks</Say>
     <Say strike="false">i think you only get good at things when nobody is watching you</Say>
     <Say strike="false" about="chess|game|games|move|moves|piece|pieces|board|endgame|endgames|pawn|play|playing">what do you like so much about it? like what keeps you coming back to the same 64 squares</Say>
-    <Say strike="false" reply="thanks|confided|feeling|today|ask">thank you for telling me, and for not throwing a piece at me before haha</Say>
+    <Say strike="false" reply="thanks|beat|confided|feeling|today|ask">thank you for telling me, and for not throwing a piece at me before haha</Say>
     <Say strike="false">okay i have to catch my tram. good luck with the next game!</Say>
   </Conversation>
   <Conversation id="lily_jab_and_sorry" character="lily" maxStrikes="1" maxPush="0" maxWords="35" maxSeems="1">
@@ -486,7 +486,7 @@
     <Say strike="false" reply="admits">i think i say stupid things when im nervous, and i am always nervous with new people</Say>
     <Say strike="false" about="song|songs|write|writing|line|lines|word|words|chord|chords|guitar|melody|start|night">so what is it like to write a song? i would not even know where to start</Say>
     <Say strike="false" reply="praise">you explain it so well, really. i could listen to that for an hour</Say>
-    <Say strike="false" reply="thanks|confided|feeling|today|ask">thanks for letting me stay here even after that</Say>
+    <Say strike="false" reply="thanks|beat|confided|feeling|today|ask">thanks for letting me stay here even after that</Say>
     <Say strike="false">i go back to them now, they are waving. i will clap the loudest</Say>
   </Conversation>
   <Conversation id="marcus_jab_and_sorry" character="marcus" maxStrikes="1" maxPush="0" maxWords="45" maxSeems="1">
@@ -498,7 +498,7 @@
     <Say strike="false" reply="admits">i think im just in a bad mood because i lost my job on monday and i didnt tell anybody yet</Say>
     <Say strike="false">i always thought people who talk to bartenders are a cliche and now look at me haha</Say>
     <Say strike="false" about="home|listen|listening|problems|door|walk|sleep|night|people|leave|carry|bar">how do you do it, listening to everybodys problems and then going home?</Say>
-    <Say strike="false" reply="thanks|confided|feeling|today|ask">thank you marcus, that helped more than you think</Say>
+    <Say strike="false" reply="thanks|beat|confided|feeling|today|ask">thank you marcus, that helped more than you think</Say>
     <Say strike="false">okay i should go home and finally tell my family. have a good night</Say>
   </Conversation>
   <!-- ===== The player practises a technique ===== -->

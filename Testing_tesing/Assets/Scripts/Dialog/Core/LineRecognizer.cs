@@ -60,7 +60,7 @@ namespace Dialog
             call.Current = chooser.Choose("You read a conversation between {name} and a stranger. Decide what the stranger is doing with their latest message. "
                 + "Choose the ONE kind that {name} would have to answer first.", kinds, line, (id, sure, asked) =>
             {
-                Wants = FromTheirLine(asked, playerMessage);
+                Wants = Complete(asked, playerMessage, before);
                 Answers = $"{id} {sure:0.00}";
                 LineKind kind = kinds.Find(k => k.Id == id);
                 if (kind == null || sure < (afterHurt ? kind.SureAfterHurt : kind.Sure))
@@ -81,13 +81,33 @@ namespace Dialog
             return call;
         }
 
-        // The model sometimes answers with a question of its own ("What can I get you?"): something of it has to be theirs.
-        static string FromTheirLine(string wants, string playerMessage)
+        const int MaxWants = 3;
+
+        // What they asked or ordered, as they typed it; null = nothing.
+        public static string InTheirWords(string spoken)
+        {
+            List<string> all = ConversationAgenda.Questions(spoken);
+            return all.Count == 0 ? null : string.Join(" ", all.Take(MaxWants));
+        }
+
+        // The model sometimes writes down a question of its own ("What can I get you?"), often the character's last
+        // one: something of it has to be the player's. And it overlooks one now and then, mostly an order between
+        // two questions: that one is added as they typed it.
+        static string Complete(string wants, string playerMessage, string before)
         {
             if (string.IsNullOrWhiteSpace(wants))
                 return null;
-            HashSet<string> theirs = Stems(playerMessage);
-            return ConversationAgenda.Asks(ActionText.Spoken(playerMessage)) || Stems(wants).Any(theirs.Contains) ? wants.Trim() : null;
+            string spoken = ActionText.Spoken(playerMessage);
+            HashSet<string> theirs = Stems(spoken), last = Stems(before ?? "");
+            bool asks = ConversationAgenda.Asks(spoken);
+            // "I'd really like to hear you" is no "Would you like to hear me?"
+            if (!asks)
+                wants = Regex.Replace(wants, @"\bwould you\b[^?]*\??", "", RegexOptions.IgnoreCase);
+            List<string> all = Regex.Matches(wants, @"[^?]+\??").Cast<Match>().Select(m => m.Value.Trim()).Where(w => w.Length > 1)
+                .Where(w => Stems(w).Any(theirs.Contains) || asks && !(before ?? "").Contains(w) && !(Stems(w).Any() && Stems(w).All(last.Contains))).ToList();
+            var known = new HashSet<string>(all.SelectMany(Stems));
+            all.AddRange(ConversationAgenda.Questions(spoken).Where(q => Stems(q).Any() && !Stems(q).Any(known.Contains)));
+            return all.Count == 0 ? null : string.Join(" ", all.Take(MaxWants));
         }
 
         static readonly HashSet<string> Common = new HashSet<string>("you your the and what how who why when where can are does did for with this that have has would could will about from get got".Split(' '));
