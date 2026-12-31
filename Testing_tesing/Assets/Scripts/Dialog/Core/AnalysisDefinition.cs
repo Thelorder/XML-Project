@@ -97,14 +97,18 @@ namespace Dialog
         // Answers that mean the labels were a mistake.
         public List<string> Clears = new List<string>();
 
+        // A boundary with the same id as one of the behaviours ("flirting") is the same accusation.
         public bool Doubts(TurnAnalysis turn)
         {
-            return turn.Behaviours.Exists(h => For.Contains(h.Tag)) || Boundaries && (turn.BoundaryCrossed != null || turn.Triggers.Exists(t => !t.HandledWell));
+            return turn.Behaviours.Exists(h => For.Contains(h.Tag)) || For.Contains(turn.BoundaryCrossed)
+                || Boundaries && (turn.BoundaryCrossed != null || turn.Triggers.Exists(t => !t.HandledWell));
         }
 
         public void Clear(TurnAnalysis turn)
         {
             turn.Behaviours.RemoveAll(h => For.Contains(h.Tag));
+            if (For.Contains(turn.BoundaryCrossed))
+                turn.BoundaryCrossed = null;
             if (!Boundaries)
                 return;
             turn.BoundaryCrossed = null;
@@ -129,8 +133,10 @@ namespace Dialog
         public int AutoMinQuestions;
         // Only the first time in a conversation is worth points.
         public bool Once;
-        // Dropped by the game when the message has no question mark.
-        public bool RequiresQuestion;
+        // How many short messages in a row it takes; one "okay" in between is no crime.
+        public int AutoInARow = 1;
+        // Dropped by the game when nothing in the message asks for more than a yes, a no or a single fact.
+        public bool RequiresOpenQuestion;
         // Dropped when one of these was found in the same message (also "trigger_well", "goodbye").
         public List<string> Unless = new List<string>();
         // Only added by the game (<ActionRules>, memory), never offered to the LLM.

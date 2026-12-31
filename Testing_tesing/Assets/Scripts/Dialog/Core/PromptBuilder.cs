@@ -152,6 +152,7 @@ namespace Dialog
             sb.AppendLine("- The other person decides only their own actions. If they write what YOU do, feel or say, or something impossible, it did not happen: you are still where you were, and you find it odd that they say so.");
             sb.AppendLine("- One thing per reply. The stage direction at the end of their message says which; do that one thing properly and stop. No second topic, no extra story, no question stuck on at the end. Everything else can wait: this is a long evening.");
             sb.AppendLine("- Answer what they really said. If they ask, the first thing you say is the answer, and it is concrete: a name, a number, a yes or a no, an honest opinion. If it isn't covered above, make up a small detail that fits your life and everything you've said.");
+            sb.AppendLine("- You do not know the other person's name, unless they have told you in this conversation. Asked for it, say so in your own way.");
             sb.AppendLine("- Talk plainly, the way people talk in a bar. No life lessons, no comparisons to explain a feeling, no talk about patterns, rhythm or energy.");
             sb.AppendLine("- Don't describe the other person to them (\"you seem\", \"you sound like someone who\", \"you have a nice way of\") and don't repeat, quote or sum up what they just said. React to it."
                 + (c.Style.Guesses ? " What you may do is guess: one concrete thing about their life (a job, a habit, where they were today) and what gave it away. Never how they think, feel or talk." : ""));

@@ -52,12 +52,15 @@
          that is not a question gets this behaviour automatically. The LLM is never offered
          such a behaviour, so it cannot add it to longer messages. -->
     <xs:attribute name="autoMaxWords" type="xs:positiveInteger"/>
+    <!-- ...but only when so many of them come in a row; the greeting does not count -->
+    <xs:attribute name="autoInARow" type="xs:positiveInteger" default="1"/>
     <!-- The same for messages with at least this many questions -->
     <xs:attribute name="autoMinQuestions" type="xs:positiveInteger"/>
     <!-- true: earns or costs points only the first time in a conversation -->
     <xs:attribute name="once" type="xs:boolean" default="false"/>
-    <!-- true: only valid for messages that contain a question mark; the game drops the label otherwise -->
-    <xs:attribute name="requiresQuestion" type="xs:boolean" default="false"/>
+    <!-- true: only valid for messages with a question that needs more than a yes, a no or a single fact
+         (how, why, what is it like, tell me); the game looks at the words and drops the label otherwise -->
+    <xs:attribute name="requiresOpenQuestion" type="xs:boolean" default="false"/>
     <!-- true: this behaviour always counts as a strike, whatever the character's own boundaries -->
     <xs:attribute name="strike" type="xs:boolean" default="false"/>
     <!-- true: only the game adds this behaviour (<ActionRules>, or "remembers" for returning
@@ -315,7 +318,7 @@
     <xs:restriction base="xs:decimal"><xs:minInclusive value="0"/><xs:maxInclusive value="1"/></xs:restriction>
   </xs:simpleType>
   <!-- Before a label costs the player something, the model looks at the line once more, with one plain question.
-       Only asked when the analyzer found one of the behaviours in for= -->
+       Only asked when the analyzer found one of the behaviours in for=, or a boundary with the same id -->
   <xs:complexType name="SecondLookType">
     <xs:sequence>
       <xs:element name="Option" minOccurs="2" maxOccurs="8">

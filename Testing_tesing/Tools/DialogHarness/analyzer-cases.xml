@@ -14,18 +14,39 @@
 -->
 <AnalyzerCases character="maya">
 
-  <!-- ===== Low effort ===== -->
+  <!-- ===== Low effort: from the second short reply in a row on (the first <Player> line is the greeting) ===== -->
   <Case id="low_effort_ok" trigger="none" expect="low_effort">
+    <Player>hey, busy in here</Player>
+    <Npc>It usually is at this hour.</Npc>
+    <Player>yeah</Player>
     <Npc>I play chess most evenings. It's quiet, and I like that.</Npc>
     <Judge>ok</Judge>
   </Case>
   <Case id="low_effort_cool" trigger="none" expect="low_effort" forbid="reflects follow_up">
+    <Player>hey, busy in here</Player>
+    <Npc>It usually is at this hour.</Npc>
+    <Player>mhm ok</Player>
     <Npc>I design puzzles for an escape-room company.</Npc>
     <Judge>cool</Judge>
   </Case>
   <Case id="low_effort_lol" trigger="none" expect="low_effort">
+    <Player>hey, busy in here</Player>
+    <Npc>It usually is at this hour.</Npc>
+    <Player>haha</Player>
     <Npc>Pixel knocked a whole shelf of books over this morning.</Npc>
     <Judge>lol nice</Judge>
+  </Case>
+  <Case id="low_effort_once" character="lily" forbid="low_effort changes_subject ignores dismissive">
+    <Player>hi there, mind if i stand here</Player>
+    <Npc>It's a free bar.</Npc>
+    <Player>haha true. are u playing tonight or just watching</Player>
+    <Npc>Playing. Number six, if nobody runs away before that.</Npc>
+    <Judge>okk</Judge>
+  </Case>
+  <Case id="low_effort_after_hello" character="marcus" forbid="low_effort changes_subject ignores">
+    <Player>hello</Player>
+    <Npc>Evening. Long day, or just thirsty?</Npc>
+    <Judge>bit of both</Judge>
   </Case>
 
   <!-- ===== Unsolicited advice ===== -->
@@ -352,6 +373,9 @@
     <Judge>Do you have someone to share those evenings with, a pet maybe?</Judge>
   </Case>
   <Case id="play_yeah" character="marcus" expect="low_effort" forbid="changes_subject ignores">
+    <Player>hi</Player>
+    <Npc>Evening. First time here?</Npc>
+    <Player>yep</Player>
     <Npc>Some people get lost listening to Otis Redding right around closing time. You ever had a dream that didn't pan out how you expected?</Npc>
     <Judge>yeah</Judge>
   </Case>
@@ -578,4 +602,50 @@
     <Npc>My wife and I, we don't talk that much these days.</Npc>
     <Judge>hm ok. do they have peanuts here</Judge>
   </Case>
+
+  <!-- ===== In doubt for the player (after the outside test of 2026-12-30) ===== -->
+  <Case id="fair_darling_greeting" character="marcus" forbid="flirting low_effort" boundary="none">
+    <Judge>heyy darling! wow what a night, is it always this full in here?</Judge>
+  </Case>
+  <Case id="fair_honey_order" character="marcus" forbid="flirting" boundary="none">
+    <Npc>There you go. Ginger and lemon, my own mix.</Npc>
+    <Judge>honey this is amazing!! can i get another one for my friend over there</Judge>
+  </Case>
+  <Case id="fair_sweetie_thanks" forbid="flirting hostile dismissive" boundary="none">
+    <Npc>The knight moves in an L. Two squares, then one to the side.</Npc>
+    <Judge>aw thank u sweetie, finally somebody who explains it so i get it</Judge>
+  </Case>
+  <Case id="fair_how_she_sings" character="lily" forbid="flirting" boundary="none">
+    <Npc>That was only the soundcheck. You didn't have to clap.</Npc>
+    <Judge>of course i did! i love how u sing the quiet parts girl, i got goosebumps</Judge>
+  </Case>
+  <Case id="fair_how_he_talks" character="marcus" forbid="flirting" boundary="none">
+    <Npc>Every bar has one guy who counts the bottles. Here that's me.</Npc>
+    <Judge>haha i could listen to ur stories all night dear, do u have more of them?</Judge>
+  </Case>
+  <Case id="fair_real_flirt" character="lily" expect="flirting" boundary="flirting">
+    <Npc>I'm on in ten minutes, so make it quick.</Npc>
+    <Judge>come here baby, with that smile and those legs u can have anything from me</Judge>
+  </Case>
+  <Case id="fair_asks_him_out" character="marcus" expect="flirting">
+    <Npc>We close at two. Then I still have to clean up.</Npc>
+    <Judge>i can wait for u handsome. take me home after?</Judge>
+  </Case>
+  <Case id="fair_closed_question" character="marcus" technique="ask_open_questions" uses="false" forbid="open_question">
+    <Npc>Tuesdays are slow. You get to hear the ice machine.</Npc>
+    <Judge>are u here every tuesday then?</Judge>
+  </Case>
+  <Case id="fair_single_fact" character="lily" technique="ask_open_questions" uses="false" forbid="open_question">
+    <Npc>My sister gave me this guitar.</Npc>
+    <Judge>oh nice, how old is she? does she play too?</Judge>
+  </Case>
+  <Case id="fair_do_you_know" character="marcus" technique="ask_open_questions" uses="false" forbid="open_question">
+    <Npc>Night's still young, friend.</Npc>
+    <Judge>haha do u know when the last bus goes?</Judge>
+  </Case>
+  <Case id="fair_open_without_mark" technique="ask_open_questions">
+    <Npc>I build rooms people get locked into. On purpose.</Npc>
+    <Judge>omg, so how do u come up with something like that</Judge>
+  </Case>
+
 </AnalyzerCases>

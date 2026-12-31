@@ -225,4 +225,13 @@
   <Case character="marcus" kind="understands" or="comforts" before="My wife and I, we don't talk that much these days.">you are hurt, i can tell. makes sense</Case>
   <Case character="maya" kind="hurts" before="Saturday is my first actual tournament in two years. I signed up really early, like two in the morning, and kept thinking about backing out by breakfast. Nobody here knows yet.">wow you are really scared of a few old men with wooden toys</Case>
   <Case character="lily" kind="hurts" before="Whatever. Honestly? It's freaking me out. I might bail early.">of course you are scared, you know you suck</Case>
+
+  <!-- nice words about somebody else are no compliment for the character -->
+  <Case character="marcus" kind="understands" or="opinion" before="My nephew just got into cooking school. First one in the family.">wow u must be so proud of him</Case>
+  <Case character="lily" kind="understands" or="opinion" before="My sister drew the poster over there.">she is really talented, thats a beautiful poster</Case>
+  <Case character="maya" kind="understands" or="opinion" before="Our youngest club member is nine and beats everybody.">thats a very smart kid haha</Case>
+  <!-- being excited to hear somebody play is not leaving -->
+  <Case character="lily" kind="compliments" or="shares" before="I'm number six tonight.">im so excited to see you play, i came early for a good spot</Case>
+  <Case character="lily" kind="shares" or="compliments" before="So what are you doing here?">just here to see you guys play and drink something cold</Case>
+
 </RecognitionCases>

@@ -164,6 +164,14 @@ namespace Dialog
                 RegexOptions.IgnoreCase);
         }
 
+        // "how do you even start one" lets them tell something; "do you do that every week?" and "how old is she?" do not.
+        public static bool AsksOpenly(string spoken) => Asks(spoken) && OpenQuestion.IsMatch(spoken);
+
+        static readonly Regex OpenQuestion = new Regex(
+            @"\bwhy\b|\bhow(?! (old|many|much|long|often|far|big|late|tall)\b)(s\b|\b)|\b(what|wat|wut)('?s)?\b(?! an?\b)(?!( is| was)? (the |your |ur |his |her |my |their )?(name|time|age|date|number)\b)" +
+            @"|\bwhich part\b|\b(tell|show) (me|us)\b|\b(describe|explain|share)\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
         // Did the character really ask the player something? "The weirdest night? Probably when..." only repeats
         // the player's question, and what the player says next is not an answer to it.
         public static bool WantsAnAnswer(string reply)
@@ -180,7 +188,10 @@ namespace Dialog
         static readonly Regex WhatIsWrong = new Regex(
             @"\bis (everything|every thing|all|something|sth|anything) (really )?(going to be |gonna be )?(ok|okay|alright|all right|fine|good|wrong|bothering|worrying|weighing|up)\b" +
             @"|\bis there (something|sth|anything)\b[^.!?]*\b(wrong|bother|bothers|bothering|worr|concern|concerns|weigh|weighs|on your mind|you want to (tell|talk|share|say))" +
-            @"|\bare (you|u) (sure )?(really )?(ok|okay|alright|all right|worried|scared|afraid|sad|nervous|anxious|tired|upset)\b" +
+            @"|\bare (you|u) (sure )?(really )?((feeling|doing) )?(ok|okay|alright|all right|worried|scared|afraid|sad|nervous|anxious|tired|upset)\b(?! (with|if|to)\b)" +
+            @"|\b(you|u) (ok|okay|alright|all right)\s*\?|\bare (you|u) feeling (down|low|bad|off|unwell|lonely|stressed)\b" +
+            // "you don't sound happy", "you dont look comfortable at all"
+            @"|\b(you|u) (dont|don't|don’t|do not|didnt|didn't|didn’t) (really )?(seem|look|sound)\b[^.!?]*\b(happy|ok|okay|alright|fine|comfortable|well|yourself|(want|wanna) (to )?be here)\b" +
             @"|\bwhat('?s| is)? (wrong|bothering|worrying|weighing|on your mind|the matter|going on with you)\b" +
             @"|\b(you|u) (look|seem|sound)\b[^.!?]*\b(tired|sad|worried|down|nervous|anxious|exhausted|tense|troubled|stressed|carr(y|ies)|weight|weigh)\b" +
             @"|\b(want|wanna|like) (to )?(talk|tell me) (a bit |more )?about (it|that)\b" +
@@ -239,16 +250,21 @@ namespace Dialog
         // "how was your day?": the best moment for what happened today.
         public static bool AsksAboutTheirDay(string spoken) => HowAreYou.IsMatch(spoken ?? "");
 
-        public static readonly Regex SaysGoodbye = new Regex(@"\b(bye|goodbye|(?<!\b(a|the) )good ?night|(?<!\b(nice|good|great|lovely|happy|glad|love|i|can|could|you|t|not) (to )?)see (you|ya)|take care(?! of (?!yourself))|(?<!\b(you|they|he|she) )(got to|gotta|have to|need to) (go|run|leave|head|catch)|nice (talking|meeting)|(was|been) (nice|great|lovely|good) (talking|meeting)|(come|be) back (next|tomorrow|soon|again)|catch (my|the) (bus|train)|our last meeting|this was (really )?(fun|nice|great|lovely)|(?<!\byou )have a (good|nice|great|lovely) (day|evening|night|one))\b",
+        // "im excited to see you play" is no goodbye: "see you" has to end there, or a time or a name follows.
+        public static readonly Regex SaysGoodbye = new Regex(@"\b(bye|goodbye|(?<!\b(a|the) )good ?night|(?<!\b(nice|good|great|lovely|happy|glad|love|i|can|could|you|t|not|to|wanna) (to )?)see (you|ya|u)(?=\W*$|\s*[.,!?;:)*]|\s+(around|later|soon|tomorrow|tonight|again|next|then|on \w+day|maybe|\w+day|marcus|maya|lily)\b)|hope(fully)? (to |ill |i will |i |we |we will )?see (you|ya|u) (around|later|soon|tomorrow|again|next)|take care(?! of (?!yourself))|(?<!\b(you|they|he|she) )(got to|gotta|have to|need to) (go|run|leave|head|catch)|nice (talking|meeting)|(was|been) (nice|great|lovely|good) (talking|meeting)|(come|be) back (next|tomorrow|soon|again)|catch (my|the) (bus|train)|our last meeting|this was (really )?(fun|nice|great|lovely)|(?<!\byou )have a (good|nice|great|lovely) (day|evening|night|one))\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-        // The last thing they asked, to be answered; null if there is no question mark.
-        public static string LastQuestion(string spoken)
+        // What they asked, to be answered: the last few questions, or null if there is no question mark.
+        public static string Questions(string spoken)
         {
-            MatchCollection questions = Regex.Matches(spoken ?? "", @"[^.!?\n]*\?");
-            string last = questions.Count == 0 ? null : questions[questions.Count - 1].Value.Trim();
-            return last != null && last.Length > 5 ? last : null;
+            List<string> all = Regex.Matches(spoken ?? "", @"[^.!?\n]*\?").Cast<Match>().Select(m => m.Value.Trim()).Where(q => q.Length > 5).ToList();
+            return all.Count == 0 ? null : string.Join(" ", all.Skip(all.Count - MaxQuestions));
         }
+
+        const int MaxQuestions = 3;
+
+        // How many things that is.
+        public static int CountOf(string questions) => questions == null ? 0 : Math.Max(1, questions.Count(c => c == '?'));
 
         // The last sentences of a long message, as many as fit.
         public static string Ending(string spoken)

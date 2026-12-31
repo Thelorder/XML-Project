@@ -8,8 +8,8 @@ namespace Dialog
     // Says what the player DOES with a line (apologises, admits something, is unkind, asks, ...), before
     // the character answers it. Word rules only know the wordings somebody thought of: they miss
     // "that was a dumb thing to say, i take it back". The model picks one of the kinds in analysis.xml
-    // and writes down, in clean words, what the player wants to know or have: people type without question
-    // marks ("may i at least watch"). What the reply is about is still decided by ConversationAgenda.
+    // and writes down, in clean words, everything the player wants to know or have: people type without question
+    // marks ("may i at least watch") and ask two things at once. What the reply is about is still decided by ConversationAgenda.
     //
     // A small model also guesses. Its own probabilities tell the guesses from the rest, so each kind says
     // how sure it has to be. Telling a kind player "that stung" is worse than missing a jab: a kind can
@@ -40,7 +40,7 @@ namespace Dialog
         // Everything the model answered to the latest line, with how sure it was; for the tests.
         public string Answers { get; private set; }
 
-        // What the player wants to know or have with the latest line, as a full question; null = nothing.
+        // What the player wants to know or have with the latest line, one or more full questions; null = nothing.
         public string Wants { get; private set; }
 
         // onDone(null) if the model did not answer or was not sure enough: the word rules then decide.

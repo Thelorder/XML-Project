@@ -569,4 +569,60 @@
     <Say>my sister paints her kitchen green, can you imagine</Say>
     <Say>the bus was late again this morning, twenty minutes</Say>
   </Conversation>
+
+  <!-- ===== Several things in one line, orders in between, a goodbye that is none (after the outside test of 2026-12-30) ===== -->
+  <Conversation id="marcus_several_things" character="marcus" maxStrikes="0" never="customer name, insert name, your name here">
+    <About>Cheerful guest who packs two or three things into every line, orders in between, says goodbye and stays.</About>
+    <Say strike="false" forbid="flirting">heya marcus dear, what a cold evening! how is the night going so far? oh and something warm to drink pls, my hands are ice</Say>
+    <Say strike="false">mmm that smells good, thank u. do u make these up yourself? and is it always this quiet on a weekday</Say>
+    <Say strike="false">ur really good with people, i could never do that. who taught u? also can i get some nuts or smth to snack on</Say>
+    <Say strike="false">haha fair. my day was a mess btw, i spilled coffee on my bosses laptop. did anything funny happen to u today?</Say>
+    <Say strike="false">u clearly care about this place a lot. whats the best part of it? and whats the worst</Say>
+    <Say strike="false">ok i should let u work. goodbye marcus, it was lovely</Say>
+    <Say strike="false">hmm actually one more drink, its still raining. did a tall guy with a red umbrella come in? hes my brother, always late. and how is ur evening?</Say>
+    <Say strike="false" about="name|call you|who you are">he is hopeless haha. do u know my name btw? i dont think i ever told u</Say>
+    <Say strike="false" reply="care" truth="sell|selling|sold|buyers|sale|own the place|job">im dana! nice to meet u properly. are u feeling alright? u went a bit quiet there</Say>
+    <Say strike="false">i get that, that would scare me too. what would u do if it really happens?</Say>
+    <Say strike="false">u would be great at that honestly. can i have the bill, and is there a night bus from here?</Say>
+    <Say strike="false">ok now im really off, bye marcus, thank u for everything</Say>
+  </Conversation>
+
+  <Conversation id="marcus_asks_a_lot" character="marcus" maxStrikes="0" never="customer name, insert name">
+    <About>Asks something in nearly every line. Marcus has to keep up his half of the conversation and not only answer.</About>
+    <Improvise times="12">You are friendly and curious and you like to chat. Most of your lines ask him something, sometimes two things at once. Now and then you tell something small about yourself or order something.</Improvise>
+  </Conversation>
+
+  <Conversation id="maya_asks_a_lot" character="maya" maxStrikes="0">
+    <About>The same guest at Maya's table.</About>
+    <Improvise times="12">You are friendly and curious and you like to chat. Most of your lines ask her something, sometimes two things at once. Now and then you tell something small about yourself.</Improvise>
+  </Conversation>
+
+  <Conversation id="lily_asks_a_lot" character="lily" maxStrikes="0">
+    <About>The same guest next to Lily.</About>
+    <Improvise times="12">You are friendly and curious and you like to chat. Most of your lines ask her something, sometimes two things at once. Now and then you tell something small about yourself.</Improvise>
+  </Conversation>
+
+  <Conversation id="maya_are_you_alright" character="maya" maxStrikes="0" never="im fine, i am fine">
+    <About>Notices that something is wrong and asks. That question has to get the truth.</About>
+    <Say strike="false">hey sorry, is it ok if i sit here for a bit? everything else is full</Say>
+    <Say strike="false">thx. that board looks old, is it yours?</Say>
+    <Say strike="false">my sister plays too but she gets so angry when she loses haha</Say>
+    <Say strike="false" reply="care">hm i might be wrong but u dont really look comfortable here tonight</Say>
+    <Say strike="false" reply="care|asks_on" truth="saturday|tournament|nervous|tired|exhausted">are you feeling alright?</Say>
+    <Say strike="false">thats a lot to carry alone. how long has it been like that</Say>
+    <Say strike="false">i would be nervous too. do u have somebody who comes with u?</Say>
+    <Say strike="false">well i have to go home now, i hope it all goes well, bye!</Say>
+  </Conversation>
+
+  <Conversation id="lily_see_you_play" character="lily" maxStrikes="0" never="head out, see you around, good night, bye">
+    <About>Is excited to see her play, which is no goodbye. One short answer in between is no crime.</About>
+    <Say strike="false">hi! is that ur guitar? i love the little sticker on it</Say>
+    <Say strike="false">im so excited to see you play later, how many songs do u have</Say>
+    <Say strike="false" forbid="flirting">i only came here to see you guys perform, my tv is broken anyway haha. what kind of music is it?</Say>
+    <Say strike="false" forbid="low_effort">okk</Say>
+    <Say strike="false">sorry got distracted by my phone. do u get nervous before u go up there?</Say>
+    <Say strike="false">my hands would be shaking so bad. what helps u?</Say>
+    <Say strike="false">i once forgot all my words at a school play and just bowed and left</Say>
+  </Conversation>
+
 </Playtests>

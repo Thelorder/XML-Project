@@ -22,7 +22,7 @@
       <Explain>You picked up something they had just said. That shows you were listening, not only waiting for your turn.</Explain>
       <Example>You mentioned a club - how long have you been playing there?</Example>
     </Behaviour>
-    <Behaviour id="open_question" polarity="positive" rapport="2" criterion="question_quality" requiresQuestion="true">
+    <Behaviour id="open_question" polarity="positive" rapport="2" criterion="question_quality" requiresOpenQuestion="true">
       <Description>Asks an open question that invites more than a yes/no answer.</Description>
       <Explain>Your question could not be answered with yes or no, so it gave them room to tell you something.</Explain>
       <Example>What got you into designing puzzles in the first place?</Example>
@@ -88,10 +88,11 @@
       <Description>Does not respond to a question or point the other person just made.</Description>
       <Explain>They asked or told you something and got no answer. Even "I'm not sure" is better than nothing.</Explain>
     </Behaviour>
-    <!-- autoMaxWords: the model misses "ok"/"cool" too often, so very short non-questions are tagged by the game -->
-    <Behaviour id="low_effort" polarity="negative" rapport="-3" criterion="clarity" autoMaxWords="3">
+    <!-- autoMaxWords: the model misses "ok"/"cool" too often, so very short non-questions are tagged by the game;
+         autoInARow: one "okay" is how people talk, only the second one in a row lets the other person do all the work -->
+    <Behaviour id="low_effort" polarity="negative" rapport="-3" criterion="clarity" autoMaxWords="3" autoInARow="2">
       <Description>A very short, generic or empty reply that adds nothing ("ok", "cool", "nice", "lol").</Description>
-      <Explain>Such a short reply gives them nothing to hold on to. Add one thing: what you think, or what you would like to know.</Explain>
+      <Explain>Several replies this short in a row give them nothing to hold on to. Add one thing: what you think, or what you would like to know.</Explain>
       <Example>ok</Example>
       <Example>cool cool</Example>
     </Behaviour>
@@ -142,7 +143,7 @@
 
     <!-- ===== Character-dependent ===== -->
     <Behaviour id="flirting" polarity="neutral" rapport="0" criterion="boundaries">
-      <Description>Compliments the other person's looks or makes romantic or suggestive remarks.</Description>
+      <Description>Praises the other person's looks, or clearly shows romantic or sexual interest. A friendly "darling", "dear", "honey" or "sweetie" alone is not flirting, and neither is liking how they talk or what they do.</Description>
       <Explain>A compliment about looks or a romantic remark. Some people enjoy it, others feel uneasy, so watch how they react.</Explain>
       <Example>You have really pretty eyes, you know that?</Example>
     </Behaviour>
@@ -312,6 +313,13 @@
     <Option id="about_the_talk" clears="true">it is about the two of them talking: saying hello or goodbye, leaving, thanking, apologising, explaining themselves</Option>
     <Option id="new_topic">it starts something that has nothing to do with {name}'s line and leaves that line hanging</Option>
   </SecondLook>
+  <!-- A cheerful guest who calls everybody darling was told that they flirt -->
+  <SecondLook for="flirting" alone="true" question="A stranger says this to {name} in a bar. What does it show?">
+    <Option id="attraction">that they are attracted to {name}: praise for {name}'s face, eyes, smile or body, wanting a date, a kiss or to take {name} home, or something suggestive</Option>
+    <Option id="pet_name" clears="true">only a friendly manner of speaking: "darling", "dear", "honey", "sweetie", "girl" or "love" in a greeting, thanks, an order or a question about something else</Option>
+    <Option id="likes_them" clears="true">that they like {name} as a person, or how {name} talks, sings, works or thinks</Option>
+    <Option id="nothing" clears="true">nothing of the kind: an ordinary question, answer, story or joke</Option>
+  </SecondLook>
 
   <!--
     What a player can do with a line. Before every reply the model picks the ONE kind the character would
@@ -329,7 +337,7 @@
          what they want. The reply then gets a clean question to answer. Without the yes or no first it made up a
          question for lines that ask nothing ("at least i can rest a bit here" became "When can I come and rest?"). -->
     <Asks>"yes" if the stranger asks {name} a question or for something in this message, also in the middle of it, or typed without a question mark ("you sell tea", "first time here"); "no" if they only tell, answer or comment.</Asks>
-    <Wants>the question or request {name} now has to answer, as ONE full question in correct English, spoken by the stranger, that can be understood on its own ("anyone sitting here" becomes "Is this seat free?", "and why that" about a song becomes "Why did you write that song?"). Leave it empty ("") if the stranger asks {name} for nothing.</Wants>
+    <Wants>every question or request in this message that {name} has to answer, at most three, one after the other. Each is a full question in correct English, spoken by the stranger, that can be understood on its own ("anyone sitting here" becomes "Is this seat free?", "and why that" about a song becomes "Why did you write that song?", "a beer pls. busy today" becomes "Can I have a beer? Is it busy today?"). The same thing asked twice is one question. Leave it empty ("") if the stranger asks {name} for nothing.</Wants>
     <Kind id="apologises" thread="apology" sure="0.98" sureAfterHurt="0.6">
       <Description>says sorry to {name} for something the stranger said or did to {name}, also without the word sorry</Description>
       <Example>i shouldnt have laughed at ur shoes</Example>
@@ -354,7 +362,7 @@
       </Check>
     </Kind>
     <Kind id="compliments" thread="praise" sure="0.7">
-      <Description>says something nice about {name} or what {name} does</Description>
+      <Description>says something nice about {name}, or about what {name} does or made; not about somebody else in {name}'s life</Description>
       <Example>ur really good at this</Example>
     </Kind>
     <Kind id="comforts" thread="confided" sure="0.6">
@@ -365,6 +373,7 @@
     <Kind id="understands">
       <Description>puts into words what {name} said, feels or means</Description>
       <Example>so nobody at work knows that</Example>
+      <Example>u must be so proud of ur brother</Example>
       <Example>sounds like she matters a lot to u</Example>
     </Kind>
     <Kind id="thanks" thread="thanks" sure="0.6">
@@ -412,7 +421,7 @@
     <Thread id="care" priority="14" fades="false" holds="true">They noticed that something is on your mind and ask about it. Tell them the truth now, in your own words, plainly, so that a stranger would understand what is going on. No hints, no "I'm fine", nothing else in this reply. This is the truth:</Thread>
     <Thread id="asks_on" priority="13" holds="true">You let show what is on your mind, and they ask something. Answer exactly what they asked, concretely. If it is about that, tell them plainly what is going on, no hints. For this you may use:</Thread>
     <Thread id="confided" priority="10" holds="true">You told them what weighs on you, and this is what they say to it. If they changed the subject instead, simply go along with them. Otherwise stay with it: say honestly what their words do to you, or one more true thing about how it is. No story about something else.</Thread>
-    <Thread id="question" priority="11" fades="false">They asked you something, or want something from you. Answer exactly that, honestly and with one concrete detail, and stay there. If they asked several things, take the one that matters most to them.</Thread>
+    <Thread id="question" priority="11" fades="false">They asked you something, or want something from you. Answer exactly that, honestly and with one concrete detail, and stay there. If they asked for several things, each of them gets its short answer.</Thread>
     <Thread id="answer_and_question" priority="11" fades="false">They answered your question and asked one of their own. Say in a few words what you think of their answer, then answer their question.</Thread>
     <Thread id="answer" priority="7" holdsFrom="10" asks="true">This is their answer to what you asked, and you wanted to know. Reply to exactly what they said, like somebody who listens and is honestly interested in them: say what you think of it, or ask about it. Get right what they mean, also when it is a joke. One or two short, plain sentences.</Thread>
     <Thread id="shares" priority="7" asks="true">They talk about themselves or their evening. Reply to exactly what they said, like somebody who listens and is honestly interested in them: say what you think of it, or ask about it. Get right what they mean, also when it is a joke. One or two short, plain sentences.</Thread>
@@ -429,7 +438,7 @@
     <Goodbye>They are leaving. Say goodbye in one or two sentences, in your own way, and let it show how this conversation was for you. No story, nothing new.</Goodbye>
 
     <React>React to their words in one short sentence.</React>
-    <AnswerFirst>First answer what they asked, in one short sentence: "{question}"</AnswerFirst>
+    <AnswerFirst>First answer what they asked, in a few words: "{question}"</AnswerFirst>
     <Own id="feeling" priority="4" grow="1">Then tell them, in one sentence and with some feeling, what is on your mind this evening:</Own>
     <Own id="today" priority="4" grow="0.75">Then tell them, as news and with some feeling, what happened to you earlier today:</Own>
     <Own id="story" priority="2" grow="0.75">Then tell them one real detail from your life they do not know yet, the one closest to what you two are talking about.</Own>

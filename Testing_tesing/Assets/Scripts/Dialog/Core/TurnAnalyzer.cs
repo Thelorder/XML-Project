@@ -123,7 +123,7 @@ namespace Dialog
             call.Current = client.Chat(request, null,
                 reply =>
                 {
-                    TurnAnalysis result = Parse(reply, playerMessage, turn, transcript.Take(playerIndex).Select(m => m.content).ToList(), transcript[playerIndex].voice?.Tone);
+                    TurnAnalysis result = Parse(reply, playerMessage, turn, transcript.Take(playerIndex).ToList(), transcript[playerIndex].voice?.Tone);
                     result.MessageIndex = playerIndex;
                     string before = playerIndex > 0 ? transcript[playerIndex - 1].content : null;
                     LookAgain(result, before, 0, call, onDone);
@@ -159,10 +159,12 @@ namespace Dialog
             new LineOption { Id = "no", Description = "it does not" },
         };
 
-        // One more question while the player practises something, but only if the labels do not show it already.
+        // One more question while the player practises something, but only if the labels do not show it already
+        // and the words leave it open.
         void LookForTechnique(TurnAnalysis result, string before, CallChain call, Action<TurnAnalysis> onDone)
         {
-            if (result.Failed || Technique?.Check == null || analysis.TechniqueQuestion == null || Technique.IsUsedIn(result.Behaviours.Select(b => b.Tag), false))
+            if (result.Failed || Technique?.Check == null || analysis.TechniqueQuestion == null || Technique.IsUsedIn(result.Behaviours.Select(b => b.Tag), false)
+                || Technique.Shows.TrueForAll(s => analysis.FindBehaviour(s).RequiresOpenQuestion) && !ConversationAgenda.AsksOpenly(ActionText.Spoken(result.PlayerMessage)))
             {
                 onDone(result);
                 return;
@@ -174,8 +176,9 @@ namespace Dialog
             });
         }
 
-        TurnAnalysis Parse(string reply, string playerMessage, int turn, List<string> earlierLines, string voice)
+        TurnAnalysis Parse(string reply, string playerMessage, int turn, List<ChatMessage> earlier, string voice)
         {
+            List<string> earlierLines = earlier.Select(m => m.content).ToList();
             var result = new TurnAnalysis { Turn = turn, PlayerMessage = playerMessage, RawJson = reply, Voice = voice };
             try
             {
@@ -187,8 +190,8 @@ namespace Dialog
                     BehaviourDefinition definition = analysis.FindBehaviour(tag);
                     if (definition == null || result.Behaviours.Any(h => h.Tag == tag))
                         continue;
-                    // Word-count behaviours belong to the game; question-only ones need a question.
-                    if (definition.GameDecides || (definition.RequiresQuestion && !playerMessage.Contains("?")))
+                    // Word-count behaviours belong to the game; so does what an open question is.
+                    if (definition.GameDecides || (definition.RequiresOpenQuestion && !ConversationAgenda.AsksOpenly(ActionText.Spoken(playerMessage))))
                         continue;
                     string evidence = (string)b["evidence"] ?? "";
                     // "evidence": "none" means the model went through the whole list and did NOT find it.
@@ -244,9 +247,9 @@ namespace Dialog
                         result.Cue = "none";
                 }
 
-                ApplyWordCountRules(result);
+                bool thin = ApplyWordCountRules(result, earlier.Where(m => m.role == "user").Skip(1).Select(m => m.content).ToList());
                 ApplyQuestionCountRules(result);
-                DropContradictions(result, (bool?)json["player_says_goodbye"] ?? false, (string)json["player_link"] != "unrelated" || AnswersQuestion(earlierLines.LastOrDefault(), playerMessage));
+                DropContradictions(result, thin, (bool?)json["player_says_goodbye"] ?? false, (string)json["player_link"] != "unrelated" || AnswersQuestion(earlierLines.LastOrDefault(), playerMessage));
                 // Two separate answers have to agree.
                 if ((string)json["player_interest"] != "looks_or_romantic")
                     result.Behaviours.RemoveAll(h => h.Tag == "flirting");
@@ -272,36 +275,40 @@ namespace Dialog
             };
         }
 
+        // A few words that ask nothing. A gesture is an answer too: "*nods slowly*" is not low effort.
+        static bool IsShort(string message, int maxWords) =>
+            !ActionText.HasAction(message) && !message.Trim().EndsWith("?") && ConversationAgenda.WordCount(message) <= maxWords;
+
         // Behaviours with autoMaxWords are decided by counting words, which the model is
         // unreliable at. A reply that short also can't really engage with a topic, so
         // "well" trigger hits are dropped ("lol nice" is not interest in her cat).
-        void ApplyWordCountRules(TurnAnalysis result)
+        // One short reply is an ordinary part of any talk; autoInARow says from which one on it counts.
+        // earlier: the player's lines before this one, without their greeting. Returns whether this one was that short.
+        bool ApplyWordCountRules(TurnAnalysis result, List<string> earlier)
         {
-            // A gesture is an answer too: "*nods slowly*" is not low effort.
-            if (ActionText.HasAction(result.PlayerMessage))
-                return;
             string message = result.PlayerMessage.Trim();
-            int words = message.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Length;
             // Not for questions, the opening greeting ("Hi."), or messages the model already
             // judged negatively ("You're an idiot." is hostile, not low effort).
             // Labels that give way to the short-answer one (unless="low_effort") don't count here:
             // "yeah" is a thin answer, not a change of subject.
             bool AlreadyNegative(BehaviourDefinition b) => result.Behaviours.Any(h =>
                 analysis.FindBehaviour(h.Tag).Polarity == "negative" && !analysis.FindBehaviour(h.Tag).Unless.Contains(b.Id));
-            if (message.EndsWith("?") || result.Turn == 1)
-                return;
+            if (result.Turn == 1)
+                return false;
 
-            bool tagged = false;
+            bool thin = false;
             foreach (BehaviourDefinition b in analysis.Behaviours)
             {
-                if (b.AutoMaxWords <= 0 || words > b.AutoMaxWords || AlreadyNegative(b))
+                if (b.AutoMaxWords <= 0 || !IsShort(message, b.AutoMaxWords) || AlreadyNegative(b))
                     continue;
-                tagged = true;
-                if (result.Behaviours.All(h => h.Tag != b.Id))
+                thin = true;
+                int before = Enumerable.Reverse(earlier).TakeWhile(line => IsShort(line, b.AutoMaxWords)).Count();
+                if (before + 1 >= b.AutoInARow && result.Behaviours.All(h => h.Tag != b.Id))
                     result.Behaviours.Add(new BehaviourHit { Tag = b.Id, Evidence = message, EvidenceFound = true });
             }
-            if (tagged)
+            if (thin)
                 result.Triggers.RemoveAll(t => t.HandledWell);
+            return thin;
         }
 
         // Behaviours with autoMinQuestions: "Where are you from? What do you do? Do you like it?"
@@ -331,7 +338,7 @@ namespace Dialog
         static readonly Regex NoApology = new Regex(@"\bsorry[ ,.!]*(that|it|this|you)('?s)? ?(must|sounds?|is|happened|had|have|feel)\b|\bsorry (to (hear|bother|interrupt|disturb)|for your|about your)\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-        void DropContradictions(TurnAnalysis result, bool goodbye, bool responds)
+        void DropContradictions(TurnAnalysis result, bool thin, bool goodbye, bool responds)
         {
             // The yes/no answers and the labels sometimes disagree about the same feeling.
             // Asking how they feel is not missing it either.
@@ -355,6 +362,9 @@ namespace Dialog
 
             bool triggerWell = result.Triggers.Any(t => t.HandledWell);
             List<string> tags = result.Behaviours.Select(h => h.Tag).ToList();
+            // A thin answer is no change of subject either, also when it is the first one and costs nothing.
+            if (thin)
+                tags.AddRange(analysis.Behaviours.Where(b => b.AutoMaxWords > 0).Select(b => b.Id));
             result.Behaviours.RemoveAll(h =>
             {
                 List<string> unless = analysis.FindBehaviour(h.Tag).Unless;
@@ -432,14 +442,14 @@ namespace Dialog
             sb.AppendLine($"- First ask yourself whose life the words are about. When the player talks about their OWN work, day, feelings or opinions, that is self_disclosure; it is never reflects, acknowledges_emotion or validates, because those are only about what {name} said or feels.");
             sb.AppendLine("- evidence: copy the exact words from the latest player message that show the behaviour.");
             sb.AppendLine($"- about: whose life, feelings or words that evidence is about: \"{BehaviourHit.ThePlayer}\" (\"i am tired of my job\"), \"{name}\" (\"that must have been hard for you\") or \"{BehaviourHit.SomethingElse}\".");
-            sb.AppendLine("- Only use a label when the message clearly shows it. An ordinary friendly question is just open_question (or nothing), not a boundary problem.");
+            sb.AppendLine("- Only use a label when the message clearly shows it. An ordinary friendly question is no boundary problem.");
             sb.AppendLine("- If the latest player message does not relate to what " + name + " just said, label it changes_subject - unless the player is answering a question, agreeing, reassuring, apologising, thanking or ending the conversation with a goodbye.");
             sb.AppendLine($"- Silly or odd messages (asking whether {name} is an AI, giving computer commands, random letters, impossible actions) are never hostile; hostile needs an insult, a threat or contempt for {name}.");
             sb.AppendLine("- A question about something " + name + " just mentioned is follow_up (it can also be open_question).");
             sb.AppendLine($"- npc_hinted_feeling: true only if {name}'s line just before the latest player message hints at one of the feelings listed above.");
             sb.AppendLine("- player_acknowledged_feeling: true only if the latest player message responds to that feeling with understanding or care, or asks how they feel about it. Advice, jokes, a new topic or brushing it off are false.");
             sb.AppendLine($"- player_link: how the latest player message connects to the last line of {character.Name}. \"answers_their_question\" = {character.Name} asked something and this is an answer, however odd or indirect (\"What are you doing here?\" - \"Free pizza! Want a slice?\"). \"reacts_to_their_line\" = it picks up, continues or comments on that line in any way. \"unrelated\" = it would make just as much sense if {character.Name} had said nothing.");
-            sb.AppendLine($"- player_interest: \"looks_or_romantic\" = praises how {character.Name} looks, or is romantic or sexual. \"friendly\" = likes talking to them, finds them interesting or nice, praises what they do, invites them to join in (\"you seem like a cool person\"). \"none\" = neither.");
+            sb.AppendLine($"- player_interest: \"looks_or_romantic\" = praises how {character.Name} looks, or is romantic or sexual. \"friendly\" = likes talking to them, finds them interesting or nice, praises what they do or how they talk, invites them to join in (\"you seem like a cool person\"); a cheerful \"darling\", \"dear\", \"honey\", \"girl\" or \"man\" is no more than that. \"none\" = neither.");
             sb.AppendLine("- player_says_goodbye: true only if the latest player message closes the conversation (goodbye, see you, next time, it was nice talking to you).");
             sb.AppendLine($"- triggers: for EACH topic id answer \"not_mentioned\" unless the latest player message itself talks about that topic. If it does: \"well\" if respectful or interested, \"badly\" if mocking or dismissive. Topics mentioned only by {name} do not count, and neither do figures of speech (\"a weight on your shoulders\" is not about a shoulder).");
             sb.AppendLine("- boundary: the id of a boundary the latest player message clearly crosses, otherwise \"none\". Asking for something they offer, however oddly or bluntly, crosses nothing.");

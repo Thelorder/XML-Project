@@ -375,7 +375,7 @@ namespace Dialog
                 return " " + agenda.Insult;
             }
             string spoken = ActionText.Spoken(playerMessage);
-            string question = Wants ?? ConversationAgenda.LastQuestion(spoken);
+            string question = Wants ?? ConversationAgenda.Questions(spoken);
             bool leaves = recognised == ConversationAgenda.Leaves || ConversationAgenda.SaysGoodbye.IsMatch(playerMessage);
             // An apology, an admission or an unkind remark gets its answer, whatever else is going on.
             if (ConversationAgenda.ComesFirst(recognised) && agenda.Thread(recognised) is AgendaItem first)
@@ -384,7 +384,7 @@ namespace Dialog
                 mayAsk = first.Asks;
                 // "mostly people who cant sing, no?" does not want an answer.
                 return " " + first.Text + (leaves ? " They are leaving as well, so say goodbye."
-                    : recognised != ConversationAgenda.Hurts && question != null ? $" Then answer their question in one short sentence: \"{question}\"" : "");
+                    : recognised != ConversationAgenda.Hurts && question != null ? $" Then answer what they asked, in a few words: \"{question}\"" : "");
             }
             // Being hurt, or a goodbye, is all there is to talk about.
             if (remembers || Rapport.Hurt)
@@ -471,7 +471,7 @@ namespace Dialog
             if (afterMoment && asksUs && !bringsUp && question != null && ConversationAgenda.WordCount(spoken) >= ConversationAgenda.WordCount(question) + MinKindWords)
                 note += $" But you had just told them: \"{Practice.Told}\" If they first say something about that which is kind or shows that they understood you, let them notice in a few words that it does you good, and only then answer.";
             string quoted = bringsUp && asksUs && question != null ? ""
-                : asksUs && question != null ? $" They want to know: \"{question}\" Your reply has to contain the answer to that."
+                : asksUs && question != null ? $" They want to know: \"{question}\" Your reply has to contain the answer to {(ConversationAgenda.CountOf(question) > 1 ? "each of these, a few words are enough" : "that")}."
                 : chosen.Id == ConversationAgenda.Heard ? $" You had told them: \"{Practice.Told}\" Their answer: \"{ConversationAgenda.Ending(spoken)}\""
                 : spoken.Length > 0 && (bringsUp || asksUs || chosen.Id == ConversationAgenda.Confided) ? $" What they really said: \"{ConversationAgenda.Ending(spoken)}\" React to that first, without repeating their words." : "";
             switch (chosen.Id)
@@ -589,10 +589,24 @@ namespace Dialog
         // "Man, that stings.</blockquote>": now and then a piece of a web page slips out.
         static readonly Regex StrayTag = new Regex(@"</?[a-z][a-z0-9]*\s*/?>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+        // "Your name's [Customer Name], right?": what the model does not know it leaves open, like in a form letter.
+        static readonly Regex Placeholder = new Regex(@"\[[^\]\n]{1,40}\]", RegexOptions.Compiled);
+        // "Good to see you, [Name]!" is fine without the name; any other sentence with a gap goes.
+        static readonly Regex CalledByIt = new Regex(@",\s*\[[^\]\n]{1,40}\](?=\s*[.!?,…]|\s*$)", RegexOptions.Compiled);
+        static readonly Regex WithPlaceholder = new Regex(@"[^.!?…\n]*\[[^\]\n]{1,40}\][^.!?…\n]*[.!?…]*\s*", RegexOptions.Compiled);
+
+        static string WithoutGaps(string reply)
+        {
+            if (!Placeholder.IsMatch(reply))
+                return reply;
+            string rest = WithPlaceholder.Replace(CalledByIt.Replace(reply, ""), "").Trim();
+            return ActionText.Spoken(rest).Length > 0 ? rest : Placeholder.Replace(reply, "friend");
+        }
+
         // Small models sometimes prefix their name or wrap the line in quotes.
         string CleanReply(string reply)
         {
-            reply = StrayTag.Replace(reply, "").Trim();
+            reply = WithoutGaps(StrayTag.Replace(reply, "")).Trim();
             string prefix = Character.Name + ":";
             if (reply.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                 reply = reply.Substring(prefix.Length).TrimStart();

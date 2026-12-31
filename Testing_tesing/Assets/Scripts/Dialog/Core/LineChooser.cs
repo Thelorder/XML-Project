@@ -24,7 +24,7 @@ namespace Dialog
             this.client = client;
             name = characterName;
             // The context length has to stay the same, otherwise Ollama loads the model again.
-            role = new ModelRole { Model = analyzer.Model, ContextLength = analyzer.ContextLength, Temperature = 0f, MaxTokens = 80 };
+            role = new ModelRole { Model = analyzer.Model, ContextLength = analyzer.ContextLength, Temperature = 0f, MaxTokens = 140 };
         }
 
         // onDone(id, how sure 0..1, wants); id = null if it did not answer.
