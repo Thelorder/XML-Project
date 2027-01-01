@@ -167,27 +167,27 @@ namespace Dialog
             else if (directness == "high")
                 speedOffset += 0.02f * mod;
 
-            // 2. Live Rapport band ("cold" / "neutral" / "warm") shaped by OCEAN
+            // 2. Live Rapport band ("cold" / "neutral" / "warm") ALWAYS layers clear acoustic contrast
+            // onto pitch, warmth, presence, speed, and volume even when an explicit <Tone> is active.
             string band = string.IsNullOrEmpty(ctx.RapportBand) ? RapportModel.Neutral : ctx.RapportBand;
             if (band == RapportModel.Cold)
             {
                 speedOffset += ((0.75f - a) * 0.14f) * mod;
-                volScale -= ((1f - e) * 0.10f) * mod;
+                pitch += (0.6f - a) * 0.6f;
+                warmth -= 2.2f;
+                presence += 2.2f;
+                volScale -= 0.05f + ((1f - e) * 0.06f) * mod;
                 if (e < 0.45f)
                     pauseBefore += 0.12f * mod;
-                if (!hasTone)
-                {
-                    warmth -= 1.2f;
-                    presence += 1.0f;
-                }
                 notes.Add("cold");
             }
             else if (band == RapportModel.Warm)
             {
-                speedOffset -= 0.035f * mod;
-                volScale += ((1f - e) * 0.05f) * mod;
-                if (!hasTone)
-                    warmth += 1.0f;
+                speedOffset -= 0.04f;
+                pitch -= 0.35f;
+                warmth += 2.0f;
+                presence -= 1.0f;
+                volScale += 0.04f + ((1f - e) * 0.04f) * mod;
                 notes.Add("warm");
             }
 
@@ -199,33 +199,30 @@ namespace Dialog
                     speedOffset += ((n - 0.5f) * 0.14f) * mod;
                 else
                     speedOffset -= 0.04f * mod;
+                pitch += n > 0.55f ? 0.65f : -0.65f;
+                warmth -= 2.4f;
+                presence += 2.4f;
                 volScale -= 0.05f * mod;
-                pauseBefore += 0.24f * mod;
-                if (!hasTone)
-                {
-                    pitch += n > 0.55f ? 0.5f : -0.5f;
-                    presence += n > 0.55f ? 1.4f : 0.4f;
-                }
+                pauseBefore += 0.22f;
                 notes.Add("hurt");
             }
             else if (ctx.Strikes > 0)
             {
                 speedOffset += ((n - 0.5f) * 0.06f) * mod;
+                warmth -= 0.8f;
+                presence += 0.8f;
                 volScale -= 0.04f * mod;
                 pauseBefore += 0.12f * mod;
                 notes.Add("wary");
             }
             else if (ctx.Touched)
             {
-                speedOffset -= 0.055f * mod;
-                volScale -= 0.07f * mod;
-                pauseBefore += 0.20f * mod;
-                if (!hasTone)
-                {
-                    pitch -= 0.5f;
-                    warmth += 1.8f;
-                    presence -= 1.2f;
-                }
+                speedOffset -= 0.05f;
+                pitch -= 0.60f;
+                warmth += 2.4f;
+                presence -= 2.0f;
+                volScale -= 0.08f;
+                pauseBefore += 0.22f;
                 notes.Add("touched");
             }
 
@@ -268,17 +265,17 @@ namespace Dialog
                 pitch += 0.2f;
             }
 
-            // Clamp final delivery values so voices always stay natural and intelligible.
-            float clampedSpeed = Clamp(baseSpeed * toneSpeed * Clamp(1f + speedOffset, 0.88f, 1.12f), 0.72f, 1.38f);
-            float clampedPitch = Clamp(pitch, -2.5f, 2.5f);
-            float clampedWarmth = Clamp(warmth, -5f, 5f);
-            float clampedPresence = Clamp(presence, -5f, 5f);
-            float clampedVol = Clamp(volScale, 0.68f, 1.12f);
+            // Clamp final delivery values so voices stay clear and expressive without distorting.
+            float clampedSpeed = Clamp(baseSpeed * toneSpeed * Clamp(1f + speedOffset, 0.85f, 1.15f), 0.72f, 1.38f);
+            float clampedPitch = Clamp(pitch, -3.0f, 3.0f);
+            float clampedWarmth = Clamp(warmth, -7.0f, 7.0f);
+            float clampedPresence = Clamp(presence, -7.0f, 7.0f);
+            float clampedVol = Clamp(volScale, 0.64f, 1.15f);
             float clampedBefore = Clamp(pauseBefore, 0f, 0.90f);
             float clampedAfter = Clamp(pauseAfter, 0f, 0.50f);
 
             string blendVoice = hasTone ? tone.BlendVoice : null;
-            float blendWeight = hasTone && !string.IsNullOrEmpty(blendVoice) ? Clamp(tone.BlendWeight, 0f, 0.5f) : 0f;
+            float blendWeight = hasTone && !string.IsNullOrEmpty(blendVoice) ? Clamp(tone.BlendWeight, 0f, 0.55f) : 0f;
             string posture = hasTone && !string.IsNullOrEmpty(tone.Posture) ? tone.Posture : "composed";
             string toneId = hasTone ? tone.Id : "default";
 

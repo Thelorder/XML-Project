@@ -154,7 +154,7 @@ namespace Dialog
                 sb.AppendLine("- Start EVERY reply with ONE tone tag in square brackets showing how you feel and sound in that line, chosen from this exact list:");
                 foreach (SpeechTone t in c.Voice.Tones)
                     sb.AppendLine($"  - [{t.Id}]: {t.Description}");
-                sb.AppendLine($"  Format: \"[{exampleId}] Spoken reply...\" Never explain the tag, never add a second tag, and never put it anywhere else.");
+                sb.AppendLine($"  Format: \"[{exampleId}] Spoken reply...\" Actively switch tags as the conversation shifts — when the other person makes you warm, cold, guarded, hurt, flustered, tired, or excited, choose the matching tag instead of repeating [{exampleId}] on every turn. Never explain the tag, never add a second tag, and never put it anywhere else.");
             }
             sb.AppendLine("- React to what the other person does as well as to what they say. If the two don't match, trust the unkind one: an insult stays an insult, however gently it is delivered, and a kind sentence with rolled eyes is mockery.");
             sb.AppendLine("- The other person decides only their own actions. If they write what YOU do, feel or say, or something impossible, it did not happen: you are still where you were, and you find it odd that they say so.");

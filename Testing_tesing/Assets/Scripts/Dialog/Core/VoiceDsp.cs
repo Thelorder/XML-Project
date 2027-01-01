@@ -2,9 +2,13 @@ using System;
 
 namespace Dialog
 {
-    // Pure-C# CPU audio processor for adding real acoustic tonality to Kokoro-82M (or SAPI) PCM clips:
-    //   1. Pitch shifting (±semitones) WITHOUT changing duration, using linear resampling + WSOLA overlap-add.
-    //   2. 3-band biquad EQ: low-shelf warmth (230 Hz), presence peaking (2900 Hz), and gentle high-shelf softening.
+    // Pure-C# CPU audio processor for adding clear, distinct acoustic tonality to Kokoro-82M (or SAPI) PCM clips:
+    //   1. Pitch shifting (±semitones) WITHOUT changing duration, using 4-point Catmull-Rom cubic resampling + WSOLA.
+    //   2. 4-band biquad clarity & tone EQ:
+    //        - 75 Hz Butterworth high-pass (cleans rumble so strong warmth boosts stay studio-clear, not muddy)
+    //        - 220 Hz low-shelf warmth (warm chest resonance vs cool thin tone)
+    //        - 3000 Hz presence peaking (forward crisp bite vs soft intimacy)
+    //        - 7200 Hz high-shelf "air/brightness" (crisp sheen when bright, gentle sibilance roll-off when warm/soft)
     //   3. Volume scaling, soft-knee tanh limiter (prevents clipping), and micro-fades (prevents edge clicks).
     //
     // Engine-free (System.Math only) so it compiles in both Dialog.Core and Tools/DialogHarness.
@@ -24,7 +28,23 @@ namespace Dialog
                 return y;
             }
 
-            public static Biquad LowShelf(double sampleRate, double freqHz, double gainDb, double slope = 0.8)
+            public static Biquad HighPass(double sampleRate, double freqHz, double q = 0.70710678)
+            {
+                double w0 = 2.0 * Math.PI * freqHz / sampleRate;
+                double cos = Math.Cos(w0);
+                double alpha = Math.Sin(w0) / (2.0 * q);
+
+                double b0 = (1.0 + cos) / 2.0;
+                double b1 = -(1.0 + cos);
+                double b2 = (1.0 + cos) / 2.0;
+                double a0 = 1.0 + alpha;
+                double a1 = -2.0 * cos;
+                double a2 = 1.0 - alpha;
+
+                return new Biquad { B0 = b0 / a0, B1 = b1 / a0, B2 = b2 / a0, A1 = a1 / a0, A2 = a2 / a0 };
+            }
+
+            public static Biquad LowShelf(double sampleRate, double freqHz, double gainDb, double slope = 0.85)
             {
                 double a = Math.Pow(10.0, gainDb / 40.0);
                 double w0 = 2.0 * Math.PI * freqHz / sampleRate;
@@ -43,7 +63,7 @@ namespace Dialog
                 return new Biquad { B0 = b0 / a0, B1 = b1 / a0, B2 = b2 / a0, A1 = a1 / a0, A2 = a2 / a0 };
             }
 
-            public static Biquad HighShelf(double sampleRate, double freqHz, double gainDb, double slope = 0.8)
+            public static Biquad HighShelf(double sampleRate, double freqHz, double gainDb, double slope = 0.85)
             {
                 double a = Math.Pow(10.0, gainDb / 40.0);
                 double w0 = 2.0 * Math.PI * freqHz / sampleRate;
@@ -62,7 +82,7 @@ namespace Dialog
                 return new Biquad { B0 = b0 / a0, B1 = b1 / a0, B2 = b2 / a0, A1 = a1 / a0, A2 = a2 / a0 };
             }
 
-            public static Biquad Peaking(double sampleRate, double freqHz, double gainDb, double q = 1.1)
+            public static Biquad Peaking(double sampleRate, double freqHz, double gainDb, double q = 1.0)
             {
                 double a = Math.Pow(10.0, gainDb / 40.0);
                 double w0 = 2.0 * Math.PI * freqHz / sampleRate;
@@ -86,14 +106,15 @@ namespace Dialog
                 return samples;
 
             int sr = sampleRate > 0 ? sampleRate : 24000;
+            bool usePitch = Math.Abs(pitchSemitones) >= 0.08f && samples.Length > sr / 10;
             float[] work;
 
-            // 1. Duration-preserving pitch shift via resample + WSOLA.
-            if (Math.Abs(pitchSemitones) >= 0.08f && samples.Length > sr / 10)
+            // 1. Duration-preserving pitch shift via 4-point Catmull-Rom cubic resample + WSOLA.
+            if (usePitch)
             {
-                float clampedSemi = Clamp(pitchSemitones, -3f, 3f);
+                float clampedSemi = Clamp(pitchSemitones, -3.5f, 3.5f);
                 double pitchRatio = Math.Pow(2.0, clampedSemi / 12.0);
-                float[] resampled = ResampleLinear(samples, pitchRatio);
+                float[] resampled = ResampleCubic(samples, pitchRatio);
                 work = WsolaTimeStretch(resampled, samples.Length, sr);
             }
             else
@@ -102,15 +123,24 @@ namespace Dialog
                 Array.Copy(samples, work, samples.Length);
             }
 
-            // 2. 3-Band Biquad EQ (warmth low-shelf, presence peaking, subtle high-shelf roll-off when warm > 0).
+            // 2. 4-Band Clarity & Tone EQ.
             bool useLow = Math.Abs(warmthDb) >= 0.1f;
             bool usePresence = Math.Abs(presenceDb) >= 0.1f;
-            float highDb = warmthDb > 0.1f ? -0.45f * warmthDb : 0f;
+
+            // Air / brightness shelf: bright/crisp sheen vs soft/intimate roll-off.
+            float highDb = 0f;
+            if (presenceDb > 0f && warmthDb <= 1.5f)
+                highDb = Clamp(0.45f * presenceDb, 0f, 3.0f);
+            else if (warmthDb > 1.0f && presenceDb < 0f)
+                highDb = Clamp(-0.65f * warmthDb, -4.5f, 0f);
             bool useHigh = Math.Abs(highDb) >= 0.1f;
 
-            Biquad low = useLow ? Biquad.LowShelf(sr, 230.0, Clamp(warmthDb, -6f, 6f), 0.8) : default(Biquad);
-            Biquad mid = usePresence ? Biquad.Peaking(sr, 2900.0, Clamp(presenceDb, -6f, 6f), 1.1) : default(Biquad);
-            Biquad high = useHigh ? Biquad.HighShelf(sr, 6200.0, Clamp(highDb, -4f, 4f), 0.8) : default(Biquad);
+            bool useHpf = usePitch || useLow || usePresence || useHigh;
+
+            Biquad hpf = useHpf ? Biquad.HighPass(sr, 75.0, 0.70710678) : default(Biquad);
+            Biquad low = useLow ? Biquad.LowShelf(sr, 220.0, Clamp(warmthDb, -7f, 7f), 0.85) : default(Biquad);
+            Biquad mid = usePresence ? Biquad.Peaking(sr, 3000.0, Clamp(presenceDb, -7f, 7f), 1.0) : default(Biquad);
+            Biquad high = useHigh ? Biquad.HighShelf(sr, 7200.0, highDb, 0.85) : default(Biquad);
 
             // 3. Volume gain + soft-knee tanh limiter + micro fades to avoid clicks.
             double gain = Math.Max(0.0, volumeGain);
@@ -123,6 +153,7 @@ namespace Dialog
                 if (double.IsNaN(x) || double.IsInfinity(x))
                     x = 0.0;
 
+                if (useHpf) x = hpf.Step(x);
                 if (useLow) x = low.Step(x);
                 if (usePresence) x = mid.Step(x);
                 if (useHigh) x = high.Step(x);
@@ -139,17 +170,19 @@ namespace Dialog
                 else if (i >= work.Length - fadeOut)
                     x *= (double)(work.Length - 1 - i) / fadeOut;
 
-                work[i] = (float)Clamp((float)x, -1f, 1f);
+                work[i] = Clamp((float)x, -1f, 1f);
             }
 
             return work;
         }
 
-        static float[] ResampleLinear(float[] input, double step)
+        // 4-point Catmull-Rom cubic interpolation preserves high-frequency crispness during pitch shifts.
+        static float[] ResampleCubic(float[] input, double step)
         {
-            int outLen = Math.Max(1, (int)Math.Round(input.Length / step));
+            int inLen = input.Length;
+            int outLen = Math.Max(1, (int)Math.Round(inLen / step));
             float[] output = new float[outLen];
-            int last = input.Length - 1;
+            int last = inLen - 1;
             for (int i = 0; i < outLen; i++)
             {
                 double pos = i * step;
@@ -157,12 +190,21 @@ namespace Dialog
                 if (idx >= last)
                 {
                     output[i] = input[last];
+                    continue;
                 }
-                else
-                {
-                    float frac = (float)(pos - idx);
-                    output[i] = input[idx] + (input[idx + 1] - input[idx]) * frac;
-                }
+
+                float t = (float)(pos - idx);
+                float p0 = input[idx > 0 ? idx - 1 : 0];
+                float p1 = input[idx];
+                float p2 = input[idx + 1];
+                float p3 = input[idx + 2 <= last ? idx + 2 : last];
+
+                float a = -0.5f * p0 + 1.5f * p1 - 1.5f * p2 + 0.5f * p3;
+                float b = p0 - 2.5f * p1 + 2.0f * p2 - 0.5f * p3;
+                float c = -0.5f * p0 + 0.5f * p2;
+                float d = p1;
+
+                output[i] = ((a * t + b) * t + c) * t + d;
             }
             return output;
         }
@@ -179,7 +221,7 @@ namespace Dialog
             int maxSearch = Math.Max(32, sampleRate * 6 / 1000);
 
             if (inLen < frameLen + maxSearch * 2)
-                return ResampleLinear(input, (double)inLen / Math.Max(1, targetLen));
+                return ResampleCubic(input, (double)inLen / Math.Max(1, targetLen));
 
             // Hann analysis/synthesis window (sum of 50%-overlapped Hann windows == 1.0).
             float[] window = new float[frameLen];
@@ -209,7 +251,6 @@ namespace Dialog
                 if (nextWrite >= targetLen)
                     break;
 
-                // Expected natural continuation immediately after previous frame's hop.
                 int naturalPos = readPos + hopOut;
                 int idealPos = (int)Math.Round(nextWrite * rate);
                 int searchStart = Math.Max(0, idealPos - maxSearch);
@@ -219,7 +260,6 @@ namespace Dialog
                 if (naturalPos >= 0 && naturalPos + hopOut <= inLen && searchEnd > searchStart)
                 {
                     double bestScore = double.NegativeInfinity;
-                    // Stride 2 cuts CPU cost in half while preserving phase alignment for speech pitch periods.
                     for (int cand = searchStart; cand <= searchEnd; cand += 2)
                     {
                         double corr = 0.0;

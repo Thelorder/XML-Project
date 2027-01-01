@@ -80,7 +80,7 @@ namespace Dialog
                             continue;
                         }
 
-                        requested.Add((key, primarySpec.SpeakerId, secondarySpec.SpeakerId, Mathf.Clamp(tone.BlendWeight, 0f, 0.5f)));
+                        requested.Add((key, primarySpec.SpeakerId, secondarySpec.SpeakerId, Mathf.Clamp(tone.BlendWeight, 0f, 0.55f)));
                     }
                 }
 
@@ -143,7 +143,7 @@ namespace Dialog
             return string.Format(CultureInfo.InvariantCulture, "{0}+{1}:{2:0.00}",
                 primaryVoice.Trim().ToLowerInvariant(),
                 blendVoice.Trim().ToLowerInvariant(),
-                Mathf.Clamp(weight, 0f, 0.5f));
+                Mathf.Clamp(weight, 0f, 0.55f));
         }
     }
 }

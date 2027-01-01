@@ -222,8 +222,8 @@ namespace Dialog.EditorTools
                 selectedTone = Mathf.Clamp(selectedTone, 0, toneOptions.Length - 1);
                 selectedTone = EditorGUILayout.Popup("XML <Tone>", selectedTone, toneOptions);
 
-                using (new EditorGUI.DisabledScope(selectedTone > 0))
-                    selectedMood = EditorGUILayout.Popup("Simulated Mood", selectedMood, MoodLabels);
+                // Keep Simulated Mood active even when an explicit <Tone> is chosen so you can A/B Warm vs Cold!
+                selectedMood = EditorGUILayout.Popup("Simulated Mood", selectedMood, MoodLabels);
             }
 
             EditorGUILayout.Space(4);
@@ -244,6 +244,21 @@ namespace Dialog.EditorTools
                         }
                     }
                 }
+            }
+
+            EditorGUILayout.Space(4);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("Compare: Cold"))
+                    selectedMood = 1;
+                if (GUILayout.Button("Compare: Neutral"))
+                    selectedMood = 0;
+                if (GUILayout.Button("Compare: Warm"))
+                    selectedMood = 2;
+                if (GUILayout.Button("Compare: Hurt"))
+                    selectedMood = 3;
+                if (GUILayout.Button("Compare: Touched"))
+                    selectedMood = 4;
             }
 
             EditorGUILayout.LabelField("Text to speak (supports *actions* like *sighs*, *scoffs*, *softly*):");

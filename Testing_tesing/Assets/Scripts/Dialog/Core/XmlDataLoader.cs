@@ -773,7 +773,7 @@ namespace Dialog
                 {
                     blendVoice = blendRaw.Substring(0, colon).Trim();
                     if (float.TryParse(blendRaw.Substring(colon + 1).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float w))
-                        blendWeight = Math.Max(0f, Math.Min(0.5f, w));
+                        blendWeight = Math.Max(0f, Math.Min(0.55f, w));
                 }
             }
 
@@ -782,11 +782,11 @@ namespace Dialog
                 Id = (string)e.Attribute("id"),
                 IsDefault = (bool?)e.Attribute("default") ?? false,
                 Description = e.Value.Trim(),
-                Speed = e.Attribute("speed") != null ? Math.Max(0.7f, Math.Min(1.4f, Float(e, "speed"))) : 1f,
-                PitchSemitones = e.Attribute("pitch") != null ? Math.Max(-3f, Math.Min(3f, Float(e, "pitch"))) : 0f,
-                WarmthDb = e.Attribute("warmth") != null ? Math.Max(-6f, Math.Min(6f, Float(e, "warmth"))) : 0f,
-                PresenceDb = e.Attribute("presence") != null ? Math.Max(-6f, Math.Min(6f, Float(e, "presence"))) : 0f,
-                VolumePercent = Math.Max(50, Math.Min(115, (int?)e.Attribute("volume") ?? 100)),
+                Speed = e.Attribute("speed") != null ? Math.Max(0.65f, Math.Min(1.45f, Float(e, "speed"))) : 1f,
+                PitchSemitones = e.Attribute("pitch") != null ? Math.Max(-4f, Math.Min(4f, Float(e, "pitch"))) : 0f,
+                WarmthDb = e.Attribute("warmth") != null ? Math.Max(-8f, Math.Min(8f, Float(e, "warmth"))) : 0f,
+                PresenceDb = e.Attribute("presence") != null ? Math.Max(-8f, Math.Min(8f, Float(e, "presence"))) : 0f,
+                VolumePercent = Math.Max(50, Math.Min(120, (int?)e.Attribute("volume") ?? 100)),
                 PauseSeconds = e.Attribute("pause") != null ? Math.Max(0f, Math.Min(1f, Float(e, "pause"))) : 0f,
                 BlendVoice = blendVoice,
                 BlendWeight = blendWeight,

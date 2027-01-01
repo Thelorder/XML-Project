@@ -147,44 +147,44 @@
         <xs:attribute name="speed" default="1.0">
           <xs:simpleType>
             <xs:restriction base="xs:decimal">
-              <xs:minInclusive value="0.7"/>
-              <xs:maxInclusive value="1.4"/>
+              <xs:minInclusive value="0.65"/>
+              <xs:maxInclusive value="1.45"/>
             </xs:restriction>
           </xs:simpleType>
         </xs:attribute>
-        <!-- Semitone shift (-3..+3) applied without changing speed -->
+        <!-- Semitone shift (-4..+4) applied without changing speed -->
         <xs:attribute name="pitch" default="0.0">
           <xs:simpleType>
             <xs:restriction base="xs:decimal">
-              <xs:minInclusive value="-3"/>
-              <xs:maxInclusive value="3"/>
+              <xs:minInclusive value="-4"/>
+              <xs:maxInclusive value="4"/>
             </xs:restriction>
           </xs:simpleType>
         </xs:attribute>
-        <!-- Low-shelf warmth in dB (-6..+6); positive warms chest tone and softens highs -->
+        <!-- Low-shelf warmth in dB (-8..+8); positive warms chest tone and softens highs -->
         <xs:attribute name="warmth" default="0.0">
           <xs:simpleType>
             <xs:restriction base="xs:decimal">
-              <xs:minInclusive value="-6"/>
-              <xs:maxInclusive value="6"/>
+              <xs:minInclusive value="-8"/>
+              <xs:maxInclusive value="8"/>
             </xs:restriction>
           </xs:simpleType>
         </xs:attribute>
-        <!-- Mid-high presence EQ in dB (-6..+6); positive adds crisp edge, negative softens -->
+        <!-- Mid-high presence EQ in dB (-8..+8); positive adds crisp edge, negative softens -->
         <xs:attribute name="presence" default="0.0">
           <xs:simpleType>
             <xs:restriction base="xs:decimal">
-              <xs:minInclusive value="-6"/>
-              <xs:maxInclusive value="6"/>
+              <xs:minInclusive value="-8"/>
+              <xs:maxInclusive value="8"/>
             </xs:restriction>
           </xs:simpleType>
         </xs:attribute>
-        <!-- Relative loudness percentage (50..115) -->
+        <!-- Relative loudness percentage (50..120) -->
         <xs:attribute name="volume" default="100">
           <xs:simpleType>
             <xs:restriction base="xs:integer">
               <xs:minInclusive value="50"/>
-              <xs:maxInclusive value="115"/>
+              <xs:maxInclusive value="120"/>
             </xs:restriction>
           </xs:simpleType>
         </xs:attribute>
