@@ -100,6 +100,10 @@ namespace Dialog
         public string Recognised { get; private set; }
         // What they want to know or have with it, as a full question; null = nothing.
         public string Wants { get; private set; }
+        // Current vocal/emotional tone chosen by the Actor LLM (from <Voice><Tone> in character XML).
+        public string ActiveTone { get; private set; }
+        public event Action<string> ToneChanged;
+        bool activeToneCaptured;
 
         // random: passed in to get the same conversation twice (ConversationTape).
         public ConversationSession(CharacterDefinition character, ScenarioDefinition scenario, GameData data, ILlmClient client,
@@ -125,6 +129,7 @@ namespace Dialog
             transcript.Add(new ChatMessage("assistant", greeting ?? scenario?.Greeting ?? character.Greeting));
             told = new ToldTracker(character, memory?.Memory.Told);
             told.ReadReply(transcript[0].content);
+            ActiveTone = character.Voice?.DefaultTone()?.Id;
             if (technique != null)
                 Practice = new PracticeMoments(technique, character, analysis, told);
         }
@@ -294,18 +299,125 @@ namespace Dialog
         void StartReply()
         {
             IsActorBusy = true;
+            activeToneCaptured = false;
             NpcReplyStarted?.Invoke();
+        }
+
+        void SetActiveTone(string toneId)
+        {
+            if (string.IsNullOrEmpty(toneId))
+                return;
+            activeToneCaptured = true;
+            ActiveTone = toneId;
+            ToneChanged?.Invoke(toneId);
+        }
+
+        static readonly Regex LeadingToneTag = new Regex(
+            @"^\s*\[([a-zA-Z0-9_\- ]{1,24})\]\s*",
+            RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+        // Extracts and removes a leading [tone_id] tag if it matches one of the character's XML <Tone> ids.
+        public static string StripLeadingToneTag(string text, VoiceProfile voice, out string toneId)
+        {
+            toneId = null;
+            if (string.IsNullOrEmpty(text) || voice?.Tones == null || voice.Tones.Count == 0)
+                return text;
+
+            Match m = LeadingToneTag.Match(text);
+            if (!m.Success)
+                return text;
+
+            string candidate = m.Groups[1].Value.Trim().ToLowerInvariant().Replace(' ', '_').Replace('-', '_');
+            SpeechTone match = voice.FindTone(candidate);
+            if (match == null)
+                return text;
+
+            toneId = match.Id;
+            return text.Substring(m.Length);
         }
 
         void RequestActorReply(List<ChatMessage> messages, Action onDone, Action onFailed)
         {
+            bool hasTones = Character.Voice?.Tones != null && Character.Voice.Tones.Count > 0;
+            bool headerResolved = !hasTones;
+            var headerBuffer = new System.Text.StringBuilder();
+
             actorCall = client.Chat(new LlmRequest { Role = actor, Messages = messages },
-                token => NpcToken?.Invoke(token),
+                token =>
+                {
+                    if (headerResolved)
+                    {
+                        NpcToken?.Invoke(token);
+                        return;
+                    }
+                    if (string.IsNullOrEmpty(token))
+                        return;
+
+                    headerBuffer.Append(token);
+                    string buffered = headerBuffer.ToString();
+                    string trimmedStart = buffered.TrimStart();
+                    if (trimmedStart.Length == 0)
+                        return;
+
+                    if (trimmedStart[0] != '[')
+                    {
+                        headerResolved = true;
+                        headerBuffer.Clear();
+                        NpcToken?.Invoke(buffered);
+                        return;
+                    }
+
+                    int closeBracket = buffered.IndexOf(']');
+                    if (closeBracket >= 0)
+                    {
+                        string stripped = StripLeadingToneTag(buffered, Character.Voice, out string toneId);
+                        headerResolved = true;
+                        headerBuffer.Clear();
+                        if (toneId != null)
+                        {
+                            SetActiveTone(toneId);
+                            if (stripped.Length > 0)
+                                NpcToken?.Invoke(stripped);
+                        }
+                        else
+                        {
+                            NpcToken?.Invoke(buffered);
+                        }
+                        return;
+                    }
+
+                    if (buffered.Length >= 32 || buffered.IndexOf('\n') >= 0)
+                    {
+                        headerResolved = true;
+                        headerBuffer.Clear();
+                        NpcToken?.Invoke(buffered);
+                    }
+                },
                 reply =>
                 {
                     actorCall = null;
                     IsActorBusy = false;
+                    // Flush any leftover buffered text that never closed its bracket (only if it wasn't a valid tone tag).
+                    if (!headerResolved && headerBuffer.Length > 0)
+                    {
+                        string remainder = headerBuffer.ToString();
+                        headerBuffer.Clear();
+                        headerResolved = true;
+                        NpcToken?.Invoke(remainder);
+                    }
+                    reply = StripLeadingToneTag(reply, Character.Voice, out string toneId);
                     reply = CleanReply(reply);
+                    // Handle rare case where the model puts its name before the tag: "Maya: [curious] ..."
+                    string afterPrefix = StripLeadingToneTag(reply, Character.Voice, out string lateToneId);
+                    if (lateToneId != null)
+                    {
+                        reply = afterPrefix;
+                        if (toneId == null)
+                            toneId = lateToneId;
+                    }
+                    if (toneId != null && !activeToneCaptured)
+                        SetActiveTone(toneId);
+
                     transcript.Add(new ChatMessage("assistant", reply));
                     told.ReadReply(reply);
                     Practice?.ReadReply(reply, PlayerTurns, told.LastFeeling);

@@ -489,6 +489,14 @@ namespace Dialog
                 }
                 if (!string.IsNullOrEmpty(c.Voice?.KokoroVoice) && KokoroCatalog.Find(c.Voice.KokoroVoice) == null)
                     DialogLog.Warning($"{c.SourceFile}: unknown Kokoro voice '{c.Voice.KokoroVoice}', falling back to default for gender '{c.Voice.Gender}'.");
+                if (c.Voice?.Tones != null)
+                {
+                    foreach (SpeechTone t in c.Voice.Tones)
+                    {
+                        if (!string.IsNullOrEmpty(t.BlendVoice) && KokoroCatalog.Find(t.BlendVoice) == null)
+                            DialogLog.Warning($"{c.SourceFile}: tone '{t.Id}' uses unknown Kokoro blend voice '{t.BlendVoice}', blend will be ignored.");
+                    }
+                }
             }
         }
 
@@ -619,6 +627,7 @@ namespace Dialog
                     Volume = Math.Max(0, Math.Min(100, (int?)voice.Attribute("volume") ?? 100)),
                     KokoroVoice = ((string)voice.Attribute("kokoro") ?? "").Trim(),
                     Speed = voice.Attribute("speed") != null ? Math.Max(0.5f, Math.Min(2f, Float(voice, "speed"))) : 1f,
+                    Tones = voice.Elements("Tone").Select(ReadSpeechTone).ToList(),
                 };
             }
 
@@ -802,6 +811,39 @@ namespace Dialog
                 Drop = Tokens(r, "drop"),
                 DropPositive = (bool?)r.Attribute("dropPositive") ?? false,
             }).ToList();
+        }
+
+        static SpeechTone ReadSpeechTone(XElement e)
+        {
+            string blendVoice = null;
+            float blendWeight = 0f;
+            string blendRaw = ((string)e.Attribute("blend") ?? "").Trim();
+            if (blendRaw.Length > 0)
+            {
+                int colon = blendRaw.IndexOf(':');
+                if (colon > 0 && colon < blendRaw.Length - 1)
+                {
+                    blendVoice = blendRaw.Substring(0, colon).Trim();
+                    if (float.TryParse(blendRaw.Substring(colon + 1).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float w))
+                        blendWeight = Math.Max(0f, Math.Min(0.55f, w));
+                }
+            }
+
+            return new SpeechTone
+            {
+                Id = (string)e.Attribute("id"),
+                IsDefault = (bool?)e.Attribute("default") ?? false,
+                Description = e.Value.Trim(),
+                Speed = e.Attribute("speed") != null ? Math.Max(0.65f, Math.Min(1.45f, Float(e, "speed"))) : 1f,
+                PitchSemitones = e.Attribute("pitch") != null ? Math.Max(-4f, Math.Min(4f, Float(e, "pitch"))) : 0f,
+                WarmthDb = e.Attribute("warmth") != null ? Math.Max(-8f, Math.Min(8f, Float(e, "warmth"))) : 0f,
+                PresenceDb = e.Attribute("presence") != null ? Math.Max(-8f, Math.Min(8f, Float(e, "presence"))) : 0f,
+                VolumePercent = Math.Max(50, Math.Min(120, (int?)e.Attribute("volume") ?? 100)),
+                PauseSeconds = e.Attribute("pause") != null ? Math.Max(0f, Math.Min(1f, Float(e, "pause"))) : 0f,
+                BlendVoice = blendVoice,
+                BlendWeight = blendWeight,
+                Posture = (string)e.Attribute("posture") ?? "composed",
+            };
         }
 
         // Without <Voice> spoken lines are only written down.
