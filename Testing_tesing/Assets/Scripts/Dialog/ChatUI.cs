@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -7,31 +9,79 @@ using UnityEngine.UI;
 
 namespace Dialog
 {
-    // Conversation window, rapport bar, interaction prompt and crosshair. The whole UI is
-    // built in code so the scene needs nothing but this component; it is a functional
-    // placeholder until the real UI (feedback screen etc.) is designed.
+    // Conversation window, rapport bar, interaction prompt and crosshair, styled to match
+    // the Blue Moon bar interior (dark espresso wood, antique brass/amber lamp trim, warm
+    // cream ink, leather crimson accents, and neon blue-to-amber rapport bar).
     // Runs early so the UI exists before DialogManager.Awake reports anything.
     [DefaultExecutionOrder(-100)]
     public class ChatUI : MonoBehaviour
     {
-        static readonly Color PanelColor = new Color(0.11f, 0.11f, 0.12f, 0.94f);
-        static readonly Color LogColor = new Color(0.07f, 0.07f, 0.08f, 0.9f);
-        static readonly Color FieldColor = new Color(0.2f, 0.2f, 0.22f, 1f);
-        static readonly Color AccentColor = new Color(0.33f, 0.62f, 0.95f, 1f);
-        static readonly Color PlayerTextColor = new Color(0.85f, 0.85f, 0.85f);
-        static readonly Color NpcTextColor = new Color(1f, 0.86f, 0.55f);
-        static readonly Color MutedColor = new Color(0.6f, 0.6f, 0.62f);
-        static readonly Color ColdColor = new Color(0.35f, 0.55f, 0.95f);
-        static readonly Color NeutralColor = new Color(0.72f, 0.72f, 0.74f);
-        static readonly Color WarmColor = new Color(1f, 0.68f, 0.28f);
-        static readonly Color PipOffColor = new Color(1f, 1f, 1f, 0.15f);
-        static readonly Color PipOnColor = new Color(0.9f, 0.25f, 0.25f);
+        // Blue Moon bar palette (matching CardParts, LoginUI, and Bar interior materials).
+        static readonly Color PanelColor = new Color32(0x15, 0x0F, 0x0C, 246);
+        static readonly Color RimColor = new Color32(0xF5, 0xA7, 0x42, 86);
+        static readonly Color LogColor = new Color32(0x0C, 0x08, 0x06, 244);
+        static readonly Color LogEdgeColor = new Color32(0x36, 0x2A, 0x22, 220);
+        static readonly Color FieldColor = new Color32(0x0E, 0x0A, 0x08, 255);
+        static readonly Color FieldEdgeColor = new Color32(0x3D, 0x31, 0x29, 255);
+
+        static readonly Color AmberColor = new Color32(0xF5, 0xA7, 0x42, 255);
+        static readonly Color AmberHover = new Color32(0xFF, 0xBE, 0x62, 255);
+        static readonly Color AmberPressed = new Color32(0xD9, 0x89, 0x2A, 255);
+        static readonly Color EspressoInk = new Color32(0x1E, 0x12, 0x07, 255);
+
+        static readonly Color SecondaryFill = new Color32(0x28, 0x20, 0x1B, 255);
+
+        static readonly Color CreamColor = new Color32(0xFA, 0xF3, 0xE8, 255);
+        static readonly Color MutedColor = new Color32(0xCF, 0xC1, 0xB0, 255);
+        static readonly Color DimColor = new Color32(0xA8, 0x9A, 0x8A, 255);
+        static readonly Color PlaceholderColor = new Color32(0x96, 0x87, 0x79, 255);
+        static readonly Color StatusColor = new Color32(0xD9, 0xAC, 0x73, 255);
+
+        static readonly Color NpcBubbleColor = new Color32(0x22, 0x18, 0x12, 244);
+        static readonly Color NpcAccentColor = new Color32(0xF5, 0xA7, 0x42, 255);
+        static readonly Color PlayerBubbleColor = new Color32(0x1B, 0x14, 0x15, 244);
+        static readonly Color PlayerAccentColor = new Color32(0xA8, 0x46, 0x3F, 255);
+        static readonly Color NoteBubbleColor = new Color32(0x1D, 0x16, 0x11, 200);
+        static readonly Color NoteAccentColor = new Color32(0x8C, 0x72, 0x54, 220);
+
+        static readonly Color ColdColor = new Color32(0x52, 0xA8, 0xF2, 255);
+        static readonly Color NeutralColor = new Color32(0xB5, 0xA5, 0x93, 255);
+        static readonly Color WarmColor = new Color32(0xF5, 0xA7, 0x42, 255);
+        static readonly Color PipOffColor = new Color32(0x36, 0x2A, 0x22, 210);
+        static readonly Color PipOnColor = new Color32(0xD6, 0x3E, 0x38, 255);
+        static readonly Color TickColor = new Color32(0xF5, 0xA7, 0x42, 140);
+
+        static readonly Color VoiceOnFill = new Color32(0x2E, 0x21, 0x15, 255);
+        static readonly Color VoiceOffFill = new Color32(0x1D, 0x16, 0x12, 255);
+
+        static readonly Color DividerLineColor = new Color32(0xF5, 0xA7, 0x42, 72);
+        static readonly Color DividerDiamondColor = new Color32(0xF5, 0xA7, 0x42, 180);
+        static readonly Color ScrollHandleColor = new Color32(0xF5, 0xA7, 0x42, 95);
+        static readonly Color ShadowColor = new Color(0f, 0f, 0f, 0.62f);
+
+        // Rich-text speaker & *action* colours.
+        const string NpcSpeakerHex = "FFCA6A";
+        const string PlayerSpeakerHex = "E8DDD0";
+        const string ActionColor = "CFC0AC";
 
         // Rapport points per second the bar moves while catching up with the real value.
         const float BarSpeed = 30f;
+        const float FadeDuration = 0.18f;
+
+        struct MessageRow
+        {
+            public GameObject Root;
+            public Text Body;
+        }
+
+        static readonly Dictionary<int, Sprite> roundedCache = new Dictionary<int, Sprite>();
+        static Sprite shadowSprite;
+        static Sprite glowSprite;
 
         Font font;
+        Font serifFont;
         GameObject chatPanel;
+        CanvasGroup chatGroup;
         Text titleText;
         Text turnText;
         Text statusText;
@@ -42,6 +92,7 @@ namespace Dialog
         ScrollRect scroll;
         RectTransform logContent;
         InputField inputField;
+        Image inputEdge;
         Button sendButton;
         // Record button and tone of voice; stays hidden without <Microphone> in settings.xml.
         public VoiceInput Voice { get; private set; }
@@ -50,8 +101,10 @@ namespace Dialog
         Button voiceButton;
         Text voiceButtonText;
         Image voiceButtonImage;
+        Image voiceButtonEdge;
 
         GameObject rapportPanel;
+        CanvasGroup rapportGroup;
         RectTransform barFill;
         Image barFillImage;
         RectTransform coldTick;
@@ -59,13 +112,14 @@ namespace Dialog
         RectTransform pipRow;
         Image[] strikePips = new Image[0];
         float shownRapport;
+        float panelFade;
         RapportHint rapportHint;
 
         ConversationSession session;
         // Between the session and this window: translates when the game is in Bulgarian.
         TranslatedChat chat;
-        Text lastPlayerLine;
-        Text streamingLine;
+        MessageRow lastPlayerRow;
+        MessageRow streamingRow;
         string streamingText;
         string pendingText;
         bool confirmLeave;
@@ -75,7 +129,9 @@ namespace Dialog
 
         void Awake()
         {
-            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Font fallback = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            font = LoadSans(fallback);
+            serifFont = LoadSerif(font);
             EnsureEventSystem();
             BuildUI();
             chatPanel.SetActive(false);
@@ -127,11 +183,16 @@ namespace Dialog
                 AddLine(message.role, message.shown ?? message.content);
 
             SetUpRapportBar();
+            panelFade = 0f;
+            chatGroup.alpha = 0f;
+            rapportGroup.alpha = 0f;
             chatPanel.SetActive(true);
             rapportPanel.SetActive(true);
             crosshair.gameObject.SetActive(false);
             SetInteractPrompt(null);
             inputField.text = "";
+            if (inputEdge != null)
+                inputEdge.color = FieldEdgeColor;
             SetStatus("");
             RefreshVoiceButton();
             Voice.Show(!Lang.IsBulgarian);
@@ -145,8 +206,9 @@ namespace Dialog
             chat?.Close();
             chat = null;
             session = null;
-            streamingLine = null;
-            lastPlayerLine = null;
+            streamingRow = default;
+            lastPlayerRow = default;
+            panelFade = 0f;
             Voice.Clear();
             chatPanel.SetActive(false);
             rapportPanel.SetActive(false);
@@ -159,6 +221,17 @@ namespace Dialog
         {
             if (session == null)
                 return;
+
+            float dt = Time.unscaledDeltaTime;
+            if (panelFade < 1f)
+            {
+                panelFade = Mathf.MoveTowards(panelFade, 1f, dt / FadeDuration);
+                chatGroup.alpha = panelFade;
+                rapportGroup.alpha = panelFade;
+            }
+
+            if (inputEdge != null && inputField != null)
+                inputEdge.color = Color.Lerp(inputEdge.color, inputField.isFocused ? AmberColor : FieldEdgeColor, dt * 14f);
 
             if (focusInput)
             {
@@ -208,11 +281,11 @@ namespace Dialog
             pendingVoice = Voice.Reading != null && Voice.Reading.StillFits(text) ? Voice.Reading : null;
             // Add the player's line first: Send raises ReplyStarted before it
             // returns, and that adds the character's "..." line below whatever is last.
-            lastPlayerLine = AddLine("user", text);
+            lastPlayerRow = AddLine("user", text);
             if (!chat.Send(text, pendingVoice))
             {
-                Destroy(lastPlayerLine.gameObject);
-                lastPlayerLine = null;
+                Destroy(lastPlayerRow.Root);
+                lastPlayerRow = default;
                 return;
             }
             inputField.text = "";
@@ -239,25 +312,25 @@ namespace Dialog
         void OnNpcReplyStarted()
         {
             streamingText = "";
-            streamingLine = AddLine("assistant", "...");
+            streamingRow = AddLine("assistant", "...");
             SetStatus(Lang.F($"{session.Character.Name} is thinking..."));
             RefreshState();
         }
 
         void OnNpcToken(string token)
         {
-            if (streamingLine == null)
+            if (streamingRow.Body == null)
                 return;
             streamingText += token;
-            streamingLine.text = FormatLine("assistant", streamingText);
+            streamingRow.Body.text = FormatLine("assistant", streamingText);
             scrollToBottom = true;
         }
 
         void OnNpcReplyCompleted(string reply)
         {
-            if (streamingLine != null)
-                streamingLine.text = FormatLine("assistant", reply);
-            streamingLine = null;
+            if (streamingRow.Body != null)
+                streamingRow.Body.text = FormatLine("assistant", reply);
+            streamingRow = default;
             scrollToBottom = true;
             SetStatus("");
             RefreshVoiceButton();
@@ -267,12 +340,12 @@ namespace Dialog
 
         void OnReplyFailed(string error)
         {
-            if (streamingLine != null)
-                Destroy(streamingLine.gameObject);
-            if (lastPlayerLine != null)
-                Destroy(lastPlayerLine.gameObject);
-            streamingLine = null;
-            lastPlayerLine = null;
+            if (streamingRow.Root != null)
+                Destroy(streamingRow.Root);
+            if (lastPlayerRow.Root != null)
+                Destroy(lastPlayerRow.Root);
+            streamingRow = default;
+            lastPlayerRow = default;
             // Give the message back so the player can resend it.
             inputField.text = pendingText;
             Voice.Restore(pendingVoice);
@@ -342,7 +415,8 @@ namespace Dialog
 
         void SetStatus(string text)
         {
-            statusText.text = text;
+            statusText.text = text ?? "";
+            statusText.gameObject.SetActive(!string.IsNullOrEmpty(text));
         }
 
         void FocusInput()
@@ -374,39 +448,74 @@ namespace Dialog
                 return;
             bool on = !speech.Muted;
             voiceButtonText.text = on ? "Voice: On" : "Voice: Off";
-            voiceButtonImage.color = on ? AccentColor : FieldColor;
+            voiceButtonText.color = on ? AmberColor : DimColor;
+            voiceButtonImage.color = on ? VoiceOnFill : VoiceOffFill;
+            voiceButtonEdge.color = on ? AmberColor : FieldEdgeColor;
         }
 
-        Text AddLine(string role, string content)
+        MessageRow AddLine(string role, string content)
         {
-            Text line = CreateText("Line", logContent, 24, role == "user" ? PlayerTextColor : NpcTextColor);
-            line.text = FormatLine(role, content);
-            line.supportRichText = true;
+            bool isUser = role == "user";
+            Image bubble = CreateRoundedPanel("Message", logContent, isUser ? PlayerBubbleColor : NpcBubbleColor, 10, false);
+            var layout = bubble.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(15, 13, 10, 10);
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+
+            Image bar = CreateRoundedPanel("Accent", bubble.transform, isUser ? PlayerAccentColor : NpcAccentColor, 2, false);
+            bar.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            RectTransform barRect = bar.rectTransform;
+            barRect.anchorMin = new Vector2(0f, 0f);
+            barRect.anchorMax = new Vector2(0f, 1f);
+            barRect.offsetMin = new Vector2(4f, 6f);
+            barRect.offsetMax = new Vector2(7f, -6f);
+
+            Text body = CreateText("Body", bubble.transform, 23, CreamColor);
+            body.supportRichText = true;
+            body.lineSpacing = 1.15f;
+            body.text = FormatLine(role, content);
             scrollToBottom = true;
-            return line;
+            return new MessageRow { Root = bubble.gameObject, Body = body };
         }
 
         // Scene-setting text for the player, not part of the conversation.
         void AddNote(string text)
         {
-            Text note = CreateText("Note", logContent, 20, MutedColor);
+            Image card = CreateRoundedPanel("Note", logContent, NoteBubbleColor, 9, false);
+            var layout = card.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(13, 12, 7, 7);
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+
+            Image bar = CreateRoundedPanel("Accent", card.transform, NoteAccentColor, 1, false);
+            bar.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            RectTransform barRect = bar.rectTransform;
+            barRect.anchorMin = new Vector2(0f, 0f);
+            barRect.anchorMax = new Vector2(0f, 1f);
+            barRect.offsetMin = new Vector2(4f, 6f);
+            barRect.offsetMax = new Vector2(6f, -6f);
+
+            Text note = CreateText("Text", card.transform, 20, MutedColor);
             note.fontStyle = FontStyle.Italic;
+            note.lineSpacing = 1.15f;
             note.text = text;
         }
 
         // *Actions* are shown in muted italics, without the stars.
-        const string ActionColor = "B9B3A6";
-
         string FormatLine(string role, string content)
         {
-            string speaker = Lang.T(role == "user" ? "You" : session.Character.Name);
+            bool isUser = role == "user";
+            string speaker = Lang.T(isUser ? "You" : session.Character.Name);
+            string speakerHex = isUser ? PlayerSpeakerHex : NpcSpeakerHex;
             // Break up '<' so the player can't inject rich-text tags.
             string text = string.Join(" ", ActionText.Split(content).Select(p =>
             {
                 string safe = p.Text.Trim().Replace("<", "<\u200B");
                 return p.IsAction ? $"<i><color=#{ActionColor}>{safe}</color></i>" : safe;
             }));
-            return $"<b>{speaker}</b>\n{text}";
+            return $"<color=#{speakerHex}><b>{speaker}</b></color>\n{text}";
         }
 
         void OnInputEndEdit(string _)
@@ -430,8 +539,10 @@ namespace Dialog
             strikePips = new Image[session.Rapport.MaxStrikes];
             for (int i = 0; i < strikePips.Length; i++)
             {
-                strikePips[i] = CreatePanel("Strike", pipRow, PipOffColor);
-                strikePips[i].gameObject.AddComponent<LayoutElement>().preferredWidth = 14;
+                strikePips[i] = CreateRoundedPanel("Strike", pipRow, PipOffColor, 3, false);
+                var elem = strikePips[i].gameObject.AddComponent<LayoutElement>();
+                elem.preferredWidth = 11;
+                elem.preferredHeight = 11;
             }
             UpdateStrikePips();
             UpdateRapportBar();
@@ -478,58 +589,76 @@ namespace Dialog
             var canvas = canvasGo.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 10;
+            canvas.pixelPerfect = true;
             var scaler = canvasGo.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.matchWidthOrHeight = 0.5f;
             RectTransform root = canvasGo.GetComponent<RectTransform>();
 
-            crosshair = CreateText("Crosshair", root, 28, new Color(1f, 1f, 1f, 0.7f));
+            crosshair = CreateText("Crosshair", root, 28, new Color32(0xF3, 0xE7, 0xD6, 175));
             crosshair.text = "+";
             crosshair.alignment = TextAnchor.MiddleCenter;
             Place(crosshair.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(40, 40));
 
-            promptText = CreateText("Interact Prompt", root, 30, Color.white);
+            promptText = CreateText("Interact Prompt", root, 26, CreamColor);
             promptText.alignment = TextAnchor.MiddleCenter;
-            promptText.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2, -2);
+            var promptShadow = promptText.gameObject.AddComponent<Shadow>();
+            promptShadow.effectColor = new Color(0.08f, 0.04f, 0.02f, 0.85f);
+            promptShadow.effectDistance = new Vector2(2, -2);
             Place(promptText.rectTransform, new Vector2(0.5f, 0.4f), new Vector2(0.5f, 0.4f), new Vector2(700, 50));
 
-            noticeText = CreateText("Notice", root, 24, Color.white);
+            noticeText = CreateText("Notice", root, 21, AmberColor);
             noticeText.alignment = TextAnchor.MiddleCenter;
-            noticeText.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2, -2);
+            var noticeShadow = noticeText.gameObject.AddComponent<Shadow>();
+            noticeShadow.effectColor = new Color(0.08f, 0.04f, 0.02f, 0.85f);
+            noticeShadow.effectDistance = new Vector2(2, -2);
             Place(noticeText.rectTransform, new Vector2(0.5f, 0.95f), new Vector2(0.5f, 0.95f), new Vector2(1200, 40));
 
             BuildChatPanel(root);
             BuildRapportBar(root);
         }
 
-        // Vertical bar left of the chat panel: fill = rapport, ticks = cold/warm thresholds,
-        // red pips underneath = boundary strikes.
+        // Slim vertical bar docked left of the compact chat card: neon-blue-to-amber fill = rapport,
+        // brass ticks = cold/warm thresholds, crimson pips underneath = boundary strikes.
         void BuildRapportBar(RectTransform root)
         {
-            rapportPanel = CreatePanel("Rapport", root, PanelColor).gameObject;
+            Image hit = CreatePanel("Rapport", root, Color.clear);
+            hit.raycastTarget = true;
+            rapportPanel = hit.gameObject;
+            rapportGroup = rapportPanel.AddComponent<CanvasGroup>();
             RectTransform panel = rapportPanel.GetComponent<RectTransform>();
-            panel.anchorMin = new Vector2(0.505f, 0.05f);
-            panel.anchorMax = new Vector2(0.54f, 0.95f);
+            panel.anchorMin = new Vector2(0.594f, 0.075f);
+            panel.anchorMax = new Vector2(0.625f, 0.890f);
             panel.offsetMin = panel.offsetMax = Vector2.zero;
 
-            Image track = CreatePanel("Track", panel, LogColor);
+            Image shadow = Backing(panel, "Shadow", ShadowSprite(), ShadowColor, 0f);
+            shadow.rectTransform.offsetMin = new Vector2(-20, -28);
+            shadow.rectTransform.offsetMax = new Vector2(20, 12);
+            Backing(panel, "Rim", Rounded(14), RimColor, 0f);
+            Backing(panel, "Fill", Rounded(13), PanelColor, 1.5f);
+
+            Image track = CreateRoundedPanel("Track", panel, LogColor, 6, false);
             RectTransform trackRect = track.rectTransform;
-            trackRect.anchorMin = new Vector2(0.25f, 0f);
-            trackRect.anchorMax = new Vector2(0.75f, 1f);
-            trackRect.offsetMin = new Vector2(0, 90);
+            trackRect.anchorMin = new Vector2(0.30f, 0f);
+            trackRect.anchorMax = new Vector2(0.70f, 1f);
+            trackRect.offsetMin = new Vector2(0, 84);
             trackRect.offsetMax = new Vector2(0, -16);
 
-            barFillImage = CreatePanel("Fill", trackRect, NeutralColor);
+            barFillImage = CreateRoundedPanel("Fill", trackRect, NeutralColor, 5, false);
             barFill = barFillImage.rectTransform;
             barFill.anchorMin = Vector2.zero;
             barFill.anchorMax = new Vector2(1f, 0.5f);
             barFill.offsetMin = barFill.offsetMax = Vector2.zero;
 
-            coldTick = CreatePanel("Cold Tick", trackRect, new Color(1f, 1f, 1f, 0.35f)).rectTransform;
-            coldTick.sizeDelta = new Vector2(12, 2);
-            warmTick = CreatePanel("Warm Tick", trackRect, new Color(1f, 1f, 1f, 0.35f)).rectTransform;
-            warmTick.sizeDelta = new Vector2(12, 2);
+            Image coldImg = CreatePanel("Cold Tick", trackRect, TickColor);
+            coldImg.raycastTarget = false;
+            coldTick = coldImg.rectTransform;
+            coldTick.sizeDelta = new Vector2(14, 2);
+            Image warmImg = CreatePanel("Warm Tick", trackRect, TickColor);
+            warmImg.raycastTarget = false;
+            warmTick = warmImg.rectTransform;
+            warmTick.sizeDelta = new Vector2(14, 2);
 
             var pips = new GameObject("Strikes", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             pipRow = pips.GetComponent<RectTransform>();
@@ -540,38 +669,59 @@ namespace Dialog
             pipRow.sizeDelta = new Vector2(0, 14);
             pipRow.anchoredPosition = new Vector2(0, 50);
             var pipLayout = pips.GetComponent<HorizontalLayoutGroup>();
-            pipLayout.spacing = 6;
+            pipLayout.spacing = 5;
             pipLayout.childAlignment = TextAnchor.MiddleCenter;
             pipLayout.childControlWidth = pipLayout.childControlHeight = true;
             pipLayout.childForceExpandWidth = false;
 
-            Text label = CreateText("Label", panel, 16, MutedColor);
+            Text label = CreateText("Label", panel, 15, MutedColor);
             FixedText.Set(label, "Rapport");
             label.alignment = TextAnchor.MiddleCenter;
             RectTransform labelRect = label.rectTransform;
             labelRect.anchorMin = new Vector2(0f, 0f);
             labelRect.anchorMax = new Vector2(1f, 0f);
             labelRect.pivot = new Vector2(0.5f, 0f);
-            labelRect.sizeDelta = new Vector2(0, 24);
-            labelRect.anchoredPosition = new Vector2(0, 20);
+            labelRect.sizeDelta = new Vector2(0, 22);
+            labelRect.anchoredPosition = new Vector2(0, 22);
             rapportHint = rapportPanel.AddComponent<RapportHint>();
         }
 
         void BuildChatPanel(RectTransform root)
         {
-            chatPanel = CreatePanel("Chat Panel", root, PanelColor).gameObject;
+            Image hit = CreatePanel("Chat Panel", root, Color.clear);
+            hit.raycastTarget = true;
+            chatPanel = hit.gameObject;
+            chatGroup = chatPanel.AddComponent<CanvasGroup>();
             RectTransform panel = chatPanel.GetComponent<RectTransform>();
-            panel.anchorMin = new Vector2(0.55f, 0.05f);
-            panel.anchorMax = new Vector2(0.97f, 0.95f);
+            panel.anchorMin = new Vector2(0.634f, 0.075f);
+            panel.anchorMax = new Vector2(0.975f, 0.890f);
             panel.offsetMin = panel.offsetMax = Vector2.zero;
 
             var layout = chatPanel.AddComponent<VerticalLayoutGroup>();
-            layout.padding = new RectOffset(24, 24, 20, 16);
-            layout.spacing = 10;
+            layout.padding = new RectOffset(20, 20, 16, 14);
+            layout.spacing = 8;
             layout.childControlWidth = layout.childControlHeight = true;
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = false;
 
+            // Backing layers outside the layout: feathered shadow behind brass rim, dark mahogany fill, warm top lamp glow.
+            Image shadow = Backing(panel, "Shadow", ShadowSprite(), ShadowColor, 0f);
+            shadow.rectTransform.offsetMin = new Vector2(-26, -34);
+            shadow.rectTransform.offsetMax = new Vector2(26, 16);
+            Backing(panel, "Rim", Rounded(16), RimColor, 0f);
+            Backing(panel, "Fill", Rounded(15), PanelColor, 1.5f);
+
+            Image lampGlow = CreatePanel("Lamp Glow", panel, WithAlpha(AmberColor, 0.085f));
+            lampGlow.sprite = GlowSprite();
+            lampGlow.raycastTarget = false;
+            lampGlow.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            RectTransform glowRect = lampGlow.rectTransform;
+            glowRect.anchorMin = glowRect.anchorMax = new Vector2(0.5f, 1f);
+            glowRect.pivot = new Vector2(0.5f, 1f);
+            glowRect.anchoredPosition = Vector2.zero;
+            glowRect.sizeDelta = new Vector2(560f, 190f);
+
+            // Header row: serif character name + compact Voice pill.
             var header = new GameObject("Header", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             header.transform.SetParent(panel, false);
             var headerLayout = header.GetComponent<HorizontalLayoutGroup>();
@@ -581,24 +731,25 @@ namespace Dialog
             headerLayout.childForceExpandWidth = false;
             headerLayout.childForceExpandHeight = false;
 
-            titleText = CreateText("Title", header.transform, 38, Color.white);
+            titleText = CreateText("Title", header.transform, 34, CreamColor, serifFont);
             titleText.fontStyle = FontStyle.Bold;
+            var titleShadow = titleText.gameObject.AddComponent<Shadow>();
+            titleShadow.effectColor = new Color(0f, 0f, 0f, 0.5f);
+            titleShadow.effectDistance = new Vector2(1.5f, -1.5f);
             titleText.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
 
-            voiceButton = CreateButton(header.transform, "Voice: On");
-            var voiceLayout = voiceButton.gameObject.AddComponent<LayoutElement>();
-            voiceLayout.preferredWidth = 140;
-            voiceLayout.preferredHeight = 40;
-            voiceButtonImage = voiceButton.GetComponent<Image>();
-            voiceButtonText = voiceButton.GetComponentInChildren<Text>();
-            voiceButtonText.fontSize = 20;
-            voiceButton.onClick.AddListener(ToggleVoiceMute);
+            BuildVoicePill(header.transform);
 
-            turnText = CreateText("Turns", panel, 20, MutedColor);
+            turnText = CreateText("Turns", panel, 18, MutedColor);
 
-            // Scrolling message log.
-            Image logBg = CreatePanel("Log", panel, LogColor);
-            logBg.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1;
+            BuildDivider(panel);
+
+            // Recessed scrolling message log well.
+            Image logFrame = CreateRoundedPanel("Log Frame", panel, LogEdgeColor, 12, false);
+            logFrame.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1;
+
+            Image logBg = CreateRoundedPanel("Log", logFrame.transform, LogColor, 11, true);
+            Stretch(logBg.rectTransform, 1.5f, 1.5f);
             logBg.gameObject.AddComponent<RectMask2D>();
             scroll = logBg.gameObject.AddComponent<ScrollRect>();
             scroll.horizontal = false;
@@ -614,57 +765,142 @@ namespace Dialog
             logContent.pivot = new Vector2(0.5f, 1);
             logContent.offsetMin = logContent.offsetMax = Vector2.zero;
             var contentLayout = contentGo.AddComponent<VerticalLayoutGroup>();
-            contentLayout.padding = new RectOffset(16, 16, 14, 14);
-            contentLayout.spacing = 16;
+            contentLayout.padding = new RectOffset(12, 16, 12, 12);
+            contentLayout.spacing = 10;
             contentLayout.childControlWidth = contentLayout.childControlHeight = true;
             contentLayout.childForceExpandWidth = true;
             contentLayout.childForceExpandHeight = false;
             contentGo.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             scroll.content = logContent;
 
-            statusText = CreateText("Status", panel, 20, MutedColor);
-            statusText.fontStyle = FontStyle.Italic;
+            scroll.verticalScrollbar = BuildScrollbar(logFrame.transform);
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
 
-            // Input row: text field + send button.
+            statusText = CreateText("Status", panel, 18, StatusColor);
+            statusText.fontStyle = FontStyle.Italic;
+            statusText.gameObject.SetActive(false);
+
+            // Compact input row: focus-lit text field + amber Send button + optional VoiceInput.
             var row = new GameObject("Input Row", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             row.transform.SetParent(panel, false);
             var rowSize = row.AddComponent<LayoutElement>();
-            rowSize.preferredHeight = 124; // four lines of text
-            // Or it would share the free height with the messages above.
+            rowSize.preferredHeight = 92;
             rowSize.flexibleHeight = 0;
             var rowLayout = row.GetComponent<HorizontalLayoutGroup>();
-            rowLayout.spacing = 10;
+            rowLayout.spacing = 8;
             rowLayout.childControlWidth = rowLayout.childControlHeight = true;
             rowLayout.childForceExpandWidth = false;
             rowLayout.childForceExpandHeight = true;
 
             inputField = CreateInputField(row.transform);
             inputField.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
-            sendButton = CreateButton(row.transform, "Send");
+            sendButton = CreatePrimaryButton(row.transform, "Send");
             FixedText.Set(sendButton.GetComponentInChildren<Text>(), "Send");
-            sendButton.gameObject.AddComponent<LayoutElement>().preferredWidth = 140;
+            sendButton.gameObject.AddComponent<LayoutElement>().preferredWidth = 104;
             sendButton.onClick.AddListener(Submit);
             Voice = gameObject.AddComponent<VoiceInput>();
-            Voice.Build(row.transform, CreateButton);
+            Voice.Build(row.transform, CreateSecondaryButton);
             Voice.Heard += OnVoiceHeard;
             Voice.Status += SetStatus;
 
-            hintText = CreateText("Hint", panel, 18, MutedColor);
+            hintText = CreateText("Hint", panel, 17, DimColor);
             hintText.alignment = TextAnchor.MiddleRight;
+        }
+
+        void BuildVoicePill(Transform parent)
+        {
+            voiceButtonEdge = CreateRoundedPanel("Voice Edge", parent, AmberColor, 18, true);
+            var edgeLayout = voiceButtonEdge.gameObject.AddComponent<LayoutElement>();
+            edgeLayout.preferredWidth = 124;
+            edgeLayout.preferredHeight = 36;
+
+            voiceButtonImage = CreateRoundedPanel("Fill", voiceButtonEdge.transform, VoiceOnFill, 17, false);
+            Stretch(voiceButtonImage.rectTransform, 1.5f, 1.5f);
+
+            voiceButton = voiceButtonEdge.gameObject.AddComponent<Button>();
+            voiceButton.targetGraphic = voiceButtonEdge;
+            voiceButton.transition = Selectable.Transition.ColorTint;
+            voiceButton.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.18f, 1.12f, 1.05f, 1f),
+                pressedColor = new Color(0.84f, 0.8f, 0.75f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.6f),
+                colorMultiplier = 1f,
+                fadeDuration = 0.08f
+            };
+            voiceButtonText = CreateText("Label", voiceButtonImage.transform, 18, AmberColor);
+            voiceButtonText.text = "Voice: On";
+            voiceButtonText.fontStyle = FontStyle.Bold;
+            voiceButtonText.alignment = TextAnchor.MiddleCenter;
+            Stretch(voiceButtonText.rectTransform, 0, 0);
+            voiceButton.onClick.AddListener(ToggleVoiceMute);
+        }
+
+        void BuildDivider(Transform parent)
+        {
+            var holder = new GameObject("Divider", typeof(RectTransform), typeof(LayoutElement));
+            holder.transform.SetParent(parent, false);
+            holder.GetComponent<LayoutElement>().preferredHeight = 8;
+
+            Image line = CreatePanel("Line", holder.transform, DividerLineColor);
+            line.raycastTarget = false;
+            RectTransform lineRect = line.rectTransform;
+            lineRect.anchorMin = new Vector2(0f, 0.5f);
+            lineRect.anchorMax = new Vector2(1f, 0.5f);
+            lineRect.offsetMin = new Vector2(0f, -0.5f);
+            lineRect.offsetMax = new Vector2(0f, 0.5f);
+
+            Image diamond = CreatePanel("Diamond", holder.transform, DividerDiamondColor);
+            diamond.raycastTarget = false;
+            RectTransform dRect = diamond.rectTransform;
+            dRect.anchorMin = dRect.anchorMax = new Vector2(0.5f, 0.5f);
+            dRect.sizeDelta = new Vector2(5f, 5f);
+            dRect.localRotation = Quaternion.Euler(0f, 0f, 45f);
+        }
+
+        Scrollbar BuildScrollbar(Transform parent)
+        {
+            var go = new GameObject("Scrollbar", typeof(RectTransform), typeof(Scrollbar));
+            go.transform.SetParent(parent, false);
+            RectTransform rect = go.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(1f, 0f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(1f, 0.5f);
+            rect.offsetMin = new Vector2(-9f, 8f);
+            rect.offsetMax = new Vector2(-4f, -8f);
+
+            var area = new GameObject("Sliding Area", typeof(RectTransform));
+            area.transform.SetParent(go.transform, false);
+            Stretch(area.GetComponent<RectTransform>(), 0f, 0f);
+
+            Image handle = CreateRoundedPanel("Handle", area.transform, ScrollHandleColor, 3, true);
+            Stretch(handle.rectTransform, 0f, 0f);
+
+            var sb = go.GetComponent<Scrollbar>();
+            sb.direction = Scrollbar.Direction.BottomToTop;
+            sb.handleRect = handle.rectTransform;
+            sb.targetGraphic = handle;
+            return sb;
         }
 
         InputField CreateInputField(Transform parent)
         {
-            Image bg = CreatePanel("Input", parent, FieldColor);
-            var field = bg.gameObject.AddComponent<InputField>();
-            field.targetGraphic = bg;
+            inputEdge = CreateRoundedPanel("Input Edge", parent, FieldEdgeColor, 10, true);
+            Image bg = CreateRoundedPanel("Input", inputEdge.transform, FieldColor, 9, true);
+            Stretch(bg.rectTransform, 1.5f, 1.5f);
 
-            Text placeholder = CreateText("Placeholder", bg.transform, 22, MutedColor);
+            var field = inputEdge.gameObject.AddComponent<InputField>();
+            field.targetGraphic = bg;
+            field.transition = Selectable.Transition.None;
+
+            Text placeholder = CreateText("Placeholder", bg.transform, 22, PlaceholderColor);
             FixedText.Set(placeholder, "Say something...   *put actions between stars*");
             placeholder.fontStyle = FontStyle.Italic;
             Stretch(placeholder.rectTransform, 14, 10);
 
-            Text text = CreateText("Text", bg.transform, 22, Color.white);
+            Text text = CreateText("Text", bg.transform, 22, CreamColor);
             text.supportRichText = false;
             Stretch(text.rectTransform, 14, 10);
 
@@ -672,18 +908,57 @@ namespace Dialog
             field.placeholder = placeholder;
             field.lineType = InputField.LineType.MultiLineSubmit;
             field.characterLimit = 500;
-            field.caretColor = Color.white;
-            field.selectionColor = new Color(AccentColor.r, AccentColor.g, AccentColor.b, 0.4f);
+            field.customCaretColor = true;
+            field.caretColor = AmberColor;
+            field.caretWidth = 2;
+            field.selectionColor = WithAlpha(AmberColor, 0.35f);
             field.onEndEdit.AddListener(OnInputEndEdit);
             return field;
         }
 
-        Button CreateButton(Transform parent, string label)
+        Button CreatePrimaryButton(Transform parent, string label)
         {
-            Image bg = CreatePanel("Button " + label, parent, AccentColor);
+            Image bg = CreateRoundedPanel("Button " + label, parent, Color.white, 10, true);
             var button = bg.gameObject.AddComponent<Button>();
             button.targetGraphic = bg;
-            Text text = CreateText("Label", bg.transform, 24, Color.white);
+            button.transition = Selectable.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = AmberColor,
+                highlightedColor = AmberHover,
+                pressedColor = AmberPressed,
+                selectedColor = AmberColor,
+                disabledColor = FieldEdgeColor,
+                colorMultiplier = 1f,
+                fadeDuration = 0.08f
+            };
+            Text text = CreateText("Label", bg.transform, 20, EspressoInk);
+            text.text = label;
+            text.fontStyle = FontStyle.Bold;
+            text.alignment = TextAnchor.MiddleCenter;
+            Stretch(text.rectTransform, 0, 0);
+            return button;
+        }
+
+        // Uses white-based ColorTint so external callers (like VoiceInput) can recolor Image.color directly
+        // without multiplying it dark against SecondaryFill.
+        Button CreateSecondaryButton(Transform parent, string label)
+        {
+            Image bg = CreateRoundedPanel("Button " + label, parent, SecondaryFill, 10, true);
+            var button = bg.gameObject.AddComponent<Button>();
+            button.targetGraphic = bg;
+            button.transition = Selectable.Transition.ColorTint;
+            button.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.25f, 1.18f, 1.12f, 1f),
+                pressedColor = new Color(0.82f, 0.78f, 0.74f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.7f),
+                colorMultiplier = 1f,
+                fadeDuration = 0.08f
+            };
+            Text text = CreateText("Label", bg.transform, 18, CreamColor);
             text.text = label;
             text.fontStyle = FontStyle.Bold;
             text.alignment = TextAnchor.MiddleCenter;
@@ -700,18 +975,58 @@ namespace Dialog
             return image;
         }
 
-        Text CreateText(string name, Transform parent, int size, Color color)
+        Image CreateRoundedPanel(string name, Transform parent, Color color, int radius, bool raycastTarget)
+        {
+            Image image = CreatePanel(name, parent, color);
+            image.sprite = Rounded(radius);
+            image.type = Image.Type.Sliced;
+            image.raycastTarget = raycastTarget;
+            return image;
+        }
+
+        Image Backing(Transform parent, string name, Sprite sprite, Color color, float inset)
+        {
+            Image img = CreatePanel(name, parent, color);
+            img.sprite = sprite;
+            img.type = Image.Type.Sliced;
+            img.raycastTarget = false;
+            img.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            Stretch(img.rectTransform, inset, inset);
+            return img;
+        }
+
+        Text CreateText(string name, Transform parent, int size, Color color, Font face = null)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Text));
             go.transform.SetParent(parent, false);
             var text = go.GetComponent<Text>();
-            text.font = font;
+            text.font = face != null ? face : font;
             text.fontSize = size;
             text.color = color;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Overflow;
             text.raycastTarget = false;
             return text;
+        }
+
+        static Color WithAlpha(Color c, float a) { c.a = a; return c; }
+
+        static Font LoadSans(Font fallback)
+        {
+            string[] installed = Font.GetOSInstalledFontNames();
+            foreach (string name in new[] { "Segoe UI", "Calibri", "Verdana", "Arial" })
+                if (Array.IndexOf(installed, name) >= 0)
+                    return Font.CreateDynamicFontFromOSFont(name, 36);
+            return fallback;
+        }
+
+        static Font LoadSerif(Font fallback)
+        {
+            string[] installed = Font.GetOSInstalledFontNames();
+            foreach (string name in new[] { "Georgia", "Palatino Linotype", "Book Antiqua", "Cambria", "Times New Roman" })
+                if (Array.IndexOf(installed, name) >= 0)
+                    return Font.CreateDynamicFontFromOSFont(name, 48);
+            return fallback;
         }
 
         static void Place(RectTransform rect, Vector2 anchor, Vector2 pivot, Vector2 size)
@@ -729,5 +1044,68 @@ namespace Dialog
             rect.offsetMin = new Vector2(padX, padY);
             rect.offsetMax = new Vector2(-padX, -padY);
         }
+
+        // ---------- Procedural sprites (no external assets needed) ----------
+
+        static Sprite Rounded(int radius)
+        {
+            if (roundedCache.TryGetValue(radius, out Sprite cached)) return cached;
+            int size = radius * 2 + 2;
+            var tex = NewTexture(size, size);
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = Mathf.Max(radius - (x + 0.5f), 0f, (x + 0.5f) - (size - radius));
+                    float dy = Mathf.Max(radius - (y + 0.5f), 0f, (y + 0.5f) - (size - radius));
+                    float a = Mathf.Clamp01(radius - Mathf.Sqrt(dx * dx + dy * dy) + 0.5f);
+                    tex.SetPixel(x, y, new Color(1, 1, 1, a));
+                }
+            tex.Apply();
+            var s = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0,
+                                  SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
+            roundedCache[radius] = s;
+            return s;
+        }
+
+        static Sprite ShadowSprite()
+        {
+            if (shadowSprite != null) return shadowSprite;
+            const int radius = 16, feather = 28, edge = radius + feather, size = edge * 2 + 2;
+            var tex = NewTexture(size, size);
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = Mathf.Max(edge - (x + 0.5f), 0f, (x + 0.5f) - (size - edge));
+                    float dy = Mathf.Max(edge - (y + 0.5f), 0f, (y + 0.5f) - (size - edge));
+                    float d = Mathf.Sqrt(dx * dx + dy * dy) - radius;
+                    float a = 1f - Mathf.Clamp01(d / feather);
+                    tex.SetPixel(x, y, new Color(1, 1, 1, a * a));
+                }
+            tex.Apply();
+            shadowSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0,
+                                         SpriteMeshType.FullRect, new Vector4(edge, edge, edge, edge));
+            return shadowSprite;
+        }
+
+        static Sprite GlowSprite()
+        {
+            if (glowSprite != null) return glowSprite;
+            const int size = 128;
+            var tex = NewTexture(size, size);
+            float half = size * 0.5f;
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float d = new Vector2((x + 0.5f - half) / half, (y + 0.5f - half) / half).magnitude;
+                    float a = 1f - Mathf.Clamp01(d);
+                    tex.SetPixel(x, y, new Color(1, 1, 1, a * a * a));
+                }
+            tex.Apply();
+            glowSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
+            return glowSprite;
+        }
+
+        static Texture2D NewTexture(int w, int h) =>
+            new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
     }
 }
