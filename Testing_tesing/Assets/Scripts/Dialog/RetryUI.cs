@@ -14,11 +14,10 @@ namespace Dialog
     // same moment in the conversation (ConversationTape). Nothing of it is scored, saved or remembered.
     public class RetryUI : MonoBehaviour
     {
-        static readonly Color BackdropColor = new Color(0f, 0f, 0f, 0.72f);
-        static readonly Color ColumnColor = new Color32(0x0F, 0x0B, 0x09, 255);
-        static readonly Color FieldColor = new Color32(0x33, 0x29, 0x22, 255);
-        static readonly Color DarkColor = new Color32(0x1E, 0x12, 0x07, 255);
-        static readonly Color NpcColor = new Color(1f, 0.86f, 0.55f);
+        static readonly Color BackdropColor = new Color32(0x05, 0x04, 0x04, 210);
+        static readonly Color ColumnColor = WellColor;
+        static readonly Color FieldColor = WellColor;
+        static readonly Color NpcColor = new Color32(0xFF, 0xCA, 0x6A, 255);
 
         // Why an attempt is closed; never saved.
         const string Practice = "practice";
@@ -37,6 +36,7 @@ namespace Dialog
         Text verdict;
         Text status;
         InputField input;
+        Image inputEdge;
         Button send;
 
         GameData data;
@@ -84,6 +84,8 @@ namespace Dialog
             verdict.text = "";
             status.text = "";
             input.text = "";
+            if (inputEdge != null)
+                inputEdge.color = SubtleEdgeColor;
             root.gameObject.SetActive(true);
             Voice.Show(!Lang.IsBulgarian);
             Refresh();
@@ -94,6 +96,8 @@ namespace Dialog
         {
             if (!IsOpen)
                 return;
+            if (inputEdge != null && input != null)
+                inputEdge.color = Color.Lerp(inputEdge.color, input.isFocused ? AmberColor : SubtleEdgeColor, Time.unscaledDeltaTime * 14f);
             if (focus)
             {
                 focus = false;
@@ -266,52 +270,59 @@ namespace Dialog
             backdrop.raycastTarget = true;
             Stretch(backdrop.rectTransform, 0f, 0f, 0f, 0f);
 
-            Image rim = CreateImage("Rim", root, RimColor);
-            rim.rectTransform.anchorMin = new Vector2(0.12f, 0.07f);
-            rim.rectTransform.anchorMax = new Vector2(0.88f, 0.93f);
-            rim.rectTransform.offsetMin = rim.rectTransform.offsetMax = Vector2.zero;
-            Image card = CreateImage("Card", rim.transform, new Color(CardColor.r, CardColor.g, CardColor.b, 1f));
-            Stretch(card.rectTransform, 2f, 2f, 2f, 2f);
-            Group<VerticalLayoutGroup>(card.gameObject, 12f).padding = new RectOffset(36, 36, 26, 22);
+            Image hit = CreateImage("Card Root", root, Color.clear);
+            hit.raycastTarget = true;
+            RectTransform card = hit.rectTransform;
+            card.anchorMin = new Vector2(0.12f, 0.07f);
+            card.anchorMax = new Vector2(0.88f, 0.93f);
+            card.offsetMin = card.offsetMax = Vector2.zero;
+            Group<VerticalLayoutGroup>(card.gameObject, 12f).padding = new RectOffset(36, 36, 28, 24);
 
-            title = CreateText("Title", card.transform, 32, CreamColor);
+            Image shadow = CreateBacking(card, "Shadow", ShadowSprite(), ShadowColor, 0f);
+            shadow.rectTransform.offsetMin = new Vector2(-28, -36);
+            shadow.rectTransform.offsetMax = new Vector2(28, 16);
+            CreateBacking(card, "Rim", Rounded(16), RimColor, 0f);
+            CreateBacking(card, "Fill", Rounded(15), CardColor, 1.5f);
+
+            title = CreateText("Title", card, 34, CreamColor, SerifFont);
             title.fontStyle = FontStyle.Bold;
-            about = CreateText("About", card.transform, 19, MutedColor);
-            situation = CreateText("Situation", card.transform, 21, NpcColor);
+            about = CreateText("About", card, 20, MutedColor);
+            situation = CreateText("Situation", card, 22, NpcColor);
             situation.supportRichText = true;
+            situation.lineSpacing = 1.14f;
 
-            RectTransform columns = Row("Columns", card.transform, 18f);
+            RectTransform columns = Row("Columns", card, 18f);
             columns.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
             before = Column(columns, "Last time", out _);
             now = Column(columns, "Now", out nowScroll);
 
-            verdict = CreateText("Verdict", card.transform, 23, CreamColor);
+            verdict = CreateText("Verdict", card, 23, CreamColor);
             verdict.fontStyle = FontStyle.Bold;
             verdict.gameObject.AddComponent<LayoutElement>().minHeight = 28f;
 
-            RectTransform inputRow = Row("Input Row", card.transform, 10f);
+            RectTransform inputRow = Row("Input Row", card, 10f);
             var rowSize = inputRow.gameObject.AddComponent<LayoutElement>();
             rowSize.preferredHeight = 104f;
             rowSize.flexibleHeight = 0f;
             input = CreateField(inputRow);
-            send = CreateButton(inputRow, "Send");
+            send = CreatePrimaryButton(inputRow, "Send", 21, 10);
             FixedText.Set(send.GetComponentInChildren<Text>(), "Send");
             send.gameObject.AddComponent<LayoutElement>().preferredWidth = 140f;
             send.onClick.AddListener(Submit);
             Voice = gameObject.AddComponent<VoiceInput>();
-            Voice.Build(inputRow, CreateButton);
+            Voice.Build(inputRow, (p, l) => CreateSecondaryButton(p, l, 19, 10));
             Voice.Heard += OnVoiceHeard;
             Voice.Status += text => status.text = text;
 
-            RectTransform footer = Row("Footer", card.transform, 10f);
+            RectTransform footer = Row("Footer", card, 10f);
             var footerSize = footer.gameObject.AddComponent<LayoutElement>();
-            footerSize.preferredHeight = 46f;
+            footerSize.preferredHeight = 48f;
             footerSize.flexibleHeight = 0f;
             status = CreateText("Status", footer, 19, MutedColor);
             status.fontStyle = FontStyle.Italic;
             status.alignment = TextAnchor.MiddleLeft;
             status.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-            Button back = CreateButton(footer, "Back");
+            Button back = CreateSecondaryButton(footer, "Back", 20, 10);
             FixedText.Set(back.GetComponentInChildren<Text>(), "Back to the report");
             back.gameObject.AddComponent<LayoutElement>().preferredWidth = 260f;
             back.onClick.AddListener(Close);
@@ -337,26 +348,29 @@ namespace Dialog
         // One side of the comparison; scrolls when the lines are long.
         static Text Column(Transform row, string heading, out ScrollRect scroll)
         {
-            Image panel = CreateImage(heading, row, ColumnColor);
-            var size = panel.gameObject.AddComponent<LayoutElement>();
+            Image frame = CreateRoundedImage(heading, row, SubtleEdgeColor, 12, false);
+            var size = frame.gameObject.AddComponent<LayoutElement>();
             size.preferredWidth = 0f;
             size.flexibleWidth = 1f;
-            Text label = CreateText("Heading", panel.transform, 19, AmberColor);
+            Image panel = CreateRoundedImage("Well", frame.transform, ColumnColor, 11, false);
+            Stretch(panel.rectTransform, 1.5f, 1.5f, 1.5f, 1.5f);
+            Text label = CreateText("Heading", panel.transform, 20, AmberColor);
             label.fontStyle = FontStyle.Bold;
             FixedText.Set(label, heading);
             RectTransform labelRect = label.rectTransform;
             labelRect.anchorMin = new Vector2(0f, 1f);
             labelRect.anchorMax = Vector2.one;
             labelRect.pivot = new Vector2(0.5f, 1f);
-            labelRect.sizeDelta = new Vector2(-36f, 26f);
+            labelRect.sizeDelta = new Vector2(-36f, 28f);
             labelRect.anchoredPosition = new Vector2(0f, -12f);
 
             Image view = CreateImage("View", panel.transform, new Color(0f, 0f, 0f, 0f));
             view.raycastTarget = true; // for the mouse wheel
-            Stretch(view.rectTransform, 18f, 12f, 18f, 44f);
+            Stretch(view.rectTransform, 18f, 12f, 22f, 46f);
             view.gameObject.AddComponent<RectMask2D>();
-            Text text = CreateText("Text", view.transform, 20, CreamColor);
+            Text text = CreateText("Text", view.transform, 21, CreamColor);
             text.supportRichText = true;
+            text.lineSpacing = 1.15f;
             RectTransform rect = text.rectTransform;
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = Vector2.one;
@@ -369,45 +383,37 @@ namespace Dialog
             scroll.scrollSensitivity = 30f;
             scroll.viewport = view.rectTransform;
             scroll.content = rect;
+            scroll.verticalScrollbar = CreateScrollbar(panel.transform);
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
             return text;
         }
 
         InputField CreateField(Transform parent)
         {
-            Image box = CreateImage("Input", parent, FieldColor);
-            box.raycastTarget = true;
-            box.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-            var field = box.gameObject.AddComponent<InputField>();
+            inputEdge = CreateRoundedImage("Input Edge", parent, SubtleEdgeColor, 10, true);
+            inputEdge.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            Image box = CreateRoundedImage("Input", inputEdge.transform, FieldColor, 9, true);
+            Stretch(box.rectTransform, 1.5f, 1.5f, 1.5f, 1.5f);
+            var field = inputEdge.gameObject.AddComponent<InputField>();
             field.targetGraphic = box;
-            Text placeholder = CreateText("Placeholder", box.transform, 21, MutedColor);
+            field.transition = Selectable.Transition.None;
+            Text placeholder = CreateText("Placeholder", box.transform, 22, PlaceholderColor);
             FixedText.Set(placeholder, "What could you have said instead?");
             placeholder.fontStyle = FontStyle.Italic;
             Stretch(placeholder.rectTransform, 14f, 10f, 14f, 10f);
-            Text text = CreateText("Text", box.transform, 21, Color.white);
+            Text text = CreateText("Text", box.transform, 22, CreamColor);
             text.supportRichText = false;
             Stretch(text.rectTransform, 14f, 10f, 14f, 10f);
             field.textComponent = text;
             field.placeholder = placeholder;
             field.lineType = InputField.LineType.MultiLineSubmit;
             field.characterLimit = 500;
-            field.caretColor = Color.white;
-            field.selectionColor = new Color(AmberColor.r, AmberColor.g, AmberColor.b, 0.35f);
+            field.customCaretColor = true;
+            field.caretColor = AmberColor;
+            field.caretWidth = 2;
+            field.selectionColor = WithAlpha(AmberColor, 0.35f);
             field.onEndEdit.AddListener(OnEndEdit);
             return field;
-        }
-
-        static Button CreateButton(Transform parent, string label)
-        {
-            Image face = CreateImage("Button " + label, parent, AmberColor);
-            face.raycastTarget = true;
-            var button = face.gameObject.AddComponent<Button>();
-            button.targetGraphic = face;
-            Text text = CreateText("Label", face.transform, 21, DarkColor);
-            text.text = label;
-            text.fontStyle = FontStyle.Bold;
-            text.alignment = TextAnchor.MiddleCenter;
-            Stretch(text.rectTransform, 0f, 0f, 0f, 0f);
-            return button;
         }
     }
 }

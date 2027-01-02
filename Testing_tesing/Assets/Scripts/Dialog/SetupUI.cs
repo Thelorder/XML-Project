@@ -18,10 +18,9 @@ namespace Dialog
     // Lies over the login screen; what to install and where from is in settings.xml, <Setup>.
     public class SetupUI : MonoBehaviour
     {
-        static readonly Color BackdropColor = new Color32(0x05, 0x08, 0x16, 215);
-        static readonly Color DarkColor = new Color32(0x24, 0x18, 0x0C, 255);
-        static readonly Color BarColor = new Color32(0x3A, 0x2C, 0x20, 255);
-        static readonly Color ProblemColor = new Color32(0xF0, 0x8A, 0x6C, 255);
+        static readonly Color BackdropColor = new Color32(0x05, 0x04, 0x04, 215);
+        static readonly Color BarColor = WellColor;
+        static readonly Color ProblemColor = new Color32(0xF5, 0x8F, 0x73, 255);
         const float Width = 860f, BarHeight = 14f;
         const double Giga = 1e9;
         // How long Ollama may take until it answers, in seconds.
@@ -476,16 +475,18 @@ namespace Dialog
             var column = card.GetComponent<VerticalLayoutGroup>();
             column.padding = new RectOffset(40, 40, 32, 32);
             column.spacing = 18;
-            title = CreateText("Title", card, 32, CreamColor);
+            title = CreateText("Title", card, 34, CreamColor, SerifFont);
             title.fontStyle = FontStyle.Bold;
-            body = CreateText("Body", card, 21, CreamColor);
+            body = CreateText("Body", card, 22, CreamColor);
+            body.lineSpacing = 1.15f;
 
-            Image line = CreateImage("Bar", card, BarColor);
+            Image line = CreateRoundedImage("Bar", card, BarColor, 7, false);
             line.gameObject.AddComponent<LayoutElement>().minHeight = BarHeight;
             bar = line.gameObject;
-            fill = CreateImage("Fill", line.transform, AmberColor).rectTransform;
+            fill = CreateRoundedImage("Fill", line.transform, AmberColor, 6, false).rectTransform;
             Stretch(fill, 0f, 0f, 0f, 0f);
-            status = CreateText("Status", card, 21, CreamColor);
+            status = CreateText("Status", card, 22, CreamColor);
+            status.lineSpacing = 1.15f;
 
             var row = new GameObject("Buttons", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             row.transform.SetParent(card, false);
@@ -493,31 +494,25 @@ namespace Dialog
             layout.spacing = 16;
             layout.childControlWidth = layout.childControlHeight = true;
             layout.childForceExpandWidth = layout.childForceExpandHeight = false;
-            install = AddButton(row.transform, "Install", AmberColor, DarkColor, () => StartCoroutine(Work()));
-            cancel = AddButton(row.transform, "Cancel", BarColor, CreamColor, () =>
+            install = AddButton(row.transform, "Install", true, () => StartCoroutine(Work()));
+            cancel = AddButton(row.transform, "Cancel", false, () =>
             {
                 StopAllCoroutines();
                 StopDownloads();
                 Offer(null);
             });
-            later = AddButton(row.transform, "Not now", BarColor, CreamColor, Close);
+            later = AddButton(row.transform, "Not now", false, Close);
         }
 
-        static Button AddButton(Transform parent, string label, Color color, Color textColor, Action onClick)
+        static Button AddButton(Transform parent, string label, bool primary, Action onClick)
         {
-            Image face = CreateImage("Button " + label, parent, color);
-            face.raycastTarget = true;
-            var size = face.gameObject.AddComponent<LayoutElement>();
+            Button button = primary
+                ? CreatePrimaryButton(parent, Lang.T(label), 21, 10)
+                : CreateSecondaryButton(parent, Lang.T(label), 21, 10);
+            var size = button.gameObject.AddComponent<LayoutElement>();
             size.preferredWidth = 200f;
             size.preferredHeight = 52f;
-            var button = face.gameObject.AddComponent<Button>();
-            button.targetGraphic = face;
             button.onClick.AddListener(() => onClick());
-            Text text = CreateText("Label", face.transform, 21, textColor);
-            text.text = Lang.T(label);
-            text.fontStyle = FontStyle.Bold;
-            text.alignment = TextAnchor.MiddleCenter;
-            Stretch(text.rectTransform, 0f, 0f, 0f, 0f);
             return button;
         }
     }

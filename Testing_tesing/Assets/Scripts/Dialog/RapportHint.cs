@@ -72,7 +72,7 @@ namespace Dialog
 
         void BuildUI()
         {
-            Text mark = CreateText("Question Mark", transform, 15, MutedColor);
+            Text mark = CreateText("Question Mark", transform, 16, MutedColor);
             mark.text = "?";
             mark.fontStyle = FontStyle.Bold;
             mark.alignment = TextAnchor.MiddleCenter;
@@ -84,16 +84,16 @@ namespace Dialog
             markRect.anchoredPosition = new Vector2(0f, 3f);
 
             // To the left of the bar and low, so the character's face stays visible.
-            RectTransform card = CreateCard("Rapport Hint", transform, 440f);
+            RectTransform card = CreateCard("Rapport Hint", transform, 450f);
             card.anchorMin = card.anchorMax = Vector2.zero;
             card.pivot = new Vector2(1f, 0f);
             card.anchoredPosition = new Vector2(-12f, 0f);
             box = card.gameObject;
 
-            title = CreateText("Title", card, 21, CreamColor);
+            title = CreateText("Title", card, 22, CreamColor, SerifFont);
             title.fontStyle = FontStyle.Bold;
-            about = CreateText("About", card, 19, CreamColor);
-            now = CreateText("Now", card, 19, AmberColor);
+            about = CreateText("About", card, 20, CreamColor);
+            now = CreateText("Now", card, 20, AmberColor);
 
             var size = new Vector2(34f, 46f);
             Text fills = CreateRow(card, size, out RectTransform picture);

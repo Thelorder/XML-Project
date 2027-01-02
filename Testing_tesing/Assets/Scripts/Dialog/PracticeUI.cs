@@ -13,12 +13,8 @@ namespace Dialog
     // A click starts the conversation; Enter takes the one with the bright edge (what they chose last time).
     public class PracticeUI : MonoBehaviour
     {
-        static readonly Color BackdropColor = new Color32(0x05, 0x08, 0x16, 170);
-        // The tile under the mouse; the others are a darker shade of it.
-        static readonly Color TileColor = new Color32(0x52, 0x3A, 0x26, 255);
-        static readonly Color Dark = new Color(0.35f, 0.35f, 0.35f);
-        static readonly Color Pressed = new Color(0.6f, 0.6f, 0.6f);
-        const float Width = 1320f, TileHeight = 126f;
+        static readonly Color BackdropColor = new Color32(0x05, 0x04, 0x04, 195);
+        const float Width = 1320f, TileHeight = 130f;
 
         public bool IsOpen => root != null && root.gameObject.activeSelf;
 
@@ -84,10 +80,10 @@ namespace Dialog
             card = rect.gameObject;
             card.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(36, 36, 28, 24);
 
-            Text title = CreateText("Title", rect, 32, CreamColor);
+            Text title = CreateText("Title", rect, 34, CreamColor, SerifFont);
             title.fontStyle = FontStyle.Bold;
             title.text = Lang.F($"What do you want to practise with {character}?");
-            Text about = CreateText("About", rect, 19, MutedColor);
+            Text about = CreateText("About", rect, 21, MutedColor);
             about.text = Lang.T("Pick one way of talking. Listen for a moment when it fits: once or twice is enough. Your report shows the moments.");
 
             RectTransform columns = Layout<HorizontalLayoutGroup>("Columns", rect, 18f);
@@ -98,7 +94,7 @@ namespace Dialog
                 LayoutElement size = column.gameObject.AddComponent<LayoutElement>();
                 size.preferredWidth = 0f;
                 size.flexibleWidth = 1f;
-                Text heading = CreateText("Heading", column, 19, AmberColor);
+                Text heading = CreateText("Heading", column, 21, AmberColor);
                 heading.fontStyle = FontStyle.Bold;
                 heading.text = Lang.T(group.Key);
                 foreach (TechniqueDefinition technique in group)
@@ -109,7 +105,7 @@ namespace Dialog
             }
 
             Tile(rect, Lang.T("Just talk"), Lang.T("No technique this time."), null, preferred == null, () => Choose(null));
-            Text keys = CreateText("Keys", rect, 17, MutedColor);
+            Text keys = CreateText("Keys", rect, 18, MutedColor);
             keys.alignment = TextAnchor.MiddleCenter;
             keys.text = Lang.T("Click one to start      Enter  the one with the bright edge      Esc  back");
             LayoutRebuilder.ForceRebuildLayoutImmediate(rect);
@@ -117,17 +113,16 @@ namespace Dialog
 
         void Tile(Transform parent, string name, string tip, string example, bool bright, Action onClick)
         {
-            Image rim = CreateImage("Tile " + name, parent, bright ? AmberColor : RimColor);
-            Image face = CreateImage("Face", rim.transform, TileColor);
-            face.raycastTarget = true;
-            Stretch(face.rectTransform, 2f, 2f, 2f, 2f);
+            Image rim = CreateRoundedImage("Tile " + name, parent, bright ? AmberColor : RimColor, 12, false);
+            Image face = CreateRoundedImage("Face", rim.transform, Color.white, 11, true);
+            Stretch(face.rectTransform, 1.5f, 1.5f, 1.5f, 1.5f);
             face.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             var button = face.gameObject.AddComponent<Button>();
             button.targetGraphic = face;
             ColorBlock colors = button.colors;
-            colors.normalColor = colors.selectedColor = Dark;
-            colors.highlightedColor = Color.white;
-            colors.pressedColor = Pressed;
+            colors.normalColor = colors.selectedColor = RowColor;
+            colors.highlightedColor = RowHoverColor;
+            colors.pressedColor = RowPressedColor;
             colors.fadeDuration = 0.08f;
             button.colors = colors;
             button.onClick.AddListener(() => onClick());
@@ -141,13 +136,13 @@ namespace Dialog
             if (example != null)
                 rim.gameObject.AddComponent<LayoutElement>().minHeight = TileHeight;
 
-            Text heading = CreateText("Name", rim.transform, 22, CreamColor);
+            Text heading = CreateText("Name", rim.transform, 23, CreamColor);
             heading.fontStyle = FontStyle.Bold;
             heading.text = name;
-            CreateText("Tip", rim.transform, 18, CreamColor).text = tip;
+            CreateText("Tip", rim.transform, 19, CreamColor).text = tip;
             if (example == null)
                 return;
-            Text sample = CreateText("Example", rim.transform, 17, MutedColor);
+            Text sample = CreateText("Example", rim.transform, 18, MutedColor);
             sample.fontStyle = FontStyle.Italic;
             sample.text = $"\"{example}\"";
         }

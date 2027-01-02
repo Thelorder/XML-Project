@@ -12,10 +12,9 @@ namespace Dialog
     // input, and F1 shows or hides it at any time.
     public class StartupUI : MonoBehaviour
     {
-        static readonly Color PanelColor = new Color(0.08f, 0.08f, 0.1f, 0.94f);
-        static readonly Color ErrorColor = new Color(0.95f, 0.42f, 0.38f);
-        static readonly Color WarningColor = new Color(1f, 0.75f, 0.35f);
-        static readonly Color InfoColor = new Color(0.65f, 0.67f, 0.72f);
+        static readonly Color ErrorColor = new Color32(0xF5, 0x6F, 0x65, 255);
+        static readonly Color WarningColor = CardParts.AmberColor;
+        static readonly Color InfoColor = CardParts.MutedColor;
 
         GameObject panel;
         Text title;
@@ -79,36 +78,38 @@ namespace Dialog
 
         void Build()
         {
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Font font = CardParts.SansFont;
             var canvasGo = new GameObject("Startup Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvasGo.transform.SetParent(transform, false);
             var canvas = canvasGo.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 110; // above the login screen (100)
+            canvas.pixelPerfect = true;
             var scaler = canvasGo.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.matchWidthOrHeight = 0.5f;
 
-            panel = new GameObject("Startup Panel", typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            panel = new GameObject("Startup Panel", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
             panel.transform.SetParent(canvasGo.transform, false);
-            panel.GetComponent<Image>().color = PanelColor;
-            panel.GetComponent<Image>().raycastTarget = false;
             var rect = (RectTransform)panel.transform;
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 1f);
             rect.anchoredPosition = new Vector2(-20f, -20f);
             rect.sizeDelta = new Vector2(620f, 0f);
+            CardParts.CreateBacking(rect, "Rim", CardParts.Rounded(12), CardParts.RimColor, 0f);
+            CardParts.CreateBacking(rect, "Fill", CardParts.Rounded(11), CardParts.CardColor, 1.5f);
             var layout = panel.GetComponent<VerticalLayoutGroup>();
-            layout.padding = new RectOffset(18, 18, 14, 14);
+            layout.padding = new RectOffset(20, 20, 16, 16);
             layout.spacing = 8f;
             layout.childControlWidth = layout.childControlHeight = true;
             layout.childForceExpandHeight = false;
             panel.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            title = Label(panel.transform, font, 22, FontStyle.Bold);
-            body = Label(panel.transform, font, 17, FontStyle.Normal);
+            title = Label(panel.transform, font, 23, FontStyle.Bold);
+            body = Label(panel.transform, font, 19, FontStyle.Normal);
             body.supportRichText = true;
-            body.color = new Color(0.88f, 0.88f, 0.9f);
+            body.color = CardParts.CreamColor;
+            body.lineSpacing = 1.15f;
         }
 
         static Text Label(Transform parent, Font font, int size, FontStyle style)
