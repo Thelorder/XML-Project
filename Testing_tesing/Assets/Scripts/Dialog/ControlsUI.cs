@@ -118,7 +118,7 @@ namespace Dialog
             RectTransform rect = CreateCard("Controls", root, 400f);
             PlaceTopLeft(rect);
             card = rect.gameObject;
-            Text title = CreateText("Title", rect, 21, CreamColor);
+            Text title = CreateText("Title", rect, 22, CreamColor, SerifFont);
             title.fontStyle = FontStyle.Bold;
             FixedText.Set(title, "Controls");
 
@@ -133,7 +133,7 @@ namespace Dialog
             AddCap(KeyRow(rect, "See your progress"), "P", Key.P);
             AddCap(KeyRow(rect, "Leave, when you stand at the door"), "Esc", Key.None, 48f);
 
-            Text hide = CreateText("Hide", rect, 17, MutedColor);
+            Text hide = CreateText("Hide", rect, 18, MutedColor);
             FixedText.Set(hide, "[H]  Hide");
 
             Text closed = CreateText("Reminder", root, 18, MutedColor);
@@ -153,14 +153,14 @@ namespace Dialog
 
         Cap AddCap(RectTransform row, string name, Key key, float width = CapSize)
         {
-            Image rim = CreateImage("Key " + name, row, RimColor);
+            Image rim = CreateRoundedImage("Key " + name, row, RimColor, 6, false);
             RectTransform rect = rim.rectTransform;
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 0.5f);
             // Only single letters stand next to each other.
             rect.anchoredPosition = new Vector2((row.childCount - 1) * (CapSize + CapGap), 0f);
             rect.sizeDelta = new Vector2(width, CapSize);
-            var cap = new Cap { Key = key, Face = CreateImage("Face", rect, CapColor) };
-            Stretch(cap.Face.rectTransform, 2f, 2f, 2f, 2f);
+            var cap = new Cap { Key = key, Face = CreateRoundedImage("Face", rect, CapColor, 5, false) };
+            Stretch(cap.Face.rectTransform, 1.5f, 1.5f, 1.5f, 1.5f);
             cap.Label = CreateText("Label", rect, 17, CreamColor);
             cap.Label.text = name;
             cap.Label.fontStyle = FontStyle.Bold;

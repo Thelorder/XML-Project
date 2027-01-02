@@ -84,13 +84,13 @@ namespace Dialog
         {
             root = CreateCanvas("Hourglass Canvas", transform, 5); // below every window
 
-            Image rim = CreateImage("Rim", root, RimColor);
+            Image rim = CreateRoundedImage("Rim", root, RimColor, 14, false);
             RectTransform rect = rim.rectTransform;
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 1f);
             rect.anchoredPosition = new Vector2(-24f, -24f);
             rect.sizeDelta = new Vector2(430f, 112f);
-            Image card = CreateImage("Card", rect, CardColor);
-            Stretch(card.rectTransform, 2f, 2f, 2f, 2f);
+            Image card = CreateRoundedImage("Card", rect, CardColor, 13, false);
+            Stretch(card.rectTransform, 1.5f, 1.5f, 1.5f, 1.5f);
 
             var glass = new GameObject("Hourglass", typeof(RectTransform)).GetComponent<RectTransform>();
             glass.SetParent(card.transform, false);
@@ -98,7 +98,7 @@ namespace Dialog
             glass.anchoredPosition = new Vector2(52f, 0f);
             BuildGlass(glass);
 
-            title = CreateText("Title", card.transform, 21, CreamColor);
+            title = CreateText("Title", card.transform, 22, CreamColor);
             title.fontStyle = FontStyle.Bold;
             title.alignment = TextAnchor.LowerLeft;
             Stretch(title.rectTransform, 104f, 48f, 16f, 10f);

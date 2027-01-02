@@ -31,10 +31,10 @@ namespace Dialog
         static readonly Color AmberHover = new Color32(0xFF, 0xBE, 0x62, 255);
         static readonly Color AmberPressed = new Color32(0xD9, 0x89, 0x2A, 255);
         static readonly Color Espresso = new Color32(0x1E, 0x12, 0x07, 255);
-        static readonly Color Cream = new Color32(0xF3, 0xE7, 0xD6, 255);
-        static readonly Color Muted = new Color32(0xB5, 0xA5, 0x93, 255);
-        static readonly Color Dim = new Color32(0x86, 0x77, 0x69, 255);
-        static readonly Color PlaceholderInk = new Color32(0x6E, 0x61, 0x56, 255);
+        static readonly Color Cream = CardParts.CreamColor;
+        static readonly Color Muted = CardParts.MutedColor;
+        static readonly Color Dim = CardParts.DimColor;
+        static readonly Color PlaceholderInk = CardParts.PlaceholderColor;
         static readonly Color CardFill = new Color32(0x17, 0x11, 0x0E, 246);
         static readonly Color CardRim = new Color32(0xF5, 0xA7, 0x42, 64);
         static readonly Color FieldFill = new Color32(0x0E, 0x0A, 0x08, 255);
@@ -63,8 +63,8 @@ namespace Dialog
 
         void Awake()
         {
-            sans = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            serif = LoadSerif(sans);
+            sans = CardParts.SansFont;
+            serif = CardParts.SerifFont;
             if (FindAnyObjectByType<EventSystem>() == null)
                 new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
@@ -250,6 +250,7 @@ namespace Dialog
             var canvas = canvasGo.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 100;
+            canvas.pixelPerfect = true;
             var scaler = canvasGo.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
@@ -278,7 +279,7 @@ namespace Dialog
             BuildSign(root);
             BuildCard(root);
 
-            Text footer = Label(root, "Your account and conversations are stored only on this computer.", 16, Dim, FontStyle.Normal);
+            Text footer = Label(root, "Your account and conversations are stored only on this computer.", 18, Dim, FontStyle.Normal);
             footer.alignment = TextAnchor.LowerCenter;
             var fr = footer.rectTransform;
             fr.anchorMin = new Vector2(0f, 0f); fr.anchorMax = new Vector2(1f, 0f);
@@ -358,7 +359,7 @@ namespace Dialog
                   34, Cream, FontStyle.Normal, serif).lineSpacing = 1.1f;
 
             Spacer(box.transform, 48);
-            Label(box.transform, Spaced("On tonight"), 15, Dim, FontStyle.Bold);
+            Label(box.transform, Spaced("On tonight"), 17, Dim, FontStyle.Bold);
             Spacer(box.transform, 12);
             MenuItem(box.transform, "Regulars with their own stories, moods and secrets");
             MenuItem(box.transform, "Live rapport feedback while you talk");
@@ -408,7 +409,7 @@ namespace Dialog
             Backing(card.transform, "Rim", Rounded(20), CardRim, 0);
             Backing(card.transform, "Fill", Rounded(19), CardFill, 1.5f);
 
-            eyebrowText = Label(card.transform, "", 15, Amber, FontStyle.Bold);
+            eyebrowText = Label(card.transform, "", 16, Amber, FontStyle.Bold);
             Spacer(card.transform, 2);
             titleText = Label(card.transform, "", 50, Cream, FontStyle.Normal, serif);
             Spacer(card.transform, 2);
@@ -440,7 +441,7 @@ namespace Dialog
             v.spacing = 8; v.padding = new RectOffset(0, 0, 6, 6);
             v.childControlWidth = v.childControlHeight = true;
             v.childForceExpandWidth = true; v.childForceExpandHeight = false;
-            Label(group.transform, Spaced(label), 13, Muted, FontStyle.Bold);
+            Label(group.transform, Spaced(label), 15, Muted, FontStyle.Bold);
 
             // Outer image = edge, inner image = dark fill, so the edge can light up on focus.
             Image edge = Panel("Edge", group.transform, FieldEdge);
@@ -453,9 +454,9 @@ namespace Dialog
             var field = edge.gameObject.AddComponent<InputField>();
             field.targetGraphic = fill;
             field.transition = Selectable.Transition.None;
-            Text ph = Label(fill.transform, placeholder, 21, PlaceholderInk, FontStyle.Italic);
+            Text ph = Label(fill.transform, placeholder, 22, PlaceholderInk, FontStyle.Italic);
             Stretch(ph.rectTransform, 18, 8); ph.alignment = TextAnchor.MiddleLeft;
-            Text tx = Label(fill.transform, "", 21, Cream, FontStyle.Normal);
+            Text tx = Label(fill.transform, "", 22, Cream, FontStyle.Normal);
             Stretch(tx.rectTransform, 18, 8); tx.alignment = TextAnchor.MiddleLeft;
             tx.supportRichText = false;
             field.textComponent = tx;
@@ -500,7 +501,7 @@ namespace Dialog
             toggle.transition = Selectable.Transition.None;
             toggle.isOn = PlayerPrefs.HasKey("Dialog.LastUser");
 
-            Text t = Label(row.transform, "Remember my username", 18, Muted, FontStyle.Normal);
+            Text t = Label(row.transform, "Remember my username", 19, Muted, FontStyle.Normal);
             ((RectTransform)t.transform).sizeDelta = new Vector2(300, 26);
             return toggle;
         }
@@ -523,7 +524,7 @@ namespace Dialog
                 colorMultiplier = 1f,
                 fadeDuration = 0.1f
             };
-            label = Label(bg.transform, "", 19, Espresso, FontStyle.Bold);
+            label = Label(bg.transform, "", 20, Espresso, FontStyle.Bold);
             label.alignment = TextAnchor.MiddleCenter;
             Stretch(label.rectTransform, 0, 0);
             return b;
@@ -554,7 +555,7 @@ namespace Dialog
             };
             b.onClick.AddListener(QuitApp);
 
-            Text label = Label(bg.transform, Spaced("Exit"), 16, Muted, FontStyle.Bold);
+            Text label = Label(bg.transform, Spaced("Exit"), 18, Muted, FontStyle.Bold);
             label.alignment = TextAnchor.MiddleCenter;
             Stretch(label.rectTransform, 0, 0);
         }
@@ -569,10 +570,10 @@ namespace Dialog
             h.childForceExpandWidth = h.childForceExpandHeight = false;
             row.AddComponent<LayoutElement>().preferredHeight = 34;
 
-            switchPrompt = Label(row.transform, "", 18, Muted, FontStyle.Normal);
+            switchPrompt = Label(row.transform, "", 19, Muted, FontStyle.Normal);
             switchPrompt.horizontalOverflow = HorizontalWrapMode.Overflow;
             // White text so the button's colour block sets the exact neon colours.
-            switchLink = Label(row.transform, "", 18, Color.white, FontStyle.Bold);
+            switchLink = Label(row.transform, "", 19, Color.white, FontStyle.Bold);
             switchLink.horizontalOverflow = HorizontalWrapMode.Overflow;
             switchLink.raycastTarget = true;
             LinkButton(switchLink).onClick.AddListener(() => SetMode(!registerMode));

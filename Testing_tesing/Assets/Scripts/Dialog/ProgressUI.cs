@@ -14,27 +14,28 @@ namespace Dialog
     //   right - summary numbers and the unhelpful habits that keep coming back
     public class ProgressUI : MonoBehaviour
     {
-        static readonly Color BackdropColor = new Color(0.05f, 0.05f, 0.06f, 0.97f);
-        static readonly Color CardColor = new Color(0.11f, 0.11f, 0.12f, 1f);
-        static readonly Color RowColor = new Color(0.16f, 0.16f, 0.18f, 1f);
-        static readonly Color TrackColor = new Color(1f, 1f, 1f, 0.08f);
-        static readonly Color GuideColor = new Color(1f, 1f, 1f, 0.16f);
-        static readonly Color AccentColor = new Color(0.33f, 0.62f, 0.95f, 1f);
-        static readonly Color MutedColor = new Color(0.6f, 0.6f, 0.62f);
-        static readonly Color GoodColor = new Color(0.45f, 0.8f, 0.5f);
-        static readonly Color BadColor = new Color(0.92f, 0.36f, 0.33f);
-        static readonly Color MidColor = new Color(1f, 0.72f, 0.3f);
-        static readonly Color NeutralColor = new Color(0.6f, 0.6f, 0.65f);
+        static readonly Color BackdropColor = CardParts.BackdropColor;
+        static readonly Color CardColor = CardParts.CardColor;
+        static readonly Color RowColor = CardParts.RowColor;
+        static readonly Color TrackColor = CardParts.WellColor;
+        static readonly Color GuideColor = CardParts.WithAlpha(CardParts.AmberColor, 0.18f);
+        static readonly Color AccentColor = CardParts.AmberColor;
+        static readonly Color MutedColor = CardParts.MutedColor;
+        static readonly Color GoodColor = ReportUI.GoodColor;
+        static readonly Color BadColor = ReportUI.BadColor;
+        static readonly Color MidColor = new Color32(0xF5, 0xB4, 0x4C, 255);
+        static readonly Color NeutralColor = new Color32(0xC2, 0xB5, 0xA5, 255);
 
         public bool IsOpen => root != null && root.gameObject.activeSelf;
 
         Font font;
+        Font serifFont;
         RectTransform root;
         // Rebuilt on every Show.
         RectTransform content;
         // Rebuilt on every tab switch.
         RectTransform view;
-        readonly List<(string id, Image bg)> tabs = new List<(string id, Image bg)>();
+        readonly List<(string id, Image bg, Text label, string name, string difficulty)> tabs = new List<(string id, Image bg, Text label, string name, string difficulty)>();
 
         // All sessions, oldest first.
         List<SessionReport> all = new List<SessionReport>();
@@ -116,13 +117,15 @@ namespace Dialog
         {
             if (root != null)
                 return;
-            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            font = CardParts.SansFont;
+            serifFont = CardParts.SerifFont;
 
             var canvasGo = new GameObject("Progress Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvasGo.transform.SetParent(transform, false);
             var canvas = canvasGo.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 20; // above the chat (10)
+            canvas.pixelPerfect = true;
             var scaler = canvasGo.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
@@ -132,6 +135,15 @@ namespace Dialog
             Image backdrop = Panel("Backdrop", root, BackdropColor);
             Stretch(backdrop.rectTransform, 0, 0);
             backdrop.raycastTarget = true; // blocks clicks to anything behind
+
+            Image glow = Panel("Lamp Glow", root, CardParts.WithAlpha(CardParts.AmberColor, 0.09f));
+            glow.sprite = CardParts.GlowSprite();
+            glow.raycastTarget = false;
+            RectTransform gr = glow.rectTransform;
+            gr.anchorMin = gr.anchorMax = new Vector2(0.5f, 1f);
+            gr.pivot = new Vector2(0.5f, 0.65f);
+            gr.anchoredPosition = Vector2.zero;
+            gr.sizeDelta = new Vector2(1600f, 680f);
         }
 
         void BuildContent()
@@ -139,8 +151,11 @@ namespace Dialog
             content = NewRect("Content", root);
             Stretch(content, 0, 0);
 
-            Text title = Label("Title", content, 40, Color.white);
+            Text title = Label("Title", content, 42, CardParts.CreamColor, serifFont);
             title.fontStyle = FontStyle.Bold;
+            var titleShadow = title.gameObject.AddComponent<Shadow>();
+            titleShadow.effectColor = new Color(0f, 0f, 0f, 0.55f);
+            titleShadow.effectDistance = new Vector2(1.5f, -1.5f);
             title.text = Lang.T("Your progress");
             Anchor(title.rectTransform, new Vector2(0.03f, 0.9f), new Vector2(0.7f, 0.97f));
 
@@ -159,29 +174,18 @@ namespace Dialog
             if (onForget != null && all.Count > 0)
                 BuildForgetButton();
 
-            Image bg = Panel("Close", content, AccentColor);
-            Anchor(bg.rectTransform, new Vector2(0.82f, 0.025f), new Vector2(0.97f, 0.08f));
-            var button = bg.gameObject.AddComponent<Button>();
-            button.targetGraphic = bg;
-            button.onClick.AddListener(Close);
-            Text label = Label("Label", bg.transform, 26, Color.white);
-            label.text = Lang.T("Close");
-            label.fontStyle = FontStyle.Bold;
-            label.alignment = TextAnchor.MiddleCenter;
-            Stretch(label.rectTransform, 0, 0);
+            Button closeBtn = CardParts.CreatePrimaryButton(content, Lang.T("Close"), 24, 12);
+            Anchor((RectTransform)closeBtn.transform, new Vector2(0.82f, 0.025f), new Vector2(0.97f, 0.08f));
+            closeBtn.onClick.AddListener(Close);
         }
 
         // Cannot be undone, so it asks once more on the button itself.
         void BuildForgetButton()
         {
-            Image bg = Panel("Forget", content, RowColor);
-            Anchor(bg.rectTransform, new Vector2(0.6f, 0.025f), new Vector2(0.805f, 0.08f));
-            var button = bg.gameObject.AddComponent<Button>();
-            button.targetGraphic = bg;
-            Text label = Label("Label", bg.transform, 22, Color.white);
-            label.text = Lang.T("Make them forget me");
-            label.alignment = TextAnchor.MiddleCenter;
-            Stretch(label.rectTransform, 0, 0);
+            Button button = CardParts.CreateSecondaryButton(content, Lang.T("Make them forget me"), 21, 10);
+            Image bg = button.GetComponent<Image>();
+            Anchor((RectTransform)bg.transform, new Vector2(0.6f, 0.025f), new Vector2(0.805f, 0.08f));
+            Text label = button.GetComponentInChildren<Text>();
 
             bool asked = false;
             button.onClick.AddListener(() =>
@@ -191,6 +195,7 @@ namespace Dialog
                     asked = true;
                     label.text = Lang.T("Sure? Click again");
                     bg.color = BadColor;
+                    label.color = CardParts.CreamColor;
                     return;
                 }
                 button.interactable = false;
@@ -215,20 +220,15 @@ namespace Dialog
             // Characters in the order of the game data; unknown ids (removed characters) last.
             List<string> ids = all.Select(s => s.CharacterId).Distinct().OrderBy(id => CharacterOrder(id)).ToList();
             foreach (string id in ids)
-            {
-                string difficulty = CharacterDifficulty(id);
-                string text = Escape(Lang.T(CharacterName(id))) +
-                              (string.IsNullOrEmpty(difficulty) ? "" : $"  <color=#999999>{Escape(Lang.T(difficulty))}</color>");
-                AddTab(row, id, text);
-            }
-            AddTab(row, null, Lang.T("All"));
+                AddTab(row, id, Escape(Lang.T(CharacterName(id))), Escape(Lang.T(CharacterDifficulty(id))));
+            AddTab(row, null, Lang.T("All"), "");
         }
 
-        void AddTab(RectTransform row, string id, string text)
+        void AddTab(RectTransform row, string id, string name, string difficulty)
         {
-            Image bg = Panel("Tab " + (id ?? "all"), row, RowColor);
+            Image bg = CardParts.CreateRoundedImage("Tab " + (id ?? "all"), row, RowColor, 10, true);
             var layout = bg.gameObject.AddComponent<HorizontalLayoutGroup>();
-            layout.padding = new RectOffset(20, 20, 4, 4);
+            layout.padding = new RectOffset(22, 22, 4, 4);
             layout.childAlignment = TextAnchor.MiddleCenter;
             layout.childControlWidth = layout.childControlHeight = true;
             layout.childForceExpandWidth = layout.childForceExpandHeight = false;
@@ -236,19 +236,25 @@ namespace Dialog
             button.targetGraphic = bg;
             button.onClick.AddListener(() => Select(id));
 
-            Text label = Label("Label", bg.transform, 22, Color.white);
+            Text label = Label("Label", bg.transform, 22, CardParts.CreamColor);
+            label.fontStyle = FontStyle.Bold;
             label.supportRichText = true;
             label.horizontalOverflow = HorizontalWrapMode.Overflow;
             label.alignment = TextAnchor.MiddleCenter;
-            label.text = text;
-            tabs.Add((id, bg));
+            tabs.Add((id, bg, label, name, difficulty));
         }
 
         void Select(string characterId)
         {
             selected = characterId;
             foreach (var tab in tabs)
-                tab.bg.color = tab.id == selected ? AccentColor : RowColor;
+            {
+                bool active = tab.id == selected;
+                tab.bg.color = active ? AccentColor : RowColor;
+                tab.label.color = active ? CardParts.EspressoInk : CardParts.CreamColor;
+                string subHex = active ? "4A3015" : CardParts.MutedHex;
+                tab.label.text = tab.name + (string.IsNullOrEmpty(tab.difficulty) ? "" : $"  <color=#{subHex}>{tab.difficulty}</color>");
+            }
 
             if (view != null)
             {
@@ -275,9 +281,7 @@ namespace Dialog
 
         void BuildScores(List<SessionReport> shown)
         {
-            Image card = Panel("Scores", view, CardColor);
-            RectTransform c = card.rectTransform;
-            Anchor(c, new Vector2(0.03f, 0.1f), new Vector2(0.68f, 0.83f));
+            RectTransform c = FrameCard("Scores", new Vector2(0.03f, 0.1f), new Vector2(0.68f, 0.83f));
 
             Text heading = Heading(c, "Total score per conversation");
             Anchor(heading.rectTransform, new Vector2(0.03f, 0.92f), new Vector2(0.97f, 0.98f));
@@ -300,7 +304,7 @@ namespace Dialog
             YLabel(totalChart, 0.5f, uniform ? Num(max / 2f, "0.#") : "50%");
             YLabel(totalChart, 1f, uniform ? max.ToString(CultureInfo.InvariantCulture) : "100%");
 
-            Text caption = Label("X Caption", c, 16, MutedColor);
+            Text caption = Label("X Caption", c, 17, MutedColor);
             caption.alignment = TextAnchor.MiddleCenter;
             caption.text = Lang.T("conversation (oldest first)");
             Anchor(caption.rectTransform, new Vector2(0.08f, 0.45f), new Vector2(0.97f, 0.48f));
@@ -312,7 +316,7 @@ namespace Dialog
 
         void YLabel(RectTransform chart, float fraction, string text)
         {
-            Text t = Label("Y " + text, chart, 16, MutedColor);
+            Text t = Label("Y " + text, chart, 17, MutedColor);
             t.alignment = TextAnchor.MiddleRight;
             t.text = text;
             RectTransform rect = t.rectTransform;
@@ -356,25 +360,25 @@ namespace Dialog
             {
                 string id = ids[i];
                 int col = i % cols, row = i / cols;
-                Image cell = Panel("Skill " + id, area, RowColor);
+                Image cell = CardParts.CreateRoundedImage("Skill " + id, area, RowColor, 10, false);
                 RectTransform rect = cell.rectTransform;
                 rect.anchorMin = new Vector2(col / (float)cols, 1f - (row + 1) / (float)rows);
                 rect.anchorMax = new Vector2((col + 1) / (float)cols, 1f - row / (float)rows);
-                rect.offsetMin = new Vector2(4f, 4f);
-                rect.offsetMax = new Vector2(-4f, -4f);
+                rect.offsetMin = new Vector2(5f, 5f);
+                rect.offsetMax = new Vector2(-5f, -5f);
 
                 List<float?> values = shown.Select(s => (float?)s.Criteria.FirstOrDefault(cs => cs != null && cs.Id == id)?.Score).ToList();
                 float first = values.First(v => v.HasValue).Value;
                 float last = values.Last(v => v.HasValue).Value;
                 int present = values.Count(v => v.HasValue);
 
-                Text name = Label("Name", rect, 18, Color.white);
+                Text name = Label("Name", rect, 19, CardParts.CreamColor);
                 name.text = Lang.T(labels[id]);
                 name.alignment = TextAnchor.MiddleLeft;
                 name.horizontalOverflow = HorizontalWrapMode.Overflow;
                 Anchor(name.rectTransform, new Vector2(0.04f, 0.68f), new Vector2(0.6f, 0.97f));
 
-                Text value = Label("Value", rect, 18, Color.white);
+                Text value = Label("Value", rect, 19, CardParts.CreamColor);
                 value.supportRichText = true;
                 value.alignment = TextAnchor.MiddleRight;
                 if (present > 1)
@@ -389,8 +393,10 @@ namespace Dialog
                 }
                 Anchor(value.rectTransform, new Vector2(0.55f, 0.68f), new Vector2(0.96f, 0.97f));
 
-                RectTransform chart = NewRect("Mini Chart", rect);
-                Anchor(chart, new Vector2(0.04f, 0.1f), new Vector2(0.96f, 0.64f));
+                Image well = CardParts.CreateRoundedImage("Well", rect, TrackColor, 7, false);
+                Anchor(well.rectTransform, new Vector2(0.04f, 0.09f), new Vector2(0.96f, 0.64f));
+                RectTransform chart = NewRect("Mini Chart", well.transform);
+                Stretch(chart, 2f, 2f);
                 miniCharts.Add((chart, values));
             }
         }
@@ -399,8 +405,7 @@ namespace Dialog
 
         void BuildSummary(List<SessionReport> shown)
         {
-            Image card = Panel("Summary", view, CardColor);
-            Anchor(card.rectTransform, new Vector2(0.7f, 0.1f), new Vector2(0.97f, 0.83f));
+            RectTransform card = FrameCard("Summary", new Vector2(0.7f, 0.1f), new Vector2(0.97f, 0.83f));
             var layout = card.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.padding = new RectOffset(24, 24, 20, 20);
             layout.spacing = 8;
@@ -408,40 +413,56 @@ namespace Dialog
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = false;
 
-            Heading(card.transform, "Summary");
-            Text stats = Label("Stats", card.transform, 20, Color.white);
+            Heading(card, "Summary");
+            Text stats = Label("Stats", card, 21, CardParts.CreamColor);
             stats.supportRichText = true;
+            stats.lineSpacing = 1.15f;
             stats.text = SummaryText(shown);
-            Spacer(card.transform, 12);
+            Spacer(card, 12);
 
-            Heading(card.transform, "Recurring habits");
-            Text explain = Label("Explain", card.transform, 17, MutedColor);
+            Heading(card, "Recurring habits");
+            Text explain = Label("Explain", card, 18, MutedColor);
             explain.fontStyle = FontStyle.Italic;
             explain.text = Lang.T("In how many of these conversations each unhelpful habit showed up.");
-            Text habits = Label("Habits", card.transform, 20, Color.white);
+            Text habits = Label("Habits", card, 21, CardParts.CreamColor);
             habits.supportRichText = true;
+            habits.lineSpacing = 1.15f;
             habits.text = HabitsText(shown);
+        }
+
+        RectTransform FrameCard(string name, Vector2 min, Vector2 max)
+        {
+            Image hit = Panel(name, view, Color.clear);
+            hit.raycastTarget = true;
+            RectTransform rect = hit.rectTransform;
+            Anchor(rect, min, max);
+            Image shadow = CardParts.CreateBacking(rect, "Shadow", CardParts.ShadowSprite(), CardParts.ShadowColor, 0f);
+            shadow.rectTransform.offsetMin = new Vector2(-24, -32);
+            shadow.rectTransform.offsetMax = new Vector2(24, 14);
+            CardParts.CreateBacking(rect, "Rim", CardParts.Rounded(16), CardParts.RimColor, 0f);
+            CardParts.CreateBacking(rect, "Fill", CardParts.Rounded(15), CardColor, 1.5f);
+            return rect;
         }
 
         string SummaryText(List<SessionReport> shown)
         {
             int n = shown.Count;
             if (n == 0)
-                return $"<color=#999999>{Lang.T("No conversations yet.")}</color>";
+                return $"<color=#{CardParts.MutedHex}>{Lang.T("No conversations yet.")}</color>";
 
             var lines = new List<string>();
             int shortOnes = shown.Count(s => !s.Complete);
             lines.Add($"{Lang.T("Conversations played:")}  <b>{n}</b>" +
-                      (shortOnes > 0 ? $"  <color=#999999>{Lang.F($"({shortOnes} cut short)")}</color>" : ""));
+                      (shortOnes > 0 ? $"  <color=#{CardParts.MutedHex}>{Lang.F($"({shortOnes} cut short)")}</color>" : ""));
 
             SessionReport best = shown.OrderByDescending(s => Fraction(s)).First();
             lines.Add($"{Lang.T("Best total:")}  <color={Hex(ScoreColor(Fraction(best)))}><b>{best.Total}</b></color> / {best.MaxTotal}" +
-                      (selected == null ? $"  <color=#999999>({Escape(Lang.T(CharacterName(best.CharacterId)))})</color>" : ""));
+                      (selected == null ? $"  <color=#{CardParts.MutedHex}>({Escape(Lang.T(CharacterName(best.CharacterId)))})</color>" : ""));
 
             int k = n >= 6 ? 3 : n / 2;
             if (k == 0)
             {
-                lines.Add($"{Lang.T("Average trend:")}  <color=#999999>{Lang.T("needs at least 2 conversations")}</color>");
+                lines.Add($"{Lang.T("Average trend:")}  <color=#{CardParts.MutedHex}>{Lang.T("needs at least 2 conversations")}</color>");
             }
             else
             {
@@ -460,7 +481,7 @@ namespace Dialog
                 .OrderByDescending(g => g.Count())
                 .ThenByDescending(g => g.Max(s => s.Started))
                 .First();
-            lines.Add($"{Lang.T("Most common ending:")}\n   <b>{DescribeEnd(ending.Key)}</b>  <color=#999999>{Lang.F($"({ending.Count()} of {n})")}</color>");
+            lines.Add($"{Lang.T("Most common ending:")}\n   <b>{DescribeEnd(ending.Key)}</b>  <color=#{CardParts.MutedHex}>{Lang.F($"({ending.Count()} of {n})")}</color>");
             return string.Join("\n\n", lines);
         }
 
@@ -468,7 +489,7 @@ namespace Dialog
         {
             int n = shown.Count;
             if (n == 0 || analysis == null)
-                return "<color=#999999>-</color>";
+                return $"<color=#{CardParts.MutedHex}>-</color>";
 
             // Same source as the report's patterns: the per-session TagCounts.
             var counts = analysis.Behaviours
@@ -500,9 +521,9 @@ namespace Dialog
             const float inset = 14f;
             int n = shown.Count;
 
-            UiShapes.Line(chart, origin, new Vector2(0f, 0f), new Vector2(w, 0f), 2f, new Color(1f, 1f, 1f, 0.25f));
+            UiShapes.Line(chart, origin, new Vector2(0f, 0f), new Vector2(w, 0f), 2f, CardParts.WithAlpha(CardParts.AmberColor, 0.35f));
             UiShapes.Line(chart, origin, new Vector2(0f, h * 0.5f), new Vector2(w, h * 0.5f), 1.5f, GuideColor);
-            UiShapes.Line(chart, origin, new Vector2(0f, h), new Vector2(w, h), 1f, TrackColor);
+            UiShapes.Line(chart, origin, new Vector2(0f, h), new Vector2(w, h), 1f, CardParts.WithAlpha(CardParts.AmberColor, 0.12f));
 
             Vector2 P(int i) => new Vector2(X(i, n, w, inset), Mathf.Clamp01(Fraction(shown[i])) * h);
 
@@ -516,11 +537,12 @@ namespace Dialog
                 UiShapes.Dot(chart, origin, P(i), dot, s.Complete ? ScoreColor(Fraction(s)) : MutedColor);
                 if (n <= 12)
                 {
-                    Text value = Label("Value " + (i + 1), chart, 15, Color.white);
+                    Text value = Label("Value " + (i + 1), chart, 17, CardParts.CreamColor);
+                    value.fontStyle = FontStyle.Bold;
                     value.alignment = TextAnchor.MiddleCenter;
                     value.text = s.Total.ToString(CultureInfo.InvariantCulture);
-                    Place(value.rectTransform, Vector2.zero, new Vector2(60f, 22f));
-                    value.rectTransform.anchoredPosition = P(i) + new Vector2(0f, 18f);
+                    Place(value.rectTransform, Vector2.zero, new Vector2(60f, 24f));
+                    value.rectTransform.anchoredPosition = P(i) + new Vector2(0f, 19f);
                 }
             }
 
@@ -531,7 +553,7 @@ namespace Dialog
                 bool show = i % step == 0 || (i == n - 1 && (n - 1) % step > step / 2);
                 if (!show)
                     continue;
-                Text label = Label("X " + (i + 1), chart, 16, MutedColor);
+                Text label = Label("X " + (i + 1), chart, 17, MutedColor);
                 label.alignment = TextAnchor.MiddleCenter;
                 label.text = (i + 1).ToString(CultureInfo.InvariantCulture);
                 Place(label.rectTransform, Vector2.zero, new Vector2(48f, 24f));
@@ -549,7 +571,6 @@ namespace Dialog
             const float inset = 8f;
             int n = values.Count;
 
-            UiShapes.Band(chart, Vector2.zero, Vector2.one, new Color(1f, 1f, 1f, 0.03f));
             UiShapes.Line(chart, origin, new Vector2(0f, h * 0.5f), new Vector2(w, h * 0.5f), 1f, GuideColor);
 
             Vector2 P(int i) => new Vector2(X(i, n, w, inset), Mathf.Clamp01((values[i].Value - 1f) / 4f) * h);
@@ -696,14 +717,15 @@ namespace Dialog
             return image;
         }
 
-        Text Label(string name, Transform parent, int size, Color color)
+        Text Label(string name, Transform parent, int size, Color color, Font face = null)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Text));
             go.transform.SetParent(parent, false);
             var text = go.GetComponent<Text>();
-            text.font = font;
+            text.font = face != null ? face : font;
             text.fontSize = size;
             text.color = color;
+            text.lineSpacing = 1.12f;
             text.supportRichText = false;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Overflow;

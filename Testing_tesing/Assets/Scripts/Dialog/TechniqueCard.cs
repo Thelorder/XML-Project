@@ -136,13 +136,15 @@ namespace Dialog
             card.GetComponent<VerticalLayoutGroup>().spacing = 6f;
             rim = card.GetComponent<Image>();
 
-            FixedText.Set(CreateText("About", card, 17, AmberColor), "You are practising");
-            title = CreateText("Title", card, 24, CreamColor);
+            Text about = CreateText("About", card, 18, AmberColor);
+            about.fontStyle = FontStyle.Bold;
+            FixedText.Set(about, "You are practising");
+            title = CreateText("Title", card, 25, CreamColor, SerifFont);
             title.fontStyle = FontStyle.Bold;
-            tip = CreateText("Tip", card, 19, CreamColor);
-            example = CreateText("Example", card, 18, MutedColor);
+            tip = CreateText("Tip", card, 20, CreamColor);
+            example = CreateText("Example", card, 19, MutedColor);
             example.fontStyle = FontStyle.Italic;
-            status = CreateText("Status", card, 19, MutedColor);
+            status = CreateText("Status", card, 20, MutedColor);
             status.fontStyle = FontStyle.Bold;
         }
     }

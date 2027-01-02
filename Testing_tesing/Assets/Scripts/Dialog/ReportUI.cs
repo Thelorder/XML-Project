@@ -13,18 +13,19 @@ namespace Dialog
     //   right  - the technique the player practised, overview, strengths, weaknesses, hint (with a rewritten line), recurring habits
     public class ReportUI : MonoBehaviour
     {
-        static readonly Color BackdropColor = new Color(0.05f, 0.05f, 0.06f, 0.97f);
-        static readonly Color CardColor = new Color(0.11f, 0.11f, 0.12f, 1f);
-        static readonly Color RowColor = new Color(0.16f, 0.16f, 0.18f, 1f);
-        static readonly Color TrackColor = new Color(1f, 1f, 1f, 0.08f);
-        static readonly Color AccentColor = new Color(0.33f, 0.62f, 0.95f, 1f);
-        static readonly Color MutedColor = new Color(0.6f, 0.6f, 0.62f);
-        public static readonly Color GoodColor = new Color(0.45f, 0.8f, 0.5f);
-        public static readonly Color BadColor = new Color(0.92f, 0.36f, 0.33f);
-        static readonly Color MidColor = new Color(1f, 0.72f, 0.3f);
-        static readonly Color NeutralColor = new Color(0.6f, 0.6f, 0.65f);
+        static readonly Color BackdropColor = CardParts.BackdropColor;
+        static readonly Color CardColor = CardParts.CardColor;
+        static readonly Color RowColor = CardParts.RowColor;
+        static readonly Color TrackColor = CardParts.WellColor;
+        static readonly Color AccentColor = CardParts.AmberColor;
+        static readonly Color MutedColor = CardParts.MutedColor;
+        public static readonly Color GoodColor = new Color32(0x62, 0xD4, 0x7D, 255);
+        public static readonly Color BadColor = new Color32(0xF0, 0x64, 0x59, 255);
+        static readonly Color MidColor = new Color32(0xF5, 0xB4, 0x4C, 255);
+        static readonly Color NeutralColor = new Color32(0xC2, 0xB5, 0xA5, 255);
 
         Font font;
+        Font serifFont;
         RectTransform root;
 
         // Rebuilt on every Show.
@@ -48,7 +49,8 @@ namespace Dialog
 
         void Awake()
         {
-            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            font = CardParts.SansFont;
+            serifFont = CardParts.SerifFont;
             BuildShell();
             root.gameObject.SetActive(false);
         }
@@ -100,6 +102,7 @@ namespace Dialog
             var canvas = canvasGo.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 20; // above the chat (10)
+            canvas.pixelPerfect = true;
             var scaler = canvasGo.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
@@ -109,6 +112,15 @@ namespace Dialog
             Image backdrop = Panel("Backdrop", root, BackdropColor);
             Stretch(backdrop.rectTransform, 0, 0);
             backdrop.raycastTarget = true; // blocks clicks to anything behind
+
+            Image glow = Panel("Lamp Glow", root, CardParts.WithAlpha(CardParts.AmberColor, 0.09f));
+            glow.sprite = CardParts.GlowSprite();
+            glow.raycastTarget = false;
+            RectTransform gr = glow.rectTransform;
+            gr.anchorMin = gr.anchorMax = new Vector2(0.5f, 1f);
+            gr.pivot = new Vector2(0.5f, 0.65f);
+            gr.anchoredPosition = Vector2.zero;
+            gr.sizeDelta = new Vector2(1600f, 680f);
         }
 
         void BuildReport()
@@ -131,24 +143,34 @@ namespace Dialog
 
         RectTransform Column(string name, float xMin, float xMax)
         {
-            Image card = Panel(name, content, CardColor);
-            RectTransform rect = card.rectTransform;
+            Image hit = Panel(name, content, Color.clear);
+            hit.raycastTarget = true;
+            RectTransform rect = hit.rectTransform;
             rect.anchorMin = new Vector2(xMin, 0.1f);
             rect.anchorMax = new Vector2(xMax, 0.86f);
             rect.offsetMin = rect.offsetMax = Vector2.zero;
-            var layout = card.gameObject.AddComponent<VerticalLayoutGroup>();
+            var layout = hit.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.padding = new RectOffset(24, 24, 20, 20);
             layout.spacing = 8;
             layout.childControlWidth = layout.childControlHeight = true;
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = false;
+
+            Image shadow = CardParts.CreateBacking(rect, "Shadow", CardParts.ShadowSprite(), CardParts.ShadowColor, 0f);
+            shadow.rectTransform.offsetMin = new Vector2(-24, -32);
+            shadow.rectTransform.offsetMax = new Vector2(24, 14);
+            CardParts.CreateBacking(rect, "Rim", CardParts.Rounded(16), CardParts.RimColor, 0f);
+            CardParts.CreateBacking(rect, "Fill", CardParts.Rounded(15), CardColor, 1.5f);
             return rect;
         }
 
         void BuildHeader()
         {
-            Text title = Label("Title", content, 40, Color.white);
+            Text title = Label("Title", content, 42, CardParts.CreamColor, serifFont);
             title.fontStyle = FontStyle.Bold;
+            var titleShadow = title.gameObject.AddComponent<Shadow>();
+            titleShadow.effectColor = new Color(0f, 0f, 0f, 0.55f);
+            titleShadow.effectDistance = new Vector2(1.5f, -1.5f);
             title.text = Lang.F($"Conversation with {report.CharacterName}");
             Anchor(title.rectTransform, new Vector2(0.03f, 0.9f), new Vector2(0.7f, 0.97f));
 
@@ -156,11 +178,11 @@ namespace Dialog
             sub.text = $"{DescribeEnd()}   ·   {Lang.F($"{report.PlayerTurns} of {report.MaxTurns} turns")}   ·   {Lang.T(report.Difficulty)}";
             Anchor(sub.rectTransform, new Vector2(0.03f, 0.865f), new Vector2(0.7f, 0.905f));
 
-            Text total = Label("Total", content, 64, ScoreColor(report.Total / (float)Math.Max(1, report.MaxTotal)));
+            Text total = Label("Total", content, 64, ScoreColor(report.Total / (float)Math.Max(1, report.MaxTotal)), serifFont);
             total.fontStyle = FontStyle.Bold;
             total.alignment = TextAnchor.MiddleRight;
             total.supportRichText = true;
-            total.text = $"{report.Total}<size=28><color=#999999> / {report.MaxTotal}</color></size>";
+            total.text = $"{report.Total}<size=28><color=#{CardParts.MutedHex}> / {report.MaxTotal}</color></size>";
             Anchor(total.rectTransform, new Vector2(0.7f, 0.895f), new Vector2(0.97f, 0.98f));
 
             Text previous = Label("Previous", content, 20, MutedColor);
@@ -191,16 +213,9 @@ namespace Dialog
             note.text = string.Join("  ", notes);
             Anchor(note.rectTransform, new Vector2(0.03f, 0.03f), new Vector2(0.75f, 0.08f));
 
-            Image bg = Panel("Continue", content, AccentColor);
-            Anchor(bg.rectTransform, new Vector2(0.82f, 0.025f), new Vector2(0.97f, 0.08f));
-            var button = bg.gameObject.AddComponent<Button>();
-            button.targetGraphic = bg;
+            Button button = CardParts.CreatePrimaryButton(content, Lang.T("Continue"), 24, 12);
+            Anchor((RectTransform)button.transform, new Vector2(0.82f, 0.025f), new Vector2(0.97f, 0.08f));
             button.onClick.AddListener(CloseReport);
-            Text label = Label("Label", bg.transform, 26, Color.white);
-            label.text = Lang.T("Continue");
-            label.fontStyle = FontStyle.Bold;
-            label.alignment = TextAnchor.MiddleCenter;
-            Stretch(label.rectTransform, 0, 0);
         }
 
         // ---------- Left: skills ----------
@@ -220,11 +235,11 @@ namespace Dialog
             DrawRadar(radar, report.Criteria.Select(c => (c.Score - 1f) / 4f).ToArray(), 95f);
             for (int i = 0; i < report.Criteria.Count; i++)
             {
-                Text t = Label("Axis " + i, radar, 17, MutedColor);
+                Text t = Label("Axis " + i, radar, 19, MutedColor);
                 t.alignment = TextAnchor.MiddleCenter;
                 t.text = Lang.T(report.Criteria[i].Label);
-                Place(t.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(170, 44));
-                t.rectTransform.anchoredPosition = RadarPoint(i, report.Criteria.Count, 95f * 1.3f);
+                Place(t.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(180, 46));
+                t.rectTransform.anchoredPosition = RadarPoint(i, report.Criteria.Count, 95f * 1.32f);
             }
 
             foreach (CriterionScore c in report.Criteria)
@@ -236,35 +251,37 @@ namespace Dialog
 
         void CriterionRow(RectTransform parent, CriterionScore c)
         {
-            Image bg = Panel("Criterion " + c.Id, parent, RowColor);
+            Image bg = CardParts.CreateRoundedImage("Criterion " + c.Id, parent, Color.white, 10, true);
             var button = bg.gameObject.AddComponent<Button>();
             button.targetGraphic = bg;
+            button.colors = RowButtonColors();
             button.onClick.AddListener(() => ShowCriterionDetail(c));
             var layout = bg.gameObject.AddComponent<HorizontalLayoutGroup>();
-            layout.padding = new RectOffset(12, 12, 6, 6);
-            layout.spacing = 8;
+            layout.padding = new RectOffset(14, 14, 8, 8);
+            layout.spacing = 10;
             layout.childAlignment = TextAnchor.MiddleLeft;
             layout.childControlWidth = layout.childControlHeight = true;
             layout.childForceExpandWidth = false;
             layout.childForceExpandHeight = false;
 
-            Text label = Label("Label", bg.transform, 20, Color.white);
+            Text label = Label("Label", bg.transform, 21, CardParts.CreamColor);
             label.text = Lang.T(c.Label);
             label.gameObject.AddComponent<LayoutElement>().preferredWidth = 210;
 
-            Image track = Panel("Track", bg.transform, TrackColor);
+            Image track = CardParts.CreateRoundedImage("Track", bg.transform, TrackColor, 5, false);
             var trackLayout = track.gameObject.AddComponent<LayoutElement>();
             trackLayout.flexibleWidth = 1;
             trackLayout.preferredHeight = 14;
-            Image fill = Panel("Fill", track.transform, ScoreColor((c.Score - 1f) / 4f));
+            Image fill = CardParts.CreateRoundedImage("Fill", track.transform, ScoreColor((c.Score - 1f) / 4f), 5, false);
             fill.rectTransform.anchorMin = Vector2.zero;
             fill.rectTransform.anchorMax = new Vector2(c.Score / 5f, 1f);
             fill.rectTransform.offsetMin = fill.rectTransform.offsetMax = Vector2.zero;
 
-            Text value = Label("Value", bg.transform, 20, Color.white);
+            Text value = Label("Value", bg.transform, 21, CardParts.CreamColor);
+            value.fontStyle = FontStyle.Bold;
             value.alignment = TextAnchor.MiddleRight;
             value.text = c.Score.ToString("0.0");
-            value.gameObject.AddComponent<LayoutElement>().preferredWidth = 44;
+            value.gameObject.AddComponent<LayoutElement>().preferredWidth = 46;
         }
 
         void BuildBreakdown(RectTransform parent)
@@ -308,7 +325,7 @@ namespace Dialog
             BarPart(bar.transform, neutral, NeutralColor);
             BarPart(bar.transform, negative, BadColor);
 
-            Text legend = Label("Legend", row.transform, 20, Color.white);
+            Text legend = Label("Legend", row.transform, 21, CardParts.CreamColor);
             legend.supportRichText = true;
             legend.text = $"<color={Hex(GoodColor)}>■</color>  {Lang.T("Helpful moves")}   {positive}\n" +
                           $"<color={Hex(NeutralColor)}>■</color>  {Lang.T("Neutral")}   {neutral}\n" +
@@ -321,13 +338,17 @@ namespace Dialog
         void BuildConversationColumn(RectTransform column)
         {
             Heading(column, Lang.F($"Rapport with {report.CharacterName}"));
+            Image chartFrame = CardParts.CreateRoundedImage("Rapport Frame", column, CardParts.SubtleEdgeColor, 10, false);
+            chartFrame.gameObject.AddComponent<LayoutElement>().preferredHeight = 134;
+            Image chartWell = CardParts.CreateRoundedImage("Well", chartFrame.transform, TrackColor, 9, false);
+            Stretch(chartWell.rectTransform, 1.5f, 1.5f);
             var chartGo = new GameObject("Rapport Chart", typeof(RectTransform));
-            chartGo.transform.SetParent(column, false);
-            chartGo.AddComponent<LayoutElement>().preferredHeight = 130;
+            chartGo.transform.SetParent(chartWell.transform, false);
             rapportChart = (RectTransform)chartGo.transform;
+            Stretch(rapportChart, 2f, 2f);
             if (report.StartChange != 0)
             {
-                Text start = Label("Start", column, 18, MutedColor);
+                Text start = Label("Start", column, 19, MutedColor);
                 start.fontStyle = FontStyle.Italic;
                 start.text = report.StartChange > 0
                     ? Lang.F($"Started {report.StartChange} points higher than usual: {report.CharacterName} remembered your last conversation fondly.")
@@ -339,15 +360,18 @@ namespace Dialog
             foreach (TurnRecord t in report.Turns)
                 MessageRow(list, t);
 
-            Image detailBg = Panel("Details", column, RowColor);
-            detailBg.gameObject.AddComponent<LayoutElement>().preferredHeight = 210;
+            Image detailFrame = CardParts.CreateRoundedImage("Details Frame", column, CardParts.SubtleEdgeColor, 12, false);
+            detailFrame.gameObject.AddComponent<LayoutElement>().preferredHeight = 216;
+            Image detailBg = CardParts.CreateRoundedImage("Details", detailFrame.transform, TrackColor, 11, false);
+            Stretch(detailBg.rectTransform, 1.5f, 1.5f);
             detailBg.gameObject.AddComponent<RectMask2D>();
             // Scrolls: a line with several labels has more to explain than fits.
             detailList = ScrollList(detailBg.transform as RectTransform, flexible: false);
             Stretch((RectTransform)detailList.parent, 14, 10);
-            detailText = Label("Text", detailList, 19, Color.white);
+            detailText = Label("Text", detailList, 20, CardParts.CreamColor);
             detailText.supportRichText = true;
             detailText.alignment = TextAnchor.UpperLeft;
+            detailText.lineSpacing = 1.15f;
 
             if (onTryAgain != null && report.Turns.Count > 0)
                 tryAgainButton = TryAgainButton(column, Lang.T("Say this line differently"), () => onTryAgain(selected)).gameObject;
@@ -356,21 +380,14 @@ namespace Dialog
             if (first != null)
                 ShowTurnDetail(first);
             else
-                detailText.text = $"<color=#999999>{Lang.T("No messages.")}</color>";
+                detailText.text = $"<color=#{CardParts.MutedHex}>{Lang.T("No messages.")}</color>";
         }
 
         Button TryAgainButton(Transform parent, string text, Action onClick)
         {
-            Image bg = Panel("Try Again", parent, AccentColor);
-            bg.gameObject.AddComponent<LayoutElement>().minHeight = 42;
-            var button = bg.gameObject.AddComponent<Button>();
-            button.targetGraphic = bg;
+            Button button = CardParts.CreatePrimaryButton(parent, text, 21, 10);
+            button.gameObject.AddComponent<LayoutElement>().minHeight = 44;
             button.onClick.AddListener(() => onClick());
-            Text label = Label("Label", bg.transform, 21, Color.white);
-            label.text = text;
-            label.fontStyle = FontStyle.Bold;
-            label.alignment = TextAnchor.MiddleCenter;
-            Stretch(label.rectTransform, 0, 0);
             return button;
         }
 
@@ -383,7 +400,7 @@ namespace Dialog
             int n = values.Length;
             if (n < 3)
                 return;
-            var grid = new Color(1f, 1f, 1f, 0.12f);
+            var grid = CardParts.WithAlpha(CardParts.AmberColor, 0.16f);
             for (int ring = 1; ring <= 4; ring++)
             {
                 for (int i = 0; i < n; i++)
@@ -415,8 +432,8 @@ namespace Dialog
         {
             float w = chart.rect.width, h = chart.rect.height;
             var origin = Vector2.zero; // bottom-left corner
-            UiShapes.Band(chart, new Vector2(0f, 0f), new Vector2(1f, report.ColdBelow / 100f), new Color(0.35f, 0.55f, 0.95f, 0.14f));
-            UiShapes.Band(chart, new Vector2(0f, report.WarmAbove / 100f), new Vector2(1f, 1f), new Color(1f, 0.68f, 0.28f, 0.14f));
+            UiShapes.Band(chart, new Vector2(0f, 0f), new Vector2(1f, report.ColdBelow / 100f), new Color32(0x52, 0xA8, 0xF2, 38));
+            UiShapes.Band(chart, new Vector2(0f, report.WarmAbove / 100f), new Vector2(1f, 1f), new Color32(0xF5, 0xA7, 0x42, 38));
             if (w <= 0 || h <= 0)
                 return;
 
@@ -427,7 +444,7 @@ namespace Dialog
             float step = values.Count > 1 ? w / (values.Count - 1) : 0f;
             Vector2 P(int i) => new Vector2(values.Count > 1 ? i * step : w * 0.5f, Mathf.Clamp(values[i], 0f, 100f) / 100f * h);
 
-            var lineColor = new Color(1f, 0.86f, 0.55f);
+            var lineColor = new Color32(0xFF, 0xCA, 0x6A, 255);
             for (int i = 0; i + 1 < values.Count; i++)
                 UiShapes.Line(chart, origin, P(i), P(i + 1), 3f, lineColor);
             for (int i = 0; i < values.Count; i++)
@@ -447,23 +464,25 @@ namespace Dialog
 
         void MessageRow(RectTransform list, TurnRecord t)
         {
-            Image bg = Panel("Turn " + t.Number, list, RowColor);
+            Image bg = CardParts.CreateRoundedImage("Turn " + t.Number, list, Color.white, 10, true);
             var button = bg.gameObject.AddComponent<Button>();
             button.targetGraphic = bg;
+            button.colors = RowButtonColors();
             button.onClick.AddListener(() => ShowTurnDetail(t));
             var layout = bg.gameObject.AddComponent<VerticalLayoutGroup>();
-            layout.padding = new RectOffset(12, 12, 8, 8);
-            layout.spacing = 2;
+            layout.padding = new RectOffset(14, 14, 9, 9);
+            layout.spacing = 3;
             layout.childControlWidth = layout.childControlHeight = true;
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = false;
 
-            Text line = Label("Line", bg.transform, 19, Color.white);
+            Text line = Label("Line", bg.transform, 20, CardParts.CreamColor);
             line.supportRichText = true;
+            line.lineSpacing = 1.14f;
             string flag = t.Flagged ? $"<color={Hex(BadColor)}><b>!</b></color>  " : "    ";
-            line.text = $"{flag}<color=#999999>{t.Number}.</color>  {WithActions(t.PlayerShown ?? t.Player ?? Lang.T("(not stored)"))}";
+            line.text = $"{flag}<color=#{CardParts.MutedHex}>{t.Number}.</color>  {WithActions(t.PlayerShown ?? t.Player ?? Lang.T("(not stored)"))}";
 
-            Text tags = Label("Tags", bg.transform, 16, MutedColor);
+            Text tags = Label("Tags", bg.transform, 17, MutedColor);
             tags.supportRichText = true;
             string delta = t.AnalysisFailed ? Lang.T("not analysed") : $"{t.Delta:+0;-0;±0}";
             string star = t.Technique && !t.Tags.Contains(BehaviourDefinition.Trick) ? $"<color={Hex(GoodColor)}><b>★ {Lang.T(practised?.Technique.Name)}</b></color>  ·  " : "";
@@ -478,14 +497,14 @@ namespace Dialog
             var lines = new List<string>();
             lines.Add($"<b>{Lang.F($"Message {t.Number}")}</b>   {Lang.F($"rapport {t.RapportAfter:0} ({t.Delta:+0;-0;±0})")}{(t.Strike ? $"   <color={Hex(BadColor)}>{Lang.T("strike")}</color>" : "")}");
             if (t.Npc != null)
-                lines.Add($"<color=#ffdb8c>{Lang.T(report.CharacterName)}:</color> {WithActions(t.NpcShown ?? report.ForPlayer(t.Npc))}");
+                lines.Add($"<color=#{CardParts.WarmGoldHex}>{Lang.T(report.CharacterName)}:</color> {WithActions(t.NpcShown ?? report.ForPlayer(t.Npc))}");
             foreach (string flag in t.Flags)
                 lines.Add($"<color={Hex(BadColor)}>!</color> {Escape(report.ForPlayer(flag))}");
             string found = Findings(t, analysis, report);
             if (found.Length > 0)
                 lines.Add(found);
             if (t.AnalysisFailed)
-                lines.Add($"<color=#999999>{Lang.T("This message could not be analysed.")}</color>");
+                lines.Add($"<color=#{CardParts.MutedHex}>{Lang.T("This message could not be analysed.")}</color>");
             SetDetail(lines);
         }
 
@@ -515,7 +534,7 @@ namespace Dialog
             if (tryAgainButton != null)
                 tryAgainButton.SetActive(false);
             var lines = new List<string>();
-            lines.Add($"<b>{Lang.T(c.Label)}</b>   {c.Score:0.0} / 5   <color=#999999>{Lang.F($"(coach {(c.EvaluatorScore.HasValue ? c.EvaluatorScore.Value.ToString("0") : "-")}, message analysis {c.LabelScore:0.0})")}</color>");
+            lines.Add($"<b>{Lang.T(c.Label)}</b>   {c.Score:0.0} / 5   <color=#{CardParts.MutedHex}>{Lang.F($"(coach {(c.EvaluatorScore.HasValue ? c.EvaluatorScore.Value.ToString("0") : "-")}, message analysis {c.LabelScore:0.0})")}</color>");
             if (!string.IsNullOrEmpty(c.Comment))
                 lines.Add(Escape(report.ForPlayer(c.Comment)));
             if (c.EvidenceLine > 0 && !string.IsNullOrEmpty(c.EvidenceQuote))
@@ -525,7 +544,7 @@ namespace Dialog
                 // The coach quotes the English; a Bulgarian player gets the whole message as they wrote it.
                 string quote = turn?.PlayerShown ?? c.EvidenceQuote;
                 bool exact = c.EvidenceVerified || turn?.PlayerShown != null;
-                lines.Add($"<color=#999999>{Lang.T("Evidence")} ({where}{(exact ? "" : ", " + Lang.T("not found word for word"))}):</color> \"{Escape(quote)}\"");
+                lines.Add($"<color=#{CardParts.MutedHex}>{Lang.T("Evidence")} ({where}{(exact ? "" : ", " + Lang.T("not found word for word"))}):</color> \"{Escape(quote)}\"");
             }
             SetDetail(lines);
         }
@@ -557,8 +576,8 @@ namespace Dialog
                 TurnRecord rewritten = report.Turns.FirstOrDefault(t => t.Line == report.RewriteLine);
                 if (rewritten != null && !string.IsNullOrEmpty(report.RewriteText))
                 {
-                    hint += $"\n\n<color=#999999>{Lang.F($"Instead of (message {rewritten.Number}):")}</color>\n<i>\"{Escape(rewritten.PlayerShown ?? rewritten.Player)}\"</i>" +
-                            $"\n<color=#999999>{Lang.T("you could say:")}</color>\n<color={Hex(GoodColor)}>\"{Escape(report.ForPlayer(report.RewriteText))}\"</color>";
+                    hint += $"\n\n<color=#{CardParts.MutedHex}>{Lang.F($"Instead of (message {rewritten.Number}):")}</color>\n<i>\"{Escape(rewritten.PlayerShown ?? rewritten.Player)}\"</i>" +
+                            $"\n<color=#{CardParts.MutedHex}>{Lang.T("you could say:")}</color>\n<color={Hex(GoodColor)}>\"{Escape(report.ForPlayer(report.RewriteText))}\"</color>";
                 }
                 Section(list, "Hint", hint);
                 // Not twice: a moment that went by has its own button already.
@@ -615,11 +634,12 @@ namespace Dialog
                 // The first line answers the greeting.
                 TurnRecord before = report.Turns.LastOrDefault(t => t.Number < turn.Number);
                 string said = before == null ? report.ForPlayer(report.Opening) : before.NpcShown ?? report.ForPlayer(before.Npc);
-                Text text = Label("Moment", list, 20, Color.white);
+                Text text = Label("Moment", list, 21, CardParts.CreamColor);
                 text.supportRichText = true;
+                text.lineSpacing = 1.15f;
                 text.text = $"<color={Hex(MidColor)}><b>!</b></color>  {Lang.F($"A good moment for it, before your message {turn.Number}:")}\n"
-                    + $"<color=#ffdb8c>{Lang.T(report.CharacterName)}:</color> {WithActions(said ?? "")}\n"
-                    + $"<color=#999999>{Lang.T("You")}:</color> {WithActions(turn.PlayerShown ?? turn.Player ?? Lang.T("(not stored)"))}";
+                    + $"<color=#{CardParts.WarmGoldHex}>{Lang.T(report.CharacterName)}:</color> {WithActions(said ?? "")}\n"
+                    + $"<color=#{CardParts.MutedHex}>{Lang.T("You")}:</color> {WithActions(turn.PlayerShown ?? turn.Player ?? Lang.T("(not stored)"))}";
                 if (onTryAgain != null)
                     TryAgainButton(list, Lang.F($"Try message {turn.Number} again"), () => onTryAgain(turn));
                 Spacer(list, 8);
@@ -631,10 +651,11 @@ namespace Dialog
         void Section(RectTransform parent, string title, string body)
         {
             Heading(parent, title);
-            Text text = Label("Body", parent, 20, Color.white);
+            Text text = Label("Body", parent, 21, CardParts.CreamColor);
             text.supportRichText = true;
-            text.text = string.IsNullOrEmpty(body) ? "<color=#999999>-</color>" : body;
-            Spacer(parent, 8);
+            text.lineSpacing = 1.15f;
+            text.text = string.IsNullOrEmpty(body) ? $"<color=#{CardParts.MutedHex}>-</color>" : body;
+            Spacer(parent, 10);
         }
 
         // ---------- Helpers ----------
@@ -658,6 +679,7 @@ namespace Dialog
             list.pivot = new Vector2(0.5f, 1);
             list.offsetMin = list.offsetMax = Vector2.zero;
             var layout = listGo.GetComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(0, 12, 0, 4);
             layout.spacing = 6;
             layout.childControlWidth = layout.childControlHeight = true;
             layout.childForceExpandWidth = true;
@@ -670,6 +692,8 @@ namespace Dialog
             scroll.scrollSensitivity = 30;
             scroll.viewport = (RectTransform)viewportGo.transform;
             scroll.content = list;
+            scroll.verticalScrollbar = CardParts.CreateScrollbar(viewportGo.transform);
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
             return list;
         }
 
@@ -679,6 +703,17 @@ namespace Dialog
             t.fontStyle = FontStyle.Bold;
             t.text = Lang.T(text);
         }
+
+        static ColorBlock RowButtonColors() => new ColorBlock
+        {
+            normalColor = RowColor,
+            highlightedColor = CardParts.RowHoverColor,
+            pressedColor = CardParts.RowPressedColor,
+            selectedColor = RowColor,
+            disabledColor = TrackColor,
+            colorMultiplier = 1f,
+            fadeDuration = 0.08f
+        };
 
         static void Spacer(Transform parent, float height)
         {
@@ -690,7 +725,7 @@ namespace Dialog
         string TagList(TurnRecord t)
         {
             if (t.Tags.Count == 0)
-                return $"<color=#777777>{Lang.T("no labels")}</color>";
+                return $"<color=#{CardParts.DimHex}>{Lang.T("no labels")}</color>";
             return string.Join("  ·  ", t.Tags.Select(tag => $"<color={Hex(PolarityColor(tag, analysis))}>{Pretty(tag)}</color>"));
         }
 
@@ -754,14 +789,15 @@ namespace Dialog
             return image;
         }
 
-        Text Label(string name, Transform parent, int size, Color color)
+        Text Label(string name, Transform parent, int size, Color color, Font face = null)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Text));
             go.transform.SetParent(parent, false);
             var text = go.GetComponent<Text>();
-            text.font = font;
+            text.font = face != null ? face : font;
             text.fontSize = size;
             text.color = color;
+            text.lineSpacing = 1.12f;
             text.supportRichText = false;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Overflow;
